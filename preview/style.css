@@ -1262,3 +1262,106 @@ body.presenting::after {
   pointer-events: none !important;
   height: 0 !important;
 }
+
+/* ================= v16: opening, feet timeline, stone verses, text-only source cards, common questions ================= */
+/* History opening */
+#prologue { position: fixed; left: 4vw; top: 50%; transform: translate(-24px, -50%); width: min(470px, 90vw); z-index: 9; opacity: 0; pointer-events: none; transition: opacity .7s, transform .8s cubic-bezier(.2,.8,.2,1); }
+#prologue.on { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+#prologue .pl-card { position: relative; padding: 24px 26px 18px; color: var(--ink); }
+#prologue .pl-card > * { transition: opacity .5s, transform .5s; } #prologue .pl-card:not(.in) > .pl-title, #prologue .pl-card:not(.in) > .pl-kjv, #prologue .pl-card:not(.in) > .pl-text { opacity: 0; transform: translateY(6px); }
+.pl-eyebrow { font-family: Cinzel, serif; font-size: 10.5px; letter-spacing: .3em; text-transform: uppercase; color: rgba(232,194,122,.75); }
+.pl-year { display: inline-block; margin-top: 10px; padding: 2px 10px; font-family: Cinzel, serif; font-size: 12px; letter-spacing: .18em; color: #1a0f06; background: linear-gradient(180deg, #f0cd8a, #b8893f); border-radius: 3px; }
+.pl-title { font-family: Cinzel, serif; font-weight: 600; font-size: 25px; line-height: 1.15; margin: 10px 0 4px; color: #ffe2a8; text-shadow: 0 0 16px rgba(255,170,70,.35); }
+.pl-ref { font-family: Cinzel, serif; font-size: 11px; letter-spacing: .2em; color: var(--gold); }
+.pl-kjv { margin: 12px 0 10px; padding-left: 12px; border-left: 2px solid rgba(232,194,122,.45); font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 18px; line-height: 1.35; color: #f0dfbf; }
+.pl-text { margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 17px; line-height: 1.42; color: var(--ink); }
+.pl-text[data-who]:not([data-who=""])::before { content: attr(data-who) ' · '; font-family: Cinzel; font-size: 10.5px; letter-spacing: .2em; color: #e8c27a; }
+.pl-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.pl-nav button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(232,194,122,.4); background: rgba(12,8,6,.5); color: #f0cd8a; font-size: 22px; line-height: 1; cursor: pointer; transition: .25s; }
+.pl-nav button:hover:not(:disabled) { background: rgba(232,194,122,.18); border-color: var(--gold); }
+.pl-nav button:disabled { opacity: .3; cursor: default; }
+.pl-dots { display: flex; gap: 8px; } .pl-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(232,194,122,.6); cursor: pointer; transform: rotate(45deg); border-radius: 1px; }
+.pl-dots i.on { background: rgba(232,194,122,.45); } .pl-dots i.cur { background: #f0cd8a; box-shadow: 0 0 8px rgba(255,180,90,.7); }
+.pl-bar { height: 2px; margin-top: 12px; background: rgba(232,194,122,.12); } .pl-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, rgba(232,194,122,.3), #e8c27a); }
+.pl-skip { position: absolute; right: 14px; top: 12px; font-family: Cinzel, serif; font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); background: none; border: 0; cursor: pointer; padding: 4px; }
+.pl-skip:hover { color: #fff; }
+body.prologue #hist .card, body.prologue #hist .evidence, body.prologue #hist .h-year, body.prologue #ev-sheet-btn, body.prologue #srcpan, body.prologue #hist .labels { opacity: 0 !important; pointer-events: none !important; }
+body.prologue #callouts { opacity: 0; }
+/* Feet timeline flyout */
+#cleave { position: fixed; right: 4vw; top: 50%; transform: translate(20px, -50%); width: min(600px, 92vw); max-height: 84vh; overflow-y: auto; z-index: 13; padding: 22px 26px; opacity: 0; pointer-events: none; transition: .45s; scrollbar-width: thin; scrollbar-color: rgba(232,194,122,.3) transparent; }
+#cleave.on { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+#cleave .cl-x { position: absolute; right: 14px; top: 12px; font-family: Cinzel, serif; font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); background: none; border: 0; cursor: pointer; }
+#cleave .cl-x kbd { font-family: inherit; opacity: .7; }
+.cl-eyebrow { font-family: Cinzel, serif; font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; color: rgba(232,194,122,.75); }
+.cl-title { font-family: Cinzel, serif; font-weight: 600; font-size: 24px; margin: 6px 0 8px; color: #ffe2a8; text-shadow: 0 0 14px rgba(255,170,70,.3); }
+.cl-verse { margin: 0 0 8px; padding-left: 12px; border-left: 2px solid rgba(232,194,122,.45); font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 17px; line-height: 1.35; color: #f0dfbf; }
+.cl-lead { margin: 0 0 12px; font-family: 'Cormorant Garamond', serif; font-size: 16px; line-height: 1.4; color: var(--ink); }
+.cl-list { list-style: none; margin: 0; padding: 0 0 0 6px; position: relative; }
+.cl-list::before { content: ''; position: absolute; left: 76px; top: 6px; bottom: 6px; width: 1px; background: linear-gradient(180deg, rgba(232,194,122,.5), rgba(150,95,60,.35)); }
+.cl-list li { display: grid; grid-template-columns: 74px 1fr; gap: 16px; padding: 7px 0; position: relative; }
+.cl-list li::before { content: ''; position: absolute; left: 66px; top: 13px; width: 7px; height: 7px; transform: rotate(45deg); background: #b98a52; box-shadow: 0 0 6px rgba(255,170,80,.5); }
+.cl-y { font-family: Cinzel, serif; font-size: 11px; letter-spacing: .06em; color: #f0cd8a; text-align: right; padding-right: 10px; padding-top: 3px; line-height: 1.3; }
+.cl-b b { display: block; font-family: Cinzel, serif; font-size: 13.5px; letter-spacing: .05em; color: #ffe2a8; }
+.cl-b p { margin: 2px 0 2px; font-family: 'Cormorant Garamond', serif; font-size: 15.5px; line-height: 1.36; color: var(--ink); }
+.cl-b i { display: block; font-family: 'Cormorant Garamond', serif; font-size: 13.5px; color: var(--dim); }
+.cl-note { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid rgba(232,194,122,.14); font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 14px; color: var(--dim); }
+.cl-ic { width: 100%; height: 100%; fill: none; stroke: #e8c27a; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.cl-ic .clay { stroke: #c98d62; } .cl-ic .gap { stroke-dasharray: 2 3; opacity: .7; }
+#callouts .co-icon.co-cleave { width: 56px; height: 42px; padding: 4px !important; pointer-events: auto; filter: drop-shadow(0 0 5px rgba(255,170,70,.45)); }
+body:has(#ui[data-mode=exploded]) #callouts .co-icon.co-cleave { width: 50px; height: 38px; }
+#hist .cleave-chip { display: inline-flex; align-items: center; gap: 6px; } #hist .cleave-chip .cl-ic { width: 22px; height: 16px; }
+#ui .panel .p-actions .cleave { display: none; } #ui .panel.has-toes .p-actions .cleave { display: inline-block; }
+/* Stone verses: on the Stone panel and in the stone view */
+.p-more { margin-top: 12px; } .p-more .pm { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(232,194,122,.14); }
+.p-more blockquote { margin: 0; font-style: italic; font-size: 15.5px; line-height: 1.35; color: #f0dfbf; } .p-more span { display: block; margin-top: 3px; font-family: Cinzel; font-size: 10px; letter-spacing: .2em; color: var(--gold); }
+#stonev { position: fixed; right: 3.5vw; top: 50%; transform: translate(16px, -50%); width: min(360px, 86vw); z-index: 5; padding: 18px 20px; opacity: 0; pointer-events: none; transition: opacity 1.4s, transform 1.4s; }
+#stonev.on { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+.sv-h { font-family: Cinzel, serif; font-size: 10.5px; letter-spacing: .26em; text-transform: uppercase; color: rgba(232,194,122,.8); margin-bottom: 4px; }
+.sv-it { padding: 10px 0 4px; } .sv-it + .sv-it { border-top: 1px solid rgba(232,194,122,.14); }
+.sv-ref { font-family: Cinzel, serif; font-size: 11px; letter-spacing: .18em; color: var(--gold); }
+.sv-it blockquote { margin: 4px 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 17px; line-height: 1.35; color: #f0dfbf; }
+.sv-it p { margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 14.5px; color: var(--dim); }
+body.presenting #stonev, body.presenting #cleave, body.presenting #prologue { display: none !important; }
+/* text-only source cards */
+.sp-it.sp-txt { grid-template-columns: 74px 1fr; }
+.sp-seal { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+.sp-seal svg { width: 52px; height: 52px; padding: 9px; fill: none; stroke: #e8c27a; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; border-radius: 50%; border: 1px solid rgba(232,194,122,.35); background: radial-gradient(circle, rgba(60,38,22,.9), rgba(16,10,6,.9)); box-shadow: inset 0 0 12px #000, 0 0 10px rgba(255,160,70,.15); }
+.sp-seal span { font-family: Cinzel, serif; font-size: 8.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); text-align: center; }
+.sp-his svg { stroke: #d9b98a; }
+/* codex: common questions */
+.cx-q { font-family: Cinzel, serif; font-weight: 700; font-size: 150px; line-height: 1; color: #f0cd8a; text-shadow: 0 0 24px rgba(255,160,60,.6), 0 0 2px #000; }
+#codex.qa .cx-others { list-style: none; padding-left: 0; }
+#codex .cx-qa { margin: 0 0 12px !important; } #codex .cx-qa b { display: block; font-family: Cinzel, serif; font-size: 13.5px; letter-spacing: .03em; color: #ffe2a8; margin-bottom: 3px; } #codex .cx-qa span { font-size: 15.5px; line-height: 1.4; }
+#codex .cx-nav button.qn { min-width: auto; padding: 6px 12px !important; }
+#codex .cx-nav { flex-wrap: wrap; }
+/* presenter extras */
+#presenter .pr-cl, #presenter .pr-beats { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 18px; }
+#presenter .pr-cl li, #presenter .pr-beats li { font-family: 'Cormorant Garamond', serif; font-size: 15px; color: rgba(234,217,184,.9); }
+#presenter .pr-cl b, #presenter .pr-beats b { font-family: Cinzel, serif; font-weight: 600; font-size: 11px; letter-spacing: .08em; color: #e8c27a; margin-right: 8px; }
+#presenter .pr-beats span { font-size: 13px; color: var(--dim); }
+@media (max-width: 600px) {
+  #prologue { left: 8px; right: 8px; width: auto; top: auto; bottom: 108px; transform: translateY(20px); }
+  #prologue.on { transform: none; }
+  #prologue .pl-card { padding: 16px 16px 12px; max-height: 56vh; overflow-y: auto; }
+  .pl-title { font-size: 20px; } .pl-kjv { font-size: 16px; margin: 8px 0; } .pl-text { font-size: 15.5px; } .pl-nav { margin-top: 10px; } .pl-nav button { width: 34px; height: 34px; }
+  #cleave { right: 8px !important; left: 8px !important; width: auto !important; top: 104px !important; transform: none !important; max-height: calc(100vh - 170px); padding: 18px 16px; }
+  .cl-title { font-size: 20px; } .cl-list li { grid-template-columns: 58px 1fr; gap: 12px; } .cl-list::before { left: 60px; } .cl-list li::before { left: 50px; } .cl-y { font-size: 10px; }
+  #stonev { right: 8px; left: 8px; width: auto; top: 96px; transform: none; padding: 12px 14px; } #stonev.on { transform: none; }
+  .sv-it blockquote { font-size: 15px; } .sv-it p { display: none; } .sv-it { padding: 6px 0 2px; }
+  .cx-q { font-size: 90px; }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  #prologue { top: 56px; bottom: 8px; transform: none; width: min(420px, 56vw); left: 8px; } #prologue.on { transform: none; }
+  #prologue .pl-card { max-height: calc(100vh - 70px); overflow-y: auto; padding: 14px 16px 10px; }
+  .pl-title { font-size: 18px; } .pl-kjv { font-size: 15px; } .pl-text { font-size: 14.5px; }
+  #cleave { top: 8px !important; transform: none !important; max-height: calc(100vh - 16px); }
+  #stonev { top: 56px; transform: none; } #stonev .sv-it p { display: none; }
+}
+/* v16 fixes */
+.pl-year[hidden], .pl-text[hidden], .p-more[hidden] { display: none !important; }
+.pl-eyebrow { padding-right: 96px; } .cl-eyebrow { padding-right: 84px; }
+@media (max-width: 600px) {
+  #prologue { bottom: 150px; } #prologue .pl-card { max-height: calc(100vh - 150px - 120px); }
+  body.prologue #tools, body:has(#cleave.on) #tools { opacity: 0 !important; pointer-events: none !important; }
+  #stonev { top: 128px; right: 64px; }
+}

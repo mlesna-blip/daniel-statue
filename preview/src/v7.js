@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeTex } from './glyphs.js?v=20261028v15c';
+import { makeTex } from './glyphs.js?v=20261204v16';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,7 +23,7 @@ function dingirTex(col = 'rgba(255,205,140,1)') {
 const DINGIR_SVG = `<svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg>`;
 
 export async function createV7({ world, director, history, callouts, glyphs, statue, params }) {
-  const D = await fetch('data/v7.json').then(r => r.json());
+  const D = await fetch('data/v7.json?v=20261204v16').then(r => r.json());
   const canvas = world.renderer.domElement;
 
   // ---------- discovery tablet
@@ -92,17 +92,18 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const cxBtn = $(`<button id="codex-btn" class="clay-btn" title="Number codex: catch the drifting numbers"><i>𒐕</i><b>Codex</b><span></span></button>`); document.body.appendChild(cxBtn);
   const texCache = {};
   function openCodex(n) {
-    n = String(n); const c = D.codex[n]; if (!c) return; caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } renderCodexBtn();
-    const ill = cx.querySelector('.cx-ill'); ill.innerHTML = ''; const t = texCache[n] || (texCache[n] = makeTex([[+n]], n)); const im = t.image; im.className = 'cx-num'; ill.appendChild(im);
+    n = String(n); const c = D.codex[n]; if (!c) return; const qa = c.kind === 'qa'; if (!qa) { caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } } renderCodexBtn();
+    const ill = cx.querySelector('.cx-ill'); ill.innerHTML = ''; if (qa) ill.innerHTML = '<div class="cx-q">?</div>'; else { const t = texCache[n] || (texCache[n] = makeTex([[+n]], n)); const im = t.image; im.className = 'cx-num'; ill.appendChild(im); } cx.classList.toggle('qa', qa);
     cx.querySelector('.cx-title').textContent = c.title; cx.querySelector('.cx-refs').textContent = c.refs; cx.querySelector('.cx-lead').textContent = c.lead; 
-    cx.querySelector('.cx-others').innerHTML = [[c.sdaLabel || 'Historicist', c.sda], ...c.others].map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('');
-    cx.querySelector('.cx-nav').innerHTML = Object.keys(D.codex).map(k => `<button data-n="${k}" class="${caught.has(k) ? 'got' : ''} ${k === n ? 'cur' : ''}">${caught.has(k) ? k : '·'}</button>`).join('');
+    cx.querySelector('.cx-h').textContent = qa ? c.head : 'Readings';
+    cx.querySelector('.cx-others').innerHTML = qa ? c.qa.map(([h, t]) => `<li class="cx-qa"><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('') : [[c.sdaLabel || 'Historicist', c.sda], ...c.others].map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('');
+    cx.querySelector('.cx-nav').innerHTML = Object.keys(D.codex).map(k => D.codex[k].kind === 'qa' ? `<button data-n="${k}" class="got qn ${k === n ? 'cur' : ''}">${esc(D.codex[k].nav || '?')}</button>` : `<button data-n="${k}" class="${caught.has(k) ? 'got' : ''} ${k === n ? 'cur' : ''}">${caught.has(k) ? k : '·'}</button>`).join('');
     cx.querySelector('.cx-sign').classList.toggle('got', found.has('codex'));
     cx.classList.add('on'); wasPlaying = history.active && history.st.playing; if (wasPlaying) history.pause(); paused = true;
   }
   let wasPlaying = false, paused = false;
   function closeCodex() { cx.classList.remove('on'); paused = false; }
-  cx.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && caught.has(b.dataset.n)) openCodex(b.dataset.n); if (e.target.closest('.cx-x') || e.target === cx) closeCodex(); });
+  cx.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && (caught.has(b.dataset.n) || (D.codex[b.dataset.n] && D.codex[b.dataset.n].kind === 'qa'))) openCodex(b.dataset.n); if (e.target.closest('.cx-x') || e.target === cx) closeCodex(); });
   function renderCodexBtn() { cxBtn.querySelector('span').innerHTML = `<em>${caught.size}</em> / 7`; }
   cxBtn.onclick = e => { e.stopPropagation(); if (cx.classList.contains('on')) closeCodex(); else openCodex([...caught][0] || '7'); }; renderCodexBtn();
   // tap outside closes codex

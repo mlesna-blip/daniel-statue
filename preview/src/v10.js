@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js?v=20261028v15c';
+import { LANGS } from './i18n.js?v=20261204v16';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -22,7 +22,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json').then(r => r.json()), fetch('data/quiz.json').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261204v16').then(r => r.json()), fetch('data/quiz.json?v=20261204v16').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -64,7 +64,8 @@ export async function createV10({ world, director, history, v7, statue, params }
   const srcPan = $(`<aside id="srcpan" class="clayf"><button class="ghost sp-x">Close <kbd>Esc</kbd></button><div class="sp-eyebrow">Primary sources</div><h3 class="sp-title"></h3><div class="sp-list"></div></aside>`); document.body.appendChild(srcPan);
   function openSources(idx) {
     const ids = SRC.events[String(idx)] || []; const e = history.events[idx]; srcPan.querySelector('.sp-title').textContent = `${e.date} · ${e.title}`;
-    srcPan.querySelector('.sp-list').innerHTML = ids.map(id => { const x = SRC.items[id]; return `<figure class="sp-it"><img src="${x.img}" alt="${esc(x.name)}" loading="lazy"><figcaption><b>${esc(x.name)}</b><i>${esc(x.where)}</i><blockquote>${esc(x.quote)}</blockquote><p>${esc(x.note)}</p><div class="sp-links"><a href="${x.museum}" target="_blank" rel="noopener">${esc(T('Museum page'))} ↗</a><a href="${x.file}" target="_blank" rel="noopener" class="cr">${esc(x.credit)}</a></div></figcaption></figure>`; }).join('');
+    srcPan.querySelector('.sp-list').innerHTML = ids.map(id => { const x = SRC.items[id]; const seal = `<div class="sp-seal sp-${x.kind === 'scripture' ? 'scr' : 'his'}">${x.kind === 'scripture' ? '<svg viewBox="0 0 48 48"><path d="M10 9h24c3 0 5 2 5 5v25H15c-3 0-5-2-5-5z"/><path d="M10 34c0-3 2-5 5-5h24M16 15h16M16 20h16M16 25h11"/></svg>' : '<svg viewBox="0 0 48 48"><path d="M8 40h32M10 36h28M12 14h24M14 14v22M21 14v22M27 14v22M34 14v22M8 14l16-7 16 7"/></svg>'}<span>${esc(T(x.kind === 'scripture' ? 'Scripture' : 'Historian'))}</span></div>`;
+      return `<figure class="sp-it${x.img ? '' : ' sp-txt'}">${x.img ? `<img src="${x.img}" alt="${esc(x.name)}" loading="lazy">` : seal}<figcaption><b>${esc(x.name)}</b><i>${esc(x.where)}</i><blockquote>${esc(x.quote)}</blockquote><p>${esc(x.note)}</p><div class="sp-links">${x.museum ? `<a href="${x.museum}" target="_blank" rel="noopener">${esc(T('Museum page'))} ↗</a>` : ''}${x.link ? `<a href="${x.link}" target="_blank" rel="noopener">${esc(x.linkLabel || T('Read the text'))} ↗</a>` : ''}${x.file ? `<a href="${x.file}" target="_blank" rel="noopener" class="cr">${esc(x.credit)}</a>` : ''}</div></figcaption></figure>`; }).join('');
     srcPan.classList.add('on'); pauseHist();
   }
   srcPan.addEventListener('click', e => { if (e.target.closest('.sp-x')) srcPan.classList.remove('on'); });
@@ -105,16 +106,16 @@ export async function createV10({ world, director, history, v7, statue, params }
   }
   function openPick() { qz.querySelector('.qz-pick').hidden = false; qz.querySelector('.qz-play').hidden = true; qz.classList.remove('done', 'answered'); qz.classList.add('on'); pauseHist(); }
   function startQuiz(lv) {
-    curLv = QLEVELS.find(l => l.id === lv) || QLEVELS[0]; QZ = curLv.questions; order = shuffle(QZ.map((_, i) => i)); qi = 0; score = 0;
+    curLv = QLEVELS.find(l => l.id === lv) || QLEVELS[0]; QZ = curLv.questions; order = shuffle(QZ.map((_, i) => i)).slice(0, curLv.draw || 8); qi = 0; // v16: the Scholar pool is larger than one run score = 0;
     qz.querySelector('.qz-pick').hidden = true; qz.querySelector('.qz-play').hidden = false;
     const ph = qz.querySelector('.qz-play .qz-h'); if (ph) ph.textContent = T(curLv.name); showQ();
   }
   function showQ() {
     const x = QZ[order[qi]]; answered = false; qz.classList.remove('done', 'answered');
-    qz.querySelector('.qz-n').textContent = `${qi + 1} / ${QZ.length}`; qz.querySelector('.qz-ill img').src = x.img; qz.querySelector('.qz-q').textContent = x.q;
+    qz.querySelector('.qz-n').textContent = `${qi + 1} / ${order.length}`; qz.querySelector('.qz-ill img').src = x.img; qz.querySelector('.qz-q').textContent = x.q;
     const a = qz.querySelector('.qz-a'); a.innerHTML = ''; const opts = shuffle(x.a.map((t, i) => [t, i]));
     opts.forEach(([t, i]) => { const b = $(`<button data-i="${i}">${esc(t)}</button>`); a.appendChild(b); });
-    qz.querySelector('.qz-fb').innerHTML = ''; qz.querySelector('.qz-next').disabled = true; qz.querySelector('.qz-next').textContent = T(qi < QZ.length - 1 ? 'Next' : 'See result');
+    qz.querySelector('.qz-fb').innerHTML = ''; qz.querySelector('.qz-next').disabled = true; qz.querySelector('.qz-next').textContent = T(qi < order.length - 1 ? 'Next' : 'See result');
   }
   qz.querySelectorAll('[data-lv]').forEach(btn => {
     btn.type = 'button';
@@ -134,7 +135,7 @@ export async function createV10({ world, director, history, v7, statue, params }
     if (e.target.closest('.qz-next')) {
       if (!answered && !qz.classList.contains('done')) return;
       if (qz.classList.contains('done')) return openPick();
-      if (qi < QZ.length - 1) { qi++; showQ(); } else finish();
+      if (qi < order.length - 1) { qi++; showQ(); } else finish();
     }
   });
   function finish() {
@@ -144,7 +145,7 @@ export async function createV10({ world, director, history, v7, statue, params }
     renderBest();
     qz.querySelector('.qz-n').textContent = pass ? T('Passed') : T('Try again');
     qz.querySelector('.qz-ill img').src = 'data/quiz/stone.webp';
-    qz.querySelector('.qz-q').textContent = `${score} / ${QZ.length}`;
+    qz.querySelector('.qz-q').textContent = `${score} / ${order.length}`;
     qz.querySelector('.qz-a').innerHTML = ''; qz.querySelector('.qz-fb').innerHTML = pass
       ? `<b>${T('Well done')}</b> ${esc(T('You passed this level.'))}`
       : `<b>${T('Keep studying')}</b> ${esc(T('Score 6 of 8 to pass.'))}`;

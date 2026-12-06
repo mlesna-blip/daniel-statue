@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261028v15c';
-import { createDrone } from './audio.js?v=20261028v15c';
+import { createMap } from './map.js?v=20261204v16';
+import { createDrone } from './audio.js?v=20261204v16';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261204v16').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -57,7 +57,7 @@ export async function createHistory({ world, statue, director, params }) {
     document.addEventListener('pointerdown', e => {
       if (!cardEl.classList.contains('on') && !cardEl.classList.contains('sheet-on')) return;
       // Closing evidence (or clicking inside it) must NOT close the event card
-      if (e.target.closest('.card, #ev-sheet-btn, .ev-btn, .h-timeline, .h-ctrl, .evidence, [data-a=evidence], [data-a=evclose]')) return;
+      if (e.target.closest('.card, #ev-sheet-btn, .ev-btn, .h-timeline, .h-ctrl, .evidence, [data-a=evidence], [data-a=evclose], #srcpan, #cleave, #prologue, #btab')) return;
       closeCard();
     });
   }
@@ -93,6 +93,7 @@ export async function createHistory({ world, statue, director, params }) {
   // v10: playback is event-driven. It glides to the next event, then holds there until the narration for that event has
   // finished (never cutting a voice off), then continues on its own. No extra presses needed.
   function play() {
+    if (window.__prologue && window.__prologueEnd) window.__prologueEnd(true); // v16: Play during the opening skips it
     setFree(false); closeEvidence(); api._autoplayPending = false; clearTimeout(api._autoplayT); api._autoplayT = null; clearTimeout(api._narrT); api._narrTok++; // cancel pending idle-speak; play/dwell owns narration
     st.playing = true; root.classList.add('playing'); q('[data-a=play]').classList.add('on'); q('.pp-state').textContent = 'Playing'; q('[data-a=play]').title = 'Pause (Space)';
     if (st.s >= N - 1.001) { st.s = 0; setS(0); }
@@ -106,7 +107,7 @@ export async function createHistory({ world, statue, director, params }) {
     const tok = ++api._narrTok;
     const wait = delay == null ? 700 : delay;
     api._narrT = setTimeout(() => {
-      if (api._narrTok !== tok || !st.active || window.__presenter) return;
+      if (api._narrTok !== tok || !st.active || window.__presenter || window.__prologue) return;
       if (Math.round(st.s) !== idx) return;
       if (api.spokenAt === idx && api.narrBusy && api.narrBusy()) return;
       if (api.spokenAt === idx) return;
@@ -222,7 +223,7 @@ export async function createHistory({ world, statue, director, params }) {
       const delayMs = (st.intro >= 1 ? 0.6 : 7.4) * 1000;
       api._autoplayT = setTimeout(() => {
         api._autoplayPending = false; api._autoplayT = null;
-        if (!st.active) return;
+        if (!st.active || window.__prologue) return; // v16: the opening owns the start; it calls play() when done
         if (!st.playing && !st.free && !window.__presenter) play();
         else if (!st.playing && !window.__presenter) requestSpeak(Math.round(st.s), 700);
       }, delayMs);

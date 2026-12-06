@@ -1,0 +1,103 @@
+{
+ "_note": "v16 content. Bible (KJV) and historians only. English here; data/i18n/<lang>.json translates on screen.",
+ "cleave": {
+  "eyebrow": "Feet of Iron & Clay · Daniel 2:43",
+  "title": "They Shall Not Cleave",
+  "verse": "“They shall mingle themselves with the seed of men: but they shall not cleave one to another, even as iron is not mixed with clay.”",
+  "lead": "After Rome’s western empire broke apart, many tried to make Europe one again: by conquest, by marriage, by treaty. None of them held.",
+  "note": "This follows the traditional reading of the feet as the divided nations of Europe. Other readings are noted in the History evidence for AD 476.",
+  "btn": "They shall not cleave",
+  "btnTitle": "They shall not cleave: attempts to reunite Europe"
+ },
+ "cleaveItems": [
+  {
+   "y": "AD 800",
+   "t": "Charlemagne",
+   "d": "Crowned emperor in Rome on Christmas Day 800, he joined much of the old western empire. Within a generation it split: the Treaty of Verdun (843) divided it among his three grandsons.",
+   "s": "Einhard, Life of Charlemagne 28 · Treaty of Verdun"
+  },
+  {
+   "y": "1519–1556",
+   "t": "Charles V",
+   "d": "King of Spain and elected Holy Roman Emperor, he ruled Spain, the Netherlands, Austria and much of Italy, more of Europe than anyone since Charlemagne. Worn down by wars and the Reformation, he abdicated in 1555–56, and his lands were split between his brother Ferdinand and his son Philip II.",
+   "s": "Peace of Augsburg (1555) · abdication at Brussels (1555)"
+  },
+  {
+   "y": "1643–1715",
+   "t": "Louis XIV",
+   "d": "The “Sun King” fought for French dominance for half a century. When his grandson took the Spanish throne, Europe allied against him in the War of the Spanish Succession (1701–1714). The Peace of Utrecht (1713) barred the French and Spanish crowns from ever being united.",
+   "s": "Treaties of Utrecht (1713)"
+  },
+  {
+   "y": "1799–1815",
+   "t": "Napoleon",
+   "d": "By 1810 he ruled or controlled most of the continent. Russia (1812), Leipzig (1813) and Waterloo (1815) undid it, and the Congress of Vienna restored a balance of separate powers.",
+   "s": "Final Act of the Congress of Vienna (1815)"
+  },
+  {
+   "y": "1837–1914",
+   "t": "Royal marriages",
+   "d": "Queen Victoria’s children married into royal houses across Europe, earning her the name “grandmother of Europe.” By 1914 her grandsons sat on the thrones of Britain (George V) and Germany (Wilhelm II), and a granddaughter was Empress of Russia. Kinship did not keep their nations from war. “They shall mingle themselves with the seed of men.”",
+   "s": "Royal genealogies · Daniel 2:43"
+  },
+  {
+   "y": "1903–1919",
+   "t": "Kaiser Wilhelm II and the Daniel statue at Metz",
+   "d": "When Metz, then part of the German Empire, rebuilt its cathedral’s west portal, the sculptor gave the prophet Daniel the face of Kaiser Wilhelm II. After 1918 Metz returned to France. Someone handcuffed the statue and hung a sign on it: “Sic transit gloria mundi,” thus passes the glory of the world. Photographs from 1919 record it.",
+   "s": "Photographs of Metz Cathedral, 1919 (e.g. Margaret Hall, Massachusetts Historical Society)"
+  },
+  {
+   "y": "1914–1918",
+   "t": "World War I",
+   "d": "A war among the cousins’ empires. When it ended, four empires had fallen (German, Austro-Hungarian, Russian and Ottoman), and Europe was redrawn into a patchwork of new states.",
+   "s": "Treaty of Versailles (1919)"
+  },
+  {
+   "y": "1939–1945",
+   "t": "Hitler and World War II",
+   "d": "Nazi Germany conquered or dominated most of the continent by 1942, at a cost of tens of millions of lives. By 1945 the Third Reich lay in ruins, and Europe was divided again, east from west.",
+   "s": "German surrender, 8 May 1945"
+  },
+  {
+   "y": "1992",
+   "t": "Maastricht and the European Union",
+   "d": "Not conquest but treaty: the Maastricht Treaty, signed on 7 February 1992, created the European Union, and many members later shared one currency, the euro. Its members remain sovereign nations with their own languages, laws and armies.",
+   "s": "Treaty on European Union (1992)"
+  },
+  {
+   "y": "2020",
+   "t": "Brexit",
+   "d": "After a 2016 referendum, the United Kingdom left the European Union on 31 January 2020, the first member state ever to do so.",
+   "s": "EU–UK Withdrawal Agreement (2020)"
+  }
+ ],
+ "stone": {
+  "h": "The Stone in the Rest of Scripture",
+  "verses": [
+   {
+    "ref": "Matthew 21:44",
+    "text": "“And whosoever shall fall on this stone shall be broken: but on whomsoever it shall fall, it will grind him to powder.”",
+    "note": "Jesus applies the stone to himself and his kingdom."
+   },
+   {
+    "ref": "Revelation 11:15",
+    "text": "“The kingdoms of this world are become the kingdoms of our Lord, and of his Christ; and he shall reign for ever and ever.”",
+    "note": "The same ending Daniel saw: earthly kingdoms give way to God’s."
+   }
+  ]
+ },
+ "pres": {
+  "open1_title": "Carried Away to Babylon",
+  "open1_ref": "Daniel 1:1–2 · Jeremiah 25:11",
+  "open1_verse": "“…these nations shall serve the king of Babylon seventy years.”",
+  "open1_line": "605 BC: Nebuchadnezzar takes temple vessels and young nobles, Daniel among them, to Babylon.",
+  "open2_title": "The Secret Revealed",
+  "open2_ref": "Daniel 2:1–28",
+  "open2_verse": "“There is a God in heaven that revealeth secrets.”",
+  "open2_line": "The king demands the dream itself. The wise men fail, Arioch comes with the death decree, four friends pray, and God reveals “what shall be in the latter days.”",
+  "cleave_line": "Conquest, marriage and treaty: every attempt to reunite Europe has failed to hold.",
+  "legs_extra": "Gibbon: the images of gold, silver and brass “were successively broken by the iron monarchy of Rome.” (Decline and Fall, ch. 38)",
+  "stone_extra": "“Whosoever shall fall on this stone shall be broken.” (Matthew 21:44) · “The kingdoms of this world are become the kingdoms of our Lord, and of his Christ.” (Revelation 11:15)",
+  "beats": "Beats"
+ }
+}
