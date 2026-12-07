@@ -1,3 +1,4 @@
+// v17: the opening is one film-style crawl (see below), new divided-kingdoms icon.
 // v16: content round from the Daniel 2 course notes (Bible and historians only).
 // - History opening: a short prologue (Daniel 1:1–2, Jeremiah 25:11, Daniel 2:1–28) over the wide statue shot, before the timeline plays.
 //   Text lives in data/narr/<lang>.json → opening. Recorded audio is a TODO (pass 2): if a recording exists for the current narrator
@@ -6,10 +7,11 @@
 //   callout, the focused feet panel, and the AD 476 History card (Presenter has its own slide).
 // - The Stone: Matthew 21:44 and Revelation 11:15 in the stone view and on the Stone panel.
 import { gsap } from 'gsap';
-import { STONE } from './data.js?v=20261204v16';
+import { STONE } from './data.js?v=20261207v17b';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const T = s => (window.__tr ? window.__tr(s) : s);
-const CLEAVE_SVG = '<svg viewBox="0 0 64 48" class="cl-ic" aria-hidden="true"><path d="M5 42h20V20l-6-6H5z"/><path d="M39 42h20V24l-4-6-5 3-5-4-6 5z" class="clay"/><path d="M28 31h3M33 31h3" class="gap"/><path d="M9 26h11M9 32h11M9 37h11"/></svg>';
+// v17: the divided kingdoms as the western Roman world broken into ten fragments (Dan 2:41–43); built by notes17/icon.py
+export const CLEAVE_SVG = '<svg viewBox="0 0 64 48" class="cl-ic dk-ic" aria-hidden="true"><path d="M8.8 36.8 L15.3 27.4 L9.4 26.8 L8.5 27.4 L8.8 28.2 L9.0 31.5 L8.0 34.3 L8.9 35.5Z"/><path d="M15.8 17.5 L19.1 18.8 L21.0 21.9 L20.9 22.7 L30.4 16.3 L30.9 8.8 L30.6 8.9 L29.3 11.6 L26.4 12.6 L24.7 14.4 L20.6 15.5 L20.1 17.3Z"/><path d="M10.4 37.7 L12.5 38.7 L13.3 39.6 L14.7 38.7 L18.3 38.7 L20.0 37.3 L21.2 35.7 L20.5 34.2 L22.6 30.8 L24.0 30.1 L20.4 26.1 L20.2 27.6 L17.4 27.5Z"/><path d="M25.7 29.3 L26.2 29.0 L26.2 26.5 L30.1 26.0 L33.6 25.1 L35.7 23.8 L31.1 18.0 L21.4 24.5Z"/><path d="M34.5 7.5 L43.9 16.0 L48.4 12.6 L47.4 9.7 L46.1 7.2 L43.4 6.6 L39.5 7.2 L36.4 7.0Z"/><path d="M40.8 22.9 L37.5 24.3 L37.2 24.8 L39.4 27.0 L42.2 29.2 L45.1 31.0 L48.1 33.2 L48.0 33.9 L49.9 32.8 L43.1 27.2 L40.8 25.6ZM47.9 35.2 L47.8 35.6 L48.0 35.3Z"/><path d="M32.2 16.5 L37.1 22.5 L42.0 20.4 L42.8 17.4 L32.7 8.3Z"/><path d="M44.6 17.7 L43.7 20.8 L49.6 26.5 L51.5 27.6 L52.6 27.7 L53.7 24.3 L56.0 22.2 L55.4 19.8 L52.4 17.0 L49.0 14.4Z"/><path d="M14.6 12.9 L16.3 12.5 L23.7 11.5 L24.3 8.9 L22.0 7.7 L21.0 5.5 L18.0 2.0 L14.6 2.3 L14.4 3.3 L17.2 4.5 L17.2 7.7 L15.2 8.1 L15.7 9.9 L14.6 10.5 L17.1 11.1Z"/><path d="M11.7 42.0 L11.4 42.8 L12.3 43.7 L17.2 44.5 L25.2 44.1 L31.6 45.2 L37.2 46.0 L39.3 45.4 L38.1 41.7 L39.2 39.4 L37.5 38.8 L33.1 39.4 L26.8 39.8 L20.5 42.1 L16.9 42.9 L12.6 41.7Z"/><path class="isl" d="M35.8 27.6 L35.8 30.0 L37.2 30.3 L37.1 27.6Z"/><path class="isl" d="M35.5 31.5 L35.5 35.2 L37.1 35.0 L37.4 31.7Z"/><path class="isl" d="M41.9 37.1 L42.0 37.8 L45.9 39.4 L46.6 36.9Z"/><circle cx="10.0" cy="32.9" r=".8" class="dot"/><circle cx="25.5" cy="15.9" r=".8" class="dot"/><circle cx="17.7" cy="32.5" r=".8" class="dot"/><circle cx="30.1" cy="20.9" r=".8" class="dot"/><circle cx="43.2" cy="11.1" r=".8" class="dot"/><circle cx="42.6" cy="28.2" r=".8" class="dot"/><circle cx="34.8" cy="12.4" r=".8" class="dot"/><circle cx="50.1" cy="21.5" r=".8" class="dot"/><circle cx="19.4" cy="6.6" r=".8" class="dot"/><circle cx="28.6" cy="42.4" r=".8" class="dot"/></svg>';
 
 export function createV16({ director, history, v7, params }) {
   const V = window.__V16 || {}; const NR = window.__NARR || {}; const OP = NR.opening; const narr = v7 && v7.narr;
@@ -51,80 +53,126 @@ export function createV16({ director, history, v7, params }) {
   };
   history.refreshCard && history.active && history.refreshCard();
 
-  // ------------------------------------------------------------ History opening (prologue)
-  const beats = (OP && OP.beats) || [];
-  const pl = $(`<div id="prologue"><div class="pl-card clayf">
-    <div class="pl-eyebrow"></div><div class="pl-year"></div><h2 class="pl-title"></h2><div class="pl-ref"></div><blockquote class="pl-kjv"></blockquote><p class="pl-text"></p>
-    <div class="pl-nav"><button class="pl-prev" type="button" aria-label="Previous">‹</button><div class="pl-dots">${beats.map((_, i) => `<i data-k="${i}"></i>`).join('')}</div><button class="pl-next" type="button" aria-label="Next">›</button></div>
-    <div class="pl-bar"><i></i></div><button class="pl-skip" type="button"></button></div></div>`);
+  // ------------------------------------------------------------ History opening (v17: one crawl)
+  // One text block scrolls up the middle of the screen like a film prologue while the camera creeps in from the distant
+  // statue shot to the map framing where History begins. Narration (Historian recording, key "o-intro") drives the scroll:
+  // each paragraph is mapped to its stretch of the recording (data/narr/<lang>.json → opening.audio.<guide>.marks).
+  // Without a recording the scroll runs on a reading timer.
+  const CR = (OP && OP.crawl) || {};
+  const pl = $(`<div id="prologue" aria-live="polite"><div class="pl-view"><div class="pl-roll">
+    <div class="pl-eyebrow"></div><h2 class="pl-title"></h2><div class="pl-ref"></div><div class="pl-paras"></div><div class="pl-end" aria-hidden="true">𒀭</div>
+    </div></div><div class="pl-ui"><div class="pl-bar"><i></i></div><button class="pl-skip" type="button"></button></div></div>`);
   document.body.appendChild(pl);
-  pl.querySelector('.pl-eyebrow').textContent = (OP && OP.eyebrow) || ''; pl.querySelector('.pl-skip').textContent = ((OP && OP.skip) || 'Skip intro') + ' ›';
-  let on = false, k = 0, timer = null, audio = null, tok = 0;
+  const roll = pl.querySelector('.pl-roll'), bar = pl.querySelector('.pl-bar i');
+  pl.querySelector('.pl-eyebrow').textContent = (OP && OP.eyebrow) || ''; pl.querySelector('.pl-title').textContent = (OP && OP.title) || '';
+  pl.querySelector('.pl-ref').textContent = (OP && OP.ref) || ''; pl.querySelector('.pl-skip').textContent = ((OP && OP.skip) || 'Skip intro') + ' ›';
+  const LEAD = 2.4, OUT = 3.2; // seconds before the voice starts / after it ends
+  let on = false, tok = 0, audio = null, raf = 0, t0 = 0, sp0 = 0, tl = null, frozen = null, camTw = null;
   const words = s => (s || '').split(/\s+/).filter(Boolean).length;
   const choice = () => (narr ? narr.choice : 'historian');
-  function textFor(b) { const c = choice(); if (c === 'bible') return ''; if (c === 'kids') return b.kids; if (c === 'off') return b.historian; return b[c] || b.historian; }
-  function whoFor() { const c = choice(); if (c === 'bible' || c === 'off') return ''; try { const n = narr.names(); return n[c] || ''; } catch (e) { return ''; } }
-  function clearPlay() { clearTimeout(timer); timer = null; if (audio) { audio.pause(); audio = null; } }
-  function show(i) {
-    k = Math.max(0, Math.min(beats.length - 1, i)); const b = beats[k]; clearPlay(); const my = ++tok;
-    const card = pl.querySelector('.pl-card'); card.classList.remove('in'); void card.offsetWidth;
-    pl.querySelector('.pl-year').textContent = b.year || ''; pl.querySelector('.pl-year').hidden = !b.year;
-    pl.querySelector('.pl-title').textContent = b.title; pl.querySelector('.pl-ref').textContent = b.ref; pl.querySelector('.pl-kjv').textContent = b.bible;
-    const tx = textFor(b); const pt = pl.querySelector('.pl-text'); pt.textContent = tx; pt.hidden = !tx; pt.dataset.who = whoFor();
-    pl.querySelectorAll('.pl-dots i').forEach((d, j) => { d.classList.toggle('on', j <= k); d.classList.toggle('cur', j === k); });
-    pl.querySelector('.pl-prev').disabled = k === 0;
-    card.classList.add('in');
-    if (params.has('static') && params.has('prologue')) return; // frozen for screenshots
-    // reading timer (no recording yet): ~2.6 words/s plus a pause, 7–22 s
-    const read = Math.max(7000, Math.min(22000, (words(b.bible) + words(tx)) / 2.6 * 1000 + 2200));
-    let f = null; try { if (narr && narr.on && narr.voFile) f = narr.voFile('o' + k); } catch (e) { }
-    const bar = pl.querySelector('.pl-bar i'); bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth;
-    if (f) {
-      narr.stop(); const a = audio = new Audio(f); a.muted = !!(window.__v9 && !window.__v9.on);
-      a.onended = () => { if (my === tok && on) timer = setTimeout(next, 900); };
-      a.onerror = () => { if (my === tok && on && audio === a) { audio = null; timer = setTimeout(next, read); } };
-      a.play().catch(() => { if (my === tok && on && audio === a) { audio = null; timer = setTimeout(next, read); } });
-      timer = setTimeout(() => { if (my === tok && on && (!audio || audio.paused)) next(); }, 60000); // safety: never hang
-      bar.style.transition = 'width 1s linear'; const tick = () => { if (my !== tok || !audio) return; if (audio.duration) bar.style.width = (audio.currentTime / audio.duration * 100) + '%'; requestAnimationFrame(tick); }; tick();
-    } else {
-      timer = setTimeout(next, read); bar.style.transition = `width ${read}ms linear`; bar.style.width = '100%';
+  const paras = () => { const c = choice(); return (c === 'kids' ? CR.kids : c === 'daniel' ? CR.daniel : null) || CR.historian || []; };
+  const recFor = () => { const c = choice(); const A = OP && OP.audio && OP.audio[c]; if (!A || !narr || !narr.on || !narr.voFile) return null; let f = null; try { f = narr.voFile(A.key); } catch (e) { } return f ? { f, A } : null; };
+  function build() {
+    const P = paras(); const box = pl.querySelector('.pl-paras'); box.innerHTML = ''; P.forEach(t => { const p = document.createElement('p'); p.textContent = t; box.appendChild(p); });
+    const who = (() => { const c = choice(); if (c === 'bible' || c === 'off') return ''; try { return narr.names()[c] || ''; } catch (e) { return ''; } })(); box.dataset.who = who;
+    // timing: recording marks when we have them, else ~2.5 words/s plus a breath per paragraph
+    const rec = recFor(); let marks, dur;
+    if (rec && rec.A.marks && rec.A.marks.length === P.length) { marks = rec.A.marks.slice(); dur = rec.A.dur; }
+    else { marks = []; let s = 0; P.forEach(t => { marks.push(s); s += Math.max(4, words(t) / 2.5 + .9); }); dur = s; }
+    tl = { P, marks, dur, rec, total: LEAD + dur + OUT };
+  }
+  function layout() { // reading point (px inside the roll) for a speech time
+    const ps = [...pl.querySelectorAll('.pl-paras p')]; const vh = pl.querySelector('.pl-view').clientHeight;
+    tl.tops = ps.map(p => p.offsetTop); tl.hs = ps.map(p => p.offsetHeight); tl.vh = vh; tl.H = roll.offsetHeight;
+    tl.anchor = vh * (innerWidth < 700 ? .5 : .56);
+  }
+  function readPoint(ts) { // ts: seconds from crawl start
+    const { marks, dur, tops, hs, vh, H } = tl; const r0 = tops[0] || 0;
+    if (ts < LEAD) { const k = ts / LEAD; return r0 - vh * .62 * (1 - k * (2 - k)); } // ease out from below
+    const s = ts - LEAD;
+    if (s >= dur) { const k = Math.min(1, (s - dur) / OUT); const last = tops.length - 1; return tops[last] + hs[last] + k * k * vh * .5; }
+    let j = 0; while (j < marks.length - 1 && s >= marks[j + 1]) j++;
+    const a = marks[j], b = j < marks.length - 1 ? marks[j + 1] : dur; const f = Math.min(1, Math.max(0, (s - a) / Math.max(.1, b - a)));
+    return tops[j] + f * hs[j];
+  }
+  function paint(ts) {
+    const y = tl.anchor - readPoint(ts); roll.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+    bar.style.width = (Math.min(1, ts / tl.total) * 100).toFixed(1) + '%';
+    const fade = ts > tl.total - 1.2 ? Math.max(0, (tl.total - ts) / 1.2) : 1; roll.style.opacity = fade.toFixed(2);
+    // the camera rides the same clock: a slow dolly from the distant statue shot to the History framing
+    if (history.active && camFrom != null) { const k = Math.min(1, ts / tl.total), e = (1 - Math.cos(Math.PI * k)) / 2; history.st.intro = camFrom + (1 - camFrom) * e; }
+  }
+  let lastTs = 0, endedAt = 0;
+  function now() { // crawl clock: the recording while it plays, else wall time; waits at the lead-in for a late voice
+    const wall = (performance.now() - t0) / 1000; if (!audio) return wall;
+    if (audio.ended) { if (!endedAt) endedAt = performance.now(); return LEAD + tl.dur + (performance.now() - endedAt) / 1000; }
+    if (audio.currentTime > 0) { const k = tl.rec.A.dur && isFinite(audio.duration) ? tl.dur / audio.duration : 1; return LEAD + audio.currentTime * k; }
+    return Math.min(wall, LEAD);
+  }
+  function loop(my) {
+    if (my !== tok || !on) return; const ts = lastTs = Math.max(lastTs, now());
+    paint(ts); if (ts >= tl.total) return end(false);
+    raf = requestAnimationFrame(() => loop(my));
+  }
+  let camFrom = null; // intro value the dolly starts from (0 at the distant shot)
+  function camTo(total, from) { if (camTw) camTw.kill(); gsap.killTweensOf(history.st, 'intro'); glideTok++; camFrom = 0; history.st.intro = from; }
+  function stopAudio() { if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; } }
+  function run(fromFrac) {
+    const my = ++tok; stopAudio(); cancelAnimationFrame(raf); build(); layout(); lastTs = 0; endedAt = 0; frozen = null;
+    const start = (fromFrac || 0) * tl.total; t0 = performance.now() - start * 1000;
+    if (params.has('static') && params.has('prologue')) { // frozen frame for screenshots
+      frozen = start; paint(start); history.st.intro = (1 - Math.cos(Math.PI * start / tl.total)) / 2; return; }
+    camTo(Math.max(1, tl.total - start), start ? (1 - Math.cos(Math.PI * start / tl.total)) / 2 : 0);
+    if (tl.rec && start < LEAD + tl.dur - 1) {
+      const a = audio = new Audio(tl.rec.f); a.preload = 'auto'; a.muted = !!(window.__v9 && !window.__v9.on);
+      const fail = () => { if (audio === a) { audio = null; t0 = performance.now() - lastTs * 1000; } }; // keep going on the timer
+      a.onerror = fail;
+      const go = () => { if (my !== tok || !on || audio !== a) return; if (start > LEAD) a.currentTime = Math.max(0, (start - LEAD) * (a.duration && tl.rec.A.dur ? a.duration / tl.rec.A.dur : 1)); a.play().catch(fail); };
+      setTimeout(go, Math.max(0, (LEAD - start) * 1000));
+      // if the recording's real length differs from the stored one, re-time the camera
+      a.addEventListener('loadedmetadata', () => { if (my === tok && on && isFinite(a.duration) && Math.abs(a.duration - tl.rec.A.dur) > .4) { const total = LEAD + a.duration + OUT; tl.marks = tl.marks.map(m => m * a.duration / tl.rec.A.dur); tl.dur = a.duration; tl.total = total; camTo(Math.max(1, total - (performance.now() - t0) / 1000), history.st.intro); } });
     }
+    loop(my);
   }
-  function next() { if (!on) return; if (k < beats.length - 1) show(k + 1); else end(false); }
-  function start(i, instant) {
-    if (!beats.length) return; on = true; window.__prologue = true; window.__prologueEnd = end; document.body.classList.add('prologue'); pl.classList.add('on');
+  function start(frac) {
+    if (!(CR.historian && CR.historian.length)) return; on = true; window.__prologue = true; window.__prologueEnd = end; document.body.classList.add('prologue'); pl.classList.add('on');
     try { narr && narr.stop(); } catch (e) { }
-    history.pause(); gsap.killTweensOf(history.st, 'intro'); history.st.intro = 0; // hold the wide statue shot
-    const go = () => { if (!on) return; if (!window.__ready) return setTimeout(go, 300); show(i || 0); }; // timers start once the scene is up
-    if (window.__ready) show(i || 0); else { show(i || 0); clearPlay(); tok++; setTimeout(go, 300); }
+    history.pause(); gsap.killTweensOf(history.st, 'intro'); glideTok++; history.st.intro = 0; // hold the distant statue shot
+    const go = () => { if (!on) return; if (!window.__ready) return setTimeout(go, 300); run(frac); }; // the clock starts once the scene is up
+    build(); requestAnimationFrame(() => { if (!on) return; layout(); paint(0); }); go();
   }
+  let glideTok = 0;
   function end(fromPlay) {
-    if (!on) return; on = false; tok++; clearPlay(); window.__prologue = false; window.__prologueEnd = null; pl.classList.remove('on'); document.body.classList.remove('prologue');
+    if (!on) return; on = false; tok++; cancelAnimationFrame(raf); stopAudio(); window.__prologue = false; window.__prologueEnd = null; pl.classList.remove('on'); document.body.classList.remove('prologue');
+    if (camTw) { camTw.kill(); camTw = null; } camFrom = null;
     if (!history.active) return;
-    gsap.to(history.st, { intro: 1, duration: fromPlay ? 2.6 : 5.5, ease: 'power2.inOut' });
-    if (!fromPlay) setTimeout(() => { if (history.active && !window.__prologue && !history.st.playing && !history.st.free && !window.__presenter) history.play(); }, 5800);
+    const autoplay = () => setTimeout(() => { if (history.active && !window.__prologue && !history.st.playing && !history.st.free && !window.__presenter) history.play(); }, 700);
+    const rest = 1 - history.st.intro, d = rest < .02 ? 0 : (fromPlay ? 2.6 : Math.max(1.6, 4.5 * rest));
+    if (d) { // wall-clock glide (a GSAP tween crawls when frames are slow, because of lag smoothing)
+      const a = history.st.intro, t0 = performance.now(), my = ++glideTok;
+      const step = () => { if (my !== glideTok) return; const k = Math.min(1, (performance.now() - t0) / (d * 1000)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        history.st.intro = a + (1 - a) * e; if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    } else history.st.intro = 1;
+    if (!fromPlay) setTimeout(autoplay, d * 1000); // wall clock (the camera finishes its glide meanwhile)
   }
-  function abort() { if (!on) return; on = false; tok++; clearPlay(); window.__prologue = false; window.__prologueEnd = null; pl.classList.remove('on'); document.body.classList.remove('prologue'); }
-  pl.querySelector('.pl-next').addEventListener('click', e => { e.stopPropagation(); next(); });
-  pl.querySelector('.pl-prev').addEventListener('click', e => { e.stopPropagation(); if (k > 0) show(k - 1); });
+  function abort() { if (!on) return; on = false; tok++; cancelAnimationFrame(raf); stopAudio(); camFrom = null; if (camTw) { camTw.kill(); camTw = null; } window.__prologue = false; window.__prologueEnd = null; pl.classList.remove('on'); document.body.classList.remove('prologue'); }
   pl.querySelector('.pl-skip').addEventListener('click', e => { e.stopPropagation(); end(false); });
-  pl.querySelector('.pl-dots').addEventListener('click', e => { const d = e.target.closest('[data-k]'); if (d) show(+d.dataset.k); });
   addEventListener('keydown', e => {
     if (cl.classList.contains('on') && e.key === 'Escape') { closeCleave(); e.stopImmediatePropagation(); e.preventDefault(); return; }
     if (!on) return;
     if (e.key === 'Escape') { end(false); e.stopImmediatePropagation(); e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft') { if (k > 0) show(k - 1); e.preventDefault(); }
   }, true);
+  addEventListener('resize', () => { if (on && tl) { layout(); if (frozen != null) paint(frozen); } });
   // scrubbing or picking a mark on the timeline leaves the opening
   document.querySelector('#hist .h-timeline') && document.querySelector('#hist .h-timeline').addEventListener('pointerdown', () => end(true));
-  if (narr && narr.onChange) narr.onChange(() => { if (on) { const b = beats[k]; const tx = textFor(b); const pt = pl.querySelector('.pl-text'); pt.textContent = tx; pt.hidden = !tx; pt.dataset.who = whoFor(); } });
+  if (narr && narr.onChange) narr.onChange(() => { if (on) run(0); }); // new narrator: the crawl restarts in that voice
   const enter0 = history.enter, exit0 = history.exit;
   history.enter = instant => {
     enter0(instant);
     const forced = params.has('prologue');
-    const want = beats.length && !window.__presenter && (forced || (!instant && !params.has('year') && !params.has('noprologue') && history.st.s < .5));
-    if (want) start(forced ? +params.get('prologue') || 0 : 0, instant);
+    const want = CR.historian && !window.__presenter && (forced || (!instant && !params.has('year') && !params.has('noprologue') && history.st.s < .5));
+    if (want) start(forced ? Math.min(.999, Math.max(0, +params.get('prologue') || 0)) : 0);
   };
   history.exit = () => { abort(); exit0(); };
 
@@ -133,5 +181,5 @@ export function createV16({ director, history, v7, params }) {
     const tl = director.tl; const showSv = director.state === 'stone' && tl && !window.__presenter && tl.time() >= 13.2;
     sv.classList.toggle('on', !!showSv);
   }
-  return { openCleave, closeCleave, startOpening: start, endOpening: end, update, get openingOn() { return on; } };
+  return { openCleave, closeCleave, startOpening: start, endOpening: end, update, get openingOn() { return on; }, get crawl() { return on && tl ? { total: tl.total, dur: tl.dur, rec: !!(tl.rec && audio), t: frozen != null ? frozen : (performance.now() - t0) / 1000, audioT: audio ? audio.currentTime : null } : null; } };
 }

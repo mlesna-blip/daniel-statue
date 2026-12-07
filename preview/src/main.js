@@ -1,33 +1,34 @@
-import { createPresenter } from './presenter.js?v=20261204v16';
+import { createPresenter } from './presenter.js?v=20261207v17b';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261204v16';
-import { makeMaterials } from './statue.js?v=20261204v16';
-import { loadStatue } from './statueGLB.js?v=20261204v16';
-import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261204v16';
-import { createCallouts } from './callouts.js?v=20261204v16';
-import { createGlyphs } from './glyphs.js?v=20261204v16';
-import { createV7 } from './v7.js?v=20261204v16';
-import { createBeasts } from './beasts.js?v=20261204v16';
-import { createV8 } from './v8.js?v=20261204v16';
-import { createV9 } from './v9.js?v=20261204v16';
-import { createV10 } from './v10.js?v=20261204v16';
-import { createV11, resumeAfterSwap } from './v11.js?v=20261204v16';
-import { pickLang, installI18n } from './i18n.js?v=20261204v16';
-import { createLoader } from './loader.js?v=20261204v16';
+import { createWorld } from './scene.js?v=20261207v17b';
+import { makeMaterials } from './statue.js?v=20261207v17b';
+import { loadStatue } from './statueGLB.js?v=20261207v17b';
+import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261207v17b';
+import { createCallouts } from './callouts.js?v=20261207v17b';
+import { createGlyphs } from './glyphs.js?v=20261207v17b';
+import { createV7 } from './v7.js?v=20261207v17b';
+import { createBeasts } from './beasts.js?v=20261207v17b';
+import { createV8 } from './v8.js?v=20261207v17b';
+import { createV9 } from './v9.js?v=20261207v17b';
+import { createV10 } from './v10.js?v=20261207v17b';
+import { createV11, resumeAfterSwap } from './v11.js?v=20261207v17b';
+import { pickLang, installI18n } from './i18n.js?v=20261207v17b';
+import { createLoader } from './loader.js?v=20261207v17b';
 let beasts = null;
 let v7 = null;
-import { Director } from './transitions.js?v=20261204v16';
-import { createUI } from './ui.js?v=20261204v16';
-import { STATUE_FX } from './statueGLB.js?v=20261204v16'; window.STATUE_FX = STATUE_FX;
-import { createHistory } from './history/history.js?v=20261204v16';
-import { createV16 } from './v16.js?v=20261204v16';
+import { Director } from './transitions.js?v=20261207v17b';
+import { createUI } from './ui.js?v=20261207v17b';
+import { STATUE_FX } from './statueGLB.js?v=20261207v17b'; window.STATUE_FX = STATUE_FX;
+import { createHistory } from './history/history.js?v=20261207v17b';
+import { createV16 } from './v16.js?v=20261207v17b';
+import { createV17 } from './v17.js?v=20261207v17b';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
 const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
-window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261204v16`).then(r => r.json()).catch(() => null);
-if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261204v16`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
-window.__V16 = await fetch('data/v16.json?v=20261204v16').then(r => r.json()).catch(() => ({}));
+window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261207v17b`).then(r => r.json()).catch(() => null);
+if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261207v17b`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
+window.__V16 = await fetch('data/v16.json?v=20261207v17b').then(r => r.json()).catch(() => ({}));
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
@@ -52,6 +53,7 @@ const v10 = await createV10({ world, director, history, v7, statue, params }); w
 const v11 = createV11({ statue, director, history }); window.v11 = v11;
 const presenter = createPresenter({ director, history, statue, v7 }); window.presenter = presenter;
 const v16 = createV16({ director, history, v7, params }); window.v16 = v16;
+const v17 = createV17({ world, director, history, params }); window.v17 = v17;
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('back', () => director.unfocus());
@@ -61,28 +63,33 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !history.active) { 
 
 // picking
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let hovered = null, downAt = null;
-function pick(e) {
+function pickHit(e) {
   ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera);
-  for (const h of ray.intersectObject(statue.root, true)) { if (h.object.userData.noPick || !h.object.visible) continue; let o = h.object; while (o && !o.userData.pivot) o = o.parent; if (!o) continue; if (director.focused && o !== director.focused) return null; return o; }
+  for (const h of ray.intersectObject(statue.root, true)) { if (h.object.userData.noPick || !h.object.visible) continue; let o = h.object; while (o && !o.userData.pivot) o = o.parent; if (!o) continue; if (!o.visible) continue; if (director.focused && o !== director.focused) return null; return { sec: o, d: h.distance }; }
   return null;
 }
+const pick = e => { const h = pickHit(e); return h ? h.sec : null; };
 const canvas = world.renderer.domElement;
 canvas.addEventListener('pointermove', e => {
   if (history.active) return;
   if (director.state === 'stone') return ui.hover(null);
   const s = pick(e); if (hovered && hovered !== s) hovered.userData.hover = 0; hovered = s;
-  const bh = !s && beasts ? beasts.pick(e) : null; window.__hoverBeast = bh;
+  const bh = !s && beasts ? beasts.pick(e) : null; window.__hoverBeast = bh; // (statue first, matching the click order)
   if (s) { s.userData.hover = 1; canvas.style.cursor = 'pointer'; } else { canvas.style.cursor = bh ? 'pointer' : ''; }
 });
 canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; director.userActive = true; });
 addEventListener('pointerup', e => {
   setTimeout(() => (director.userActive = false), 2500);
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5 || e.target !== canvas) return; downAt = null;
-  if (v7 && v7.click(e)) return;
-  if (beasts) { const bh = beasts.pick(e); if (bh) { v7.openBeast(bh); v10.focusBeast(bh); return; } }
-  if (v10.click(e)) return;
+  // v17: depth-ordered picking. A statue piece in front of a beast (or of a tale prop far behind) takes the click;
+  // before, any beast or tale anywhere along the ray won, so in Exploded most slices opened a beast tablet or nothing.
+  const sh = (!history.active && director.state !== 'stone') ? pickHit(e) : null;
+  if (v7 && v7.click(e, sh ? sh.d : Infinity)) return; // codex numerals / wedge-signs, unless they sit behind the piece
+  const bh = beasts ? beasts.pickHit(e) : null; window.__lastPick = { sec: sh && sh.sec.name, d: sh && +sh.d.toFixed(1), beast: bh, state: director.state }; // (debug/test aid)
+  if (bh && (!sh || bh.d < sh.d)) { v7.openBeast(bh.id); v10.focusBeast(bh.id); return; }
+  if (!sh && v10.click(e)) return;
   if (history.active) return;
-  if (director.state === 'stone') return; const s = pick(e);
+  if (director.state === 'stone') return; const s = sh ? sh.sec : null;
   if (s && s !== director.focused) director.focus(s); else if (!s && director.focused) director.unfocus();
 });
 canvas.addEventListener('wheel', () => { director.userActive = true; clearTimeout(director._wt); director._wt = setTimeout(() => (director.userActive = false), 2500); });
@@ -103,7 +110,7 @@ resumeAfterSwap({ director, history });
 const clock = new THREE.Clock(); let t = 0;
 world.renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05); t += dt;
-  world.controls.update(); director.update(t, dt); history.update(t, dt); world.update(t, dt); v7 && v7.update(t); v9.update(t, dt); v10.update(t, dt); v16.update(t, dt);
+  world.controls.update(); director.update(t, dt); history.update(t, dt); world.update(t, dt); v7 && v7.update(t); v9.update(t, dt); v10.update(t, dt); v16.update(t, dt); v17.update(t, dt);
   glyphs.update(t, dt, world.camera, director.state !== 'stone');
   const show = {}, opts = {}; let active = null;
   if (!history.active && director.state === 'exploded') { director.list.forEach(sec => (show[sec.name] = { sec, desc: true })); opts.succ = statue.sections; active = hovered && hovered.name; }

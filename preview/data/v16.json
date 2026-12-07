@@ -87,17 +87,20 @@
   ]
  },
  "pres": {
-  "open1_title": "Carried Away to Babylon",
-  "open1_ref": "Daniel 1:1–2 · Jeremiah 25:11",
-  "open1_verse": "“…these nations shall serve the king of Babylon seventy years.”",
-  "open1_line": "605 BC: Nebuchadnezzar takes temple vessels and young nobles, Daniel among them, to Babylon.",
-  "open2_title": "The Secret Revealed",
-  "open2_ref": "Daniel 2:1–28",
-  "open2_verse": "“There is a God in heaven that revealeth secrets.”",
-  "open2_line": "The king demands the dream itself. The wise men fail, Arioch comes with the death decree, four friends pray, and God reveals “what shall be in the latter days.”",
+  "open1_title": "Before the Dream",
+  "open1_ref": "Daniel 1:1–2 · 2:1–28",
+  "open1_verse": "“There is a God in heaven that revealeth secrets.”",
+  "open1_line": "605 BC: Daniel is carried to Babylon. The king demands his forgotten dream, the wise men fail, four friends pray, and God reveals the secret.",
   "cleave_line": "Conquest, marriage and treaty: every attempt to reunite Europe has failed to hold.",
   "legs_extra": "Gibbon: the images of gold, silver and brass “were successively broken by the iron monarchy of Rome.” (Decline and Fall, ch. 38)",
   "stone_extra": "“Whosoever shall fall on this stone shall be broken.” (Matthew 21:44) · “The kingdoms of this world are become the kingdoms of our Lord, and of his Christ.” (Revelation 11:15)",
-  "beats": "Beats"
+  "beats": "Beats",
+  "open1_steps": [
+   "605 BC · Carried to Babylon",
+   "The forgotten dream",
+   "The wise men fail",
+   "Four friends pray",
+   "The secret revealed"
+  ]
  }
 }

@@ -46,8 +46,8 @@ export function createPresenter({ director, history, statue, v7 }) {
   // v16: two opening slides before the statue, the feet timeline after AD 476, Gibbon on the legs, Matthew/Revelation on the stone
   { const V = window.__V16 || {}, PR = V.pres || {}, CL = V.cleave || {};
     if (PR.open1_title) {
-      steps.unshift({ k: 'open2', open: 1, title: PR.open2_title, ref: PR.open2_ref, verse: PR.open2_verse, line: PR.open2_line });
-      steps.unshift({ k: 'open1', open: 0, title: PR.open1_title, ref: PR.open1_ref, verse: PR.open1_verse, line: PR.open1_line, year: '605 BC' });
+      // v17: the opening is one slide (it mirrors the single History crawl)
+      steps.unshift({ k: 'open1', open: 1, title: PR.open1_title, ref: PR.open1_ref, verse: PR.open1_verse, line: PR.open1_line, year: '605 BC' });
       const at = steps.findIndex(s => s.k === 'ev12');
       if (at >= 0) steps.splice(at + 1, 0, { k: 'cleave', cleave: true, sec: 'feet', title: CL.title, ref: 'Daniel 2:43', verse: CL.verse, line: PR.cleave_line, year: 'AD 800 – 2020' });
       steps.forEach(st => { if (st.sec === 'legs' && !st.cleave) st.extra = PR.legs_extra; if (st.stone) st.extra = PR.stone_extra; });
@@ -184,9 +184,9 @@ export function createPresenter({ director, history, statue, v7 }) {
       card.innerHTML = `<ol class="pr-cl">${CI.map(() => '<li><b></b><span></span></li>').join('')}</ol>`;
       card.querySelectorAll('.pr-cl li').forEach((li, j) => { li.querySelector('b').textContent = CI[j].y; li.querySelector('span').textContent = CI[j].t; });
     } else if (s.open === 1) {
-      const B = (window.__NARR && window.__NARR.opening && window.__NARR.opening.beats) || []; card.hidden = false;
-      card.innerHTML = `<ol class="pr-beats">${B.slice(1).map(() => '<li><b></b><span></span></li>').join('')}</ol>`;
-      card.querySelectorAll('.pr-beats li').forEach((li, j) => { li.querySelector('b').textContent = B[j + 1].title; li.querySelector('span').textContent = B[j + 1].ref; });
+      const B = ((window.__V16 || {}).pres || {}).open1_steps || []; card.hidden = false;
+      card.innerHTML = `<ol class="pr-beats pr-steps">${B.map(() => '<li><b></b></li>').join('')}</ol>`;
+      card.querySelectorAll('.pr-beats li').forEach((li, j) => { li.querySelector('b').textContent = T(B[j]); });
     } else { card.hidden = true; card.innerHTML = ''; }
     const years = q('.pr-years');
     if (s.year) { years.textContent = s.year; years.classList.add('on'); } else { years.textContent = ''; years.classList.remove('on'); }

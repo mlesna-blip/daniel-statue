@@ -54,7 +54,7 @@ export function createCallouts(onBeast) {
     for (const id in items) {
       const it = items[id], s = show[id], B = boxes[id]; const goal = s && !B.behind ? (s.alpha ?? 1) : 0; it.a += (goal - it.a) * Math.min(1, dt * 5);
       const vis = it.a > .01; it.g.style.opacity = vis ? it.a : 0; it.el.style.opacity = vis ? it.a : 0; it.de.style.opacity = vis && s && s.desc ? it.a * .92 : 0;
-      it.el.style.pointerEvents = it.a > .5 ? 'auto' : 'none';
+      it.el.style.pointerEvents = it.a > .5 ? 'auto' : 'none'; it.el.classList.toggle('co-off', it.a <= .5); // v17: its buttons too (they forced pointer-events on while invisible)
       if (!s || !B) continue;
       // anchor: on the section's right silhouette at its own height
       const ax = B.x1 * .82 + B.cx * .18, ay = B.cy, ly = lys[id], lx = col - 10;

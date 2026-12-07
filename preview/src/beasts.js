@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite } from './textures.js?v=20261204v16';
+import { radialSprite } from './textures.js?v=20261207v17b';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
@@ -149,7 +149,11 @@ export async function createBeasts({ world, statue, history }) {
   return {
     group, items, _hist: histUpdate,
     secOf: id => items[id] && items[id].sec,
-    pick(e) { if (!pickables.length) return null; ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera); const h = ray.intersectObjects(pickables, false)[0]; return h ? h.object.userData.beast : null; },
+    pick(e) { const h = this.pickHit(e); return h ? h.id : null; },
+    // v17: nearest visible beast hit with its distance, so a statue piece in front wins the click
+    pickHit(e) { if (!pickables.length) return null; ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera);
+      const vis = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+      const h = ray.intersectObjects(pickables, false).find(x => vis(x.object)); return h ? { id: h.object.userData.beast, d: h.distance } : null; },
     update(t, dt, activeSec) {
       const hist = history && history.active; this._hist(hist, dt);
       const want = hist ? (hShown && Math.abs(items[hShown].sx) < .999 ? hShown : null) || hShown : activeSec ? secToBeast[activeSec] : null; if (want) cur = want;

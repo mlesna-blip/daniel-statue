@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js?v=20261204v16';
+import { LANGS } from './i18n.js?v=20261207v17b';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -22,7 +22,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261204v16').then(r => r.json()), fetch('data/quiz.json?v=20261204v16').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261207v17b').then(r => r.json()), fetch('data/quiz.json?v=20261207v17b').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -213,12 +213,24 @@ export async function createV10({ world, director, history, v7, statue, params }
   }
   for (const k of ['furnace', 'tree', 'den']) { TALES[k].center = TALES[k].g.position.clone(); TALES[k].center.y = TALES[k].focusY; }
   const pickables = []; for (const k in TALES) TALES[k].g.traverse(o => { if (o.isMesh && o.userData.tale) pickables.push(o); });
+  // v17: distant props (furnace, tree, den) are toned like Babylon's wall line behind them: near-black silhouettes, warmed
+  // at the foot by the city glow, with only a trace of their own lighting. They no longer take the (lighter) scene fog.
+  function toneProp(mt) {
+    if (!mt || mt.userData.tone17) return; mt.userData.tone17 = 1;
+    mt.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPY17;').replace('#include <project_vertex>', '#include <project_vertex>\nvPY17 = (modelMatrix * vec4(transformed, 1.)).y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPY17;').replace('#include <fog_fragment>', `{
+        vec3 sil = mix(vec3(.052, .023, .009), vec3(.005, .0035, .0025), smoothstep(0., 30., vPY17));
+        gl_FragColor.rgb = sil + min(gl_FragColor.rgb, vec3(1.)) * vec3(.2, .13, .075); }`);
+    };
+    mt.customProgramCacheKey = () => 'prop17'; mt.needsUpdate = true;
+  }
   // v13: tales as dark silhouettes + a small dim firepit beside each (furnace/tree/den)
   for (const k of ['furnace', 'tree', 'den']) {
     const t = TALES[k]; if (!t) continue;
-    t.g.traverse(o => { if (!o.isMesh || !o.material) return; const m = o.material;
-      if (m.color) m.color.multiplyScalar(.22); if ('emissiveIntensity' in m) m.emissiveIntensity = 0; if ('envMapIntensity' in m) m.envMapIntensity = .05; });
-    (t.glows || []).forEach(g => { if (g.material) g.material.opacity = Math.min(g.material.opacity || .2, .08); if (g.userData) g.userData.o = .08; });
+    t.g.traverse(o => { if (o.isPointLight) o.intensity *= .15; if (!o.isMesh || !o.material) return; const m = o.material;
+      if (m.color) m.color.multiplyScalar(.22); if ('emissiveIntensity' in m) m.emissiveIntensity = 0; if ('envMapIntensity' in m) m.envMapIntensity = .05; toneProp(m); });
+    (t.glows || []).forEach(g => { if (g.material) g.material.opacity = Math.min(g.material.opacity || .2, .025); if (g.userData) g.userData.o = .025; }); // v17: their additive halos read as grey haze
     const pit = new THREE.Group(); const bowl = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 1.4, 8), fogless(0x1a120c)); bowl.position.y = .7; pit.add(bowl);
     const flame = glow(9, .14); flame.position.y = 3.2; pit.add(flame);
     const pl = new THREE.PointLight(0xff7a2a, .55, 40, 1.5); pl.position.y = 3.5; pit.add(pl);
@@ -238,15 +250,14 @@ export async function createV10({ world, director, history, v7, statue, params }
         const piv = new THREE.Group(); piv.add(m); piv.rotation.y = o.rot - TALES[k].g.rotation.y;
         m.traverse(x => { if (!x.isMesh) return; x.userData.tale = k; x.castShadow = false; x.receiveShadow = true; pickables.push(x);
           const mt = x.material; mt.envMapIntensity = .08; mt.emissive = new THREE.Color(o.emi); mt.emissiveMap = mt.map; mt.emissiveIntensity = Math.min(o.ei, .06); mt.color && mt.color.multiplyScalar(.35);
-          mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG\n float fdK = fogDensity * ${o.fogK.toFixed(2)}; float fogFactor = 1.0 - exp( - fdK * fdK * vFogDepth * vFogDepth ); gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, vec3( .11, .06, .03 ), .7 ), fogFactor * .92 );\n#endif`); }; // thinner, warmer haze
-          mt.customProgramCacheKey = () => 'talehq' + o.fogK; mt.needsUpdate = true; });
+          toneProp(mt); }); // v17: wall-line silhouette tone (was a thinner, lighter fog that read grey)
         TALES[k].g.children.forEach(ch => {
           if (ch.userData && ch.userData.keepFigs) return; // keep our 3+1 figures
           if (ch.isMesh && !ch.userData.flick) ch.visible = false;
           if (ch.userData && ch.userData.flick) ch.visible = false;
         });
         TALES[k].g.add(piv); TALES[k].hq = piv; TALES[k].focusY = k === 'tree' ? 40 : 22; TALES[k].center.y = TALES[k].focusY;
-        if (k === 'tree') { const l = new THREE.PointLight(0xffc27a, .35, 220, 0); l.position.set(0, 50, 70); TALES[k].g.add(l); TALES[k].hqLight = l; }
+        if (k === 'tree') { const l = new THREE.PointLight(0xffc27a, .12, 220, 0); l.position.set(0, 50, 70); TALES[k].g.add(l); TALES[k].hqLight = l; }
         if (k === 'furnace') {
           // Dim the HQ glow so the kiln blends with the ground (less red/boxy)
           m.traverse(x => { if (!x.isMesh || !x.material) return; const mt = x.material;
@@ -348,7 +359,7 @@ export async function createV10({ world, director, history, v7, statue, params }
         const want = stayDark ? 0 : ((hoverTale === k || openK === k) ? 1 : glintFor.includes(k) ? .6 : 0);
         x.h += (want - x.h) * Math.min(1, dt * 3);
         const fl = stayDark ? (.9 + .05 * Math.sin(t * 1.7 + k.length)) : (.82 + .12 * Math.sin(t * 2.1 + k.length) + .06 * Math.sin(t * 5.3 + k.length * 2));
-        (x.glows || []).forEach(gm => { const m = gm.material; const base = stayDark ? Math.min(gm.userData.o ?? .08, .1) : (gm.userData.o ?? .5);
+        (x.glows || []).forEach(gm => { const m = gm.material; const base = stayDark ? Math.min(gm.userData.o ?? .025, .025) : (gm.userData.o ?? .5);
           if (gm.isSprite) m.opacity = base * fl * (1 + x.h * 1.6); else m.opacity = .45 * fl * (1 + x.h * .6); });
         if (x.plate) x.plate.material.opacity = (.22 + .1 * Math.sin(t * .7)) * (1 + x.h * 1.8);
         if (x.eyes) { const blink = (Math.sin(t * .9) > .97 || Math.sin(t * 1.3 + 2) > .985) ? .1 : 1; x.eyes.forEach(e => (e.material.opacity = .35 * blink)); }

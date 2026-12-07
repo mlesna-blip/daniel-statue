@@ -63,7 +63,7 @@ export function createGlyphs(scene, eager) {
   }
   return {
     slots, get fontReady() { return fontReady; },
-    hit(ray) { for (const s of slots) { if (!s.dur || !s.num || s.sp.material.opacity < .04) continue; const box = s.sp.scale.y * 1.2; const d = ray.ray.distanceToPoint(s.sp.position); if (d < Math.max(box, s.sp.scale.x * .35)) { s.dur = 0; s.sp.visible = false; s.t0 = (s.lastT || 0) + 12; return s.num; } } return null; },
+    hit(ray, maxD = Infinity) { for (const s of slots) { if (!s.dur || !s.num || s.sp.material.opacity < .04) continue; if (ray.ray.origin.distanceTo(s.sp.position) > maxD) continue; /* v17: behind a statue piece */ const box = s.sp.scale.y * 1.2; const d = ray.ray.distanceToPoint(s.sp.position); if (d < Math.max(box, s.sp.scale.x * .35)) { s.dur = 0; s.sp.visible = false; s.t0 = (s.lastT || 0) + 12; return s.num; } } return null; },
     update(t, dt, camera, enabled) {
       for (const s of slots) { s.lastT = t;
         if (!s.dur) { if (t > s.t0 && enabled && fontReady) spawn(s, camera, t); continue; }

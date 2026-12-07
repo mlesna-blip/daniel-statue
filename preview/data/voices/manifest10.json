@@ -17,7 +17,8 @@
 "t-furnace": "en/historian/t-furnace.mp3",
 "t-tree": "en/historian/t-tree.mp3",
 "t-wall": "en/historian/t-wall.mp3",
-"t-den": "en/historian/t-den.mp3"
+"t-den": "en/historian/t-den.mp3",
+"o-intro": "en/historian/o-intro.mp3"
 },
 "daniel": {
 "0": "en/daniel/e00.mp3",
@@ -122,7 +123,8 @@
 "t-furnace": "ru/historian/t-furnace.mp3",
 "t-tree": "ru/historian/t-tree.mp3",
 "t-wall": "ru/historian/t-wall.mp3",
-"t-den": "ru/historian/t-den.mp3"
+"t-den": "ru/historian/t-den.mp3",
+"o-intro": "ru/historian/o-intro.mp3"
 },
 "daniel": {
 "0": "ru/daniel/e00.mp3",
@@ -227,7 +229,8 @@
 "t-furnace": "es/historian/t-furnace.mp3",
 "t-tree": "es/historian/t-tree.mp3",
 "t-wall": "es/historian/t-wall.mp3",
-"t-den": "es/historian/t-den.mp3"
+"t-den": "es/historian/t-den.mp3",
+"o-intro": "es/historian/o-intro.mp3"
 },
 "daniel": {
 "0": "es/daniel/e00.mp3",

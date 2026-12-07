@@ -220,63 +220,44 @@
   }
  },
  "opening": {
-  "_audio": "TODO (pass 2): record o0..o5 per guide into data/voices/<lang>/<guide>/o<k>.mp3 and add \"o<k>\" keys to data/voices/manifest10.json. Until then the opening advances on a reading timer and stays silent (no browser TTS). Beats without a nebuchadnezzar line fall back to the historian text.",
+  "_audio": "v17: one crawl. Recorded for the Historian only (data/voices/<lang>/historian/o-intro.mp3, manifest key \"o-intro\"); other narrators scroll on a reading timer.",
   "eyebrow": "Antes del sueño · Daniel 1–2",
   "skip": "Saltar intro",
-  "title": "El comienzo",
-  "beats": [
-   {
-    "ref": "Daniel 1:1–2 · Jeremías 25:11",
-    "title": "Llevados a Babilonia",
-    "bible": "“Y el Señor entregó en sus manos á Joacim rey de Judá, y parte de los vasos de la casa de Dios.” · “…y servirán estas gentes al rey de Babilonia setenta años.”",
-    "historian": "En el 605 a. C. Nabucodonosor vino contra Jerusalén. Los vasos del templo de Dios y jóvenes nobles de Judá, entre ellos Daniel, fueron llevados a Babilonia. El profeta Jeremías había advertido que las naciones servirían al rey de Babilonia setenta años.",
-    "daniel": "Yo era joven cuando los ejércitos de Babilonia llegaron a Jerusalén. Se llevaron los vasos de la casa de Dios, y también a nosotros. Jeremías nos lo había advertido: setenta años sirviendo a Babilonia.",
-    "kids": "¡Hace mucho tiempo, el rey de Babilonia llegó a Jerusalén y se llevó a unos jóvenes muy lejos, a su ciudad! Uno de ellos era un muchacho llamado Daniel. ¡El profeta de Dios, Jeremías, dijo que estarían allí setenta años!",
-    "year": "605 a. C."
-   },
-   {
-    "ref": "Daniel 2:1, 5",
-    "title": "Un sueño que el rey no quiso contar",
-    "bible": "“El negocio se me fué: si no me mostráis el sueño y su declaración, seréis hechos cuartos.”",
-    "historian": "En su segundo año el rey tuvo sueños que lo turbaron tanto que se le fue el sueño. Llamó a magos, astrólogos y encantadores y les puso una prueba imposible: díganme el sueño mismo y luego su significado.",
-    "daniel": "En el segundo año de su reinado el rey soñó, y su espíritu se turbó. Exigió que sus sabios le dijeran no solo el significado, sino el sueño mismo.",
-    "kids": "Una noche el rey tuvo un sueño que lo preocupó mucho. Les dijo a sus sabios: “¡Díganme qué soñé y qué significa!” Pero no les quiso contar el sueño primero. ¡Qué prueba tan difícil!",
-    "nebuchadnezzar": "Mi espíritu se turbó y el sueño huyó de mí. No quise contarles el sueño. Cualquiera puede inventar un significado. Que me muestren el sueño mismo, y entonces sabré que su interpretación es verdadera."
-   },
-   {
-    "ref": "Daniel 2:10–12",
-    "title": "Los sabios fracasan",
-    "bible": "“No hay hombre sobre la tierra que pueda declarar el negocio del rey … salvo los dioses cuya morada no es con la carne.”",
-    "historian": "Los sabios lo admitieron: ningún hombre en la tierra podía hacerlo, solo los dioses, “cuya morada no es con la carne”. Furioso, el rey ordenó matar a todos los sabios de Babilonia.",
-    "daniel": "Los caldeos dijeron que ningún hombre en la tierra podía declarar el asunto del rey, solo los dioses. El rey se enfureció y salió el decreto de matar a los sabios. Ese decreto nos incluía a mis amigos y a mí.",
-    "kids": "Los sabios dijeron: “¡Nadie puede hacer eso! ¡Solo los dioses!” El rey se enojó tanto que ordenó matar a todos los sabios, y eso incluía a Daniel y a sus amigos.",
-    "nebuchadnezzar": "Dijeron que ningún hombre en la tierra podía hacerlo, solo los dioses que no habitan con la carne. ¿Entonces para qué servían? Ordené destruir a todos los sabios de Babilonia."
-   },
-   {
-    "ref": "Daniel 2:14–16",
-    "title": "Arioch a la puerta",
-    "bible": "“Entonces Daniel habló avisada y prudentemente á Arioch, capitán de los de la guarda del rey.”",
-    "historian": "Arioch, capitán de la guardia del rey, vino a cumplir el decreto. Daniel le respondió con prudencia y sabiduría, preguntó por qué la orden era tan apresurada y entró a pedirle tiempo al rey.",
-    "daniel": "Cuando llegó Arioch, le pregunté por qué el decreto era tan apresurado. Luego entré ante el rey, le pedí tiempo y prometí mostrarle la interpretación.",
-    "kids": "El capitán de la guardia, Arioch, vino a buscar a Daniel. Daniel se mantuvo tranquilo y preguntó: “¿Por qué tanta prisa?” Luego, con valentía, le pidió al rey un poco de tiempo."
-   },
-   {
-    "ref": "Daniel 2:17–18",
-    "title": "Cuatro amigos oran",
-    "bible": "“Para demandar misericordias del Dios del cielo sobre este misterio.”",
-    "historian": "Daniel fue a su casa y se lo contó a sus compañeros, Ananías, Misael y Azarías. Juntos pidieron misericordia al Dios del cielo sobre este misterio, para no perecer con los demás sabios.",
-    "daniel": "Fui a mi casa y se lo conté a Ananías, Misael y Azarías. Juntos pedimos misericordia al Dios del cielo sobre este misterio.",
-    "kids": "Daniel fue a casa con sus tres mejores amigos. Juntos oraron y le pidieron a Dios que les mostrara el sueño secreto del rey."
-   },
-   {
-    "ref": "Daniel 2:19–22, 28",
-    "title": "Dios revela el secreto",
-    "bible": "“Mas hay un Dios en los cielos, el cual revela los misterios, y él ha hecho saber al rey Nabucodonosor lo que ha de acontecer á cabo de días.”",
-    "historian": "Esa noche el secreto le fue revelado a Daniel en una visión. Bendijo a Dios, que “quita reyes, y pone reyes”. Luego se presentó ante el rey sin atribuirse el mérito: hay un Dios en los cielos que revela lo que ha de acontecer al cabo de los días.",
-    "daniel": "En una visión de noche me fue revelado el secreto, y bendije al Dios del cielo: él quita reyes, y pone reyes. Le dije claramente al rey que esa sabiduría no era mía. Hay un Dios en los cielos que revela los misterios.",
-    "kids": "¡Esa noche Dios le mostró el sueño a Daniel! Daniel le dio gracias a Dios, fue ante el rey y le dijo: “No soy más listo que nadie. El Dios del cielo me mostró tu sueño.” Y entonces le habló al rey de una estatua gigante…",
-    "nebuchadnezzar": "El joven hebreo se presentó ante mí y no se atribuyó ningún mérito. “Hay un Dios en los cielos que revela los misterios”, dijo. Y luego me contó mi sueño."
+  "title": "El secreto revelado",
+  "ref": "Daniel 1:1–2 · 2:1–28",
+  "crawl": {
+   "historian": [
+    "En el año 605 a. C., Nabucodonosor rey de Babilonia vino contra Jerusalén. Llevó parte de los vasos de la casa de Dios, y jóvenes nobles de Judá, entre ellos Daniel.",
+    "En el segundo año de su reinado el rey soñó sueños, y su sueño se huyó de él. Exigió que sus sabios le dijeran el sueño mismo y su declaración, o morirían.",
+    "«No hay hombre sobre la tierra que pueda declarar el negocio del rey», respondieron. Y se publicó el mandamiento, y los sabios eran llevados a la muerte.",
+    "Daniel pidió tiempo, y con sus tres compañeros demandó misericordias del Dios del cielo.",
+    "Aquella noche el misterio fue revelado a Daniel en visión de noche. «Hay un Dios en los cielos», dijo al rey, «el cual revela los misterios»."
+   ],
+   "daniel": [
+    "Yo era joven cuando los ejércitos de Babilonia vinieron a Jerusalén en el 605 a. C. Se llevaron los vasos de la casa de Dios, y también a nosotros: Ananías, Misael, Azarías y yo.",
+    "En el segundo año de su reinado el rey soñó, y su sueño se huyó de él. Exigió a sus sabios el sueño mismo y su declaración, o sus vidas.",
+    "Ningún hombre en la tierra puede hacerlo, dijeron. Y salió el mandamiento: los sabios debían morir, y nosotros con ellos.",
+    "Pedí tiempo al rey. Mis compañeros y yo rogamos misericordia al Dios del cielo.",
+    "Aquella noche el misterio me fue revelado en visión. Hay un Dios en los cielos, el cual revela los misterios."
+   ],
+   "kids": [
+    "Hace mucho tiempo, en el 605 a. C., el rey de Babilonia se llevó a unos jóvenes de Jerusalén a su lejana ciudad. Uno de ellos era un muchacho llamado Daniel.",
+    "Una noche el rey tuvo un sueño que lo inquietó. ¡Quería que sus sabios le contaran el sueño sin que él lo dijera! Nadie pudo.",
+    "Daniel y sus tres amigos oraron, y esa noche Dios le mostró a Daniel el secreto."
+   ]
+  },
+  "audio": {
+   "historian": {
+    "key": "o-intro",
+    "dur": 55.15,
+    "marks": [
+     0.0,
+     14.95,
+     27.35,
+     37.95,
+     44.6
+    ]
    }
-  ]
+  }
  }
 }

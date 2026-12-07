@@ -220,63 +220,44 @@
   }
  },
  "opening": {
-  "_audio": "TODO (pass 2): record o0..o5 per guide into data/voices/<lang>/<guide>/o<k>.mp3 and add \"o<k>\" keys to data/voices/manifest10.json. Until then the opening advances on a reading timer and stays silent (no browser TTS). Beats without a nebuchadnezzar line fall back to the historian text.",
+  "_audio": "v17: one crawl. Recorded for the Historian only (data/voices/<lang>/historian/o-intro.mp3, manifest key \"o-intro\"); other narrators scroll on a reading timer.",
   "eyebrow": "Before the Dream · Daniel 1–2",
   "skip": "Skip intro",
-  "title": "The Opening",
-  "beats": [
-   {
-    "ref": "Daniel 1:1–2 · Jeremiah 25:11",
-    "title": "Carried Away to Babylon",
-    "bible": "“And the Lord gave Jehoiakim king of Judah into his hand, with part of the vessels of the house of God.” · “…these nations shall serve the king of Babylon seventy years.”",
-    "historian": "In 605 BC Nebuchadnezzar came against Jerusalem. Vessels from God’s temple and young nobles of Judah, Daniel among them, were carried to Babylon. The prophet Jeremiah had warned that the nations would serve the king of Babylon seventy years.",
-    "daniel": "I was young when the armies of Babylon came to Jerusalem. They carried away the vessels of God’s house, and they carried us away too. Jeremiah had warned us: seventy years of serving Babylon.",
-    "kids": "Long ago, the king of Babylon marched to Jerusalem and took some young people far away to his city. One of them was a boy named Daniel. God’s prophet Jeremiah said they would be there seventy years!",
-    "year": "605 BC"
-   },
-   {
-    "ref": "Daniel 2:1, 5",
-    "title": "A Dream the King Would Not Tell",
-    "bible": "“The thing is gone from me: if ye will not make known unto me the dream, with the interpretation thereof, ye shall be cut in pieces.”",
-    "historian": "In his second year the king had dreams that troubled him so much that sleep left him. He called his magicians, astrologers and sorcerers and set an impossible test: tell me the dream itself, then its meaning.",
-    "daniel": "In the second year of his reign the king dreamed, and his spirit was troubled. He demanded that his wise men tell him not only the meaning, but the dream itself.",
-    "kids": "One night the king had a dream that really worried him. He told his wise men, “Tell me what I dreamed, and what it means!” But he would not tell them the dream first. That’s a hard test!",
-    "nebuchadnezzar": "My spirit was troubled and sleep left me. I would not tell them the dream. Any man can invent a meaning. Let them show me the dream itself, and then I will know their interpretation is true."
-   },
-   {
-    "ref": "Daniel 2:10–12",
-    "title": "The Wise Men Fail",
-    "bible": "“There is not a man upon the earth that can shew the king’s matter … except the gods, whose dwelling is not with flesh.”",
-    "historian": "The wise men admitted it: no man on earth could do this, only the gods, “whose dwelling is not with flesh.” Furious, the king ordered every wise man in Babylon put to death.",
-    "daniel": "The Chaldeans said no man on earth could show the king’s matter, only the gods. The king was furious, and the decree went out that the wise men must be slain. That decree included my friends and me.",
-    "kids": "The wise men said, “Nobody can do that! Only the gods could!” The king got so angry that he ordered all the wise men to be put to death, and that included Daniel and his friends.",
-    "nebuchadnezzar": "They said no man on earth could do it, only the gods who do not dwell with flesh. Then what were they good for? I commanded that all the wise men of Babylon be destroyed."
-   },
-   {
-    "ref": "Daniel 2:14–16",
-    "title": "Arioch at the Door",
-    "bible": "“Then Daniel answered with counsel and wisdom to Arioch the captain of the king’s guard.”",
-    "historian": "Arioch, captain of the king’s guard, came to carry out the decree. Daniel answered him with counsel and wisdom, asked why the order was so hasty, and went in to ask the king for time.",
-    "daniel": "When Arioch came, I asked him why the decree was so hasty. Then I went in to the king, asked for time, and promised to show him the interpretation.",
-    "kids": "The captain of the guard, Arioch, came to find Daniel. Daniel stayed calm and asked, “Why so fast?” Then he bravely asked the king for a little time."
-   },
-   {
-    "ref": "Daniel 2:17–18",
-    "title": "Four Friends Pray",
-    "bible": "“That they would desire mercies of the God of heaven concerning this secret.”",
-    "historian": "Daniel went home and told his companions, Hananiah, Mishael and Azariah. Together they asked the God of heaven for mercy concerning this secret, so that they would not perish with the rest of the wise men.",
-    "daniel": "I went to my house and told Hananiah, Mishael and Azariah. Together we asked the God of heaven for mercy concerning this secret.",
-    "kids": "Daniel went home to his three best friends. Together they prayed and asked God to show them the king’s secret dream."
-   },
-   {
-    "ref": "Daniel 2:19–22, 28",
-    "title": "God Reveals the Secret",
-    "bible": "“But there is a God in heaven that revealeth secrets, and maketh known to the king Nebuchadnezzar what shall be in the latter days.”",
-    "historian": "That night the secret was revealed to Daniel in a vision. He blessed God, who “removeth kings, and setteth up kings.” Then he stood before the king and took no credit: there is a God in heaven who reveals what shall be in the latter days.",
-    "daniel": "In a night vision the secret was revealed to me, and I blessed the God of heaven: he removeth kings, and setteth up kings. I told the king plainly that this wisdom was not mine. There is a God in heaven that revealeth secrets.",
-    "kids": "That night God showed Daniel the dream! Daniel thanked God, then went to the king and said, “I’m not smarter than anyone else. God in heaven showed me your dream.” And then he told the king about a giant statue…",
-    "nebuchadnezzar": "The young Hebrew stood before me and would take no credit. “There is a God in heaven that revealeth secrets,” he said. Then he told me my dream."
+  "title": "The Secret Revealed",
+  "ref": "Daniel 1:1–2 · 2:1–28",
+  "crawl": {
+   "historian": [
+    "In 605 BC, Nebuchadnezzar king of Babylon came against Jerusalem. He carried away vessels of the house of God, and young nobles of Judah, Daniel among them.",
+    "In his second year the king dreamed, and his sleep went from him. He demanded that his wise men tell him the dream itself, and its meaning, or die.",
+    "“There is not a man upon the earth that can shew the king’s matter,” they answered. So the decree went forth: the wise men should be slain.",
+    "Daniel asked for time, and with his three friends prayed to the God of heaven for mercy.",
+    "That night the secret was revealed to Daniel in a night vision. “There is a God in heaven,” he told the king, “that revealeth secrets.”"
+   ],
+   "daniel": [
+    "I was young when the armies of Babylon came to Jerusalem in 605 BC. They carried away the vessels of God’s house, and they carried us away too: Hananiah, Mishael, Azariah and me.",
+    "In his second year the king dreamed, and his sleep went from him. He demanded the dream itself from his wise men, and its meaning, or their lives.",
+    "No man on earth could do it, they said. The decree went out: the wise men must die, and we with them.",
+    "I asked the king for time. My friends and I prayed to the God of heaven for mercy.",
+    "That night the secret was revealed to me in a vision. There is a God in heaven that revealeth secrets."
+   ],
+   "kids": [
+    "Long ago, in 605 BC, the king of Babylon took young people from Jerusalem far away to his city. One was a boy named Daniel.",
+    "One night the king had a dream that troubled him. He wanted his wise men to tell him the dream without him saying it! Nobody could.",
+    "Daniel and his three friends prayed, and that night God showed Daniel the secret."
+   ]
+  },
+  "audio": {
+   "historian": {
+    "key": "o-intro",
+    "dur": 50.5,
+    "marks": [
+     0.0,
+     13.95,
+     24.9,
+     33.95,
+     40.4
+    ]
    }
-  ]
+  }
  }
 }
