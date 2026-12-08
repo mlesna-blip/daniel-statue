@@ -77,7 +77,8 @@ export function createPresenter({ director, history, statue, v7 }) {
   // v17c: the Presenter button joins the top button row, just left of Reset (History has its own row: left of "Back to the image")
   const place = () => { const hist = document.body.classList.contains('history');
     const nav = document.querySelector(hist ? '#hist .h-modes' : '#ui .modes'); if (!nav) return;
-    const ref = nav.querySelector(hist ? '[data-a=exit]' : '[data-act=reset]');
+    // v17d: Reset removed from the statue row; Presenter goes at the right end there (ref null → insertBefore appends)
+    const ref = hist ? nav.querySelector('[data-a=exit]') : null;
     if (btn.parentNode !== nav || btn.nextSibling !== ref) nav.insertBefore(btn, ref); };
   place(); new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const q = s => el.querySelector(s);

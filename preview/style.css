@@ -1145,7 +1145,6 @@ body:not(.history) #ev-sheet-btn, body:not(.history) #hist .ev-strip { display: 
   #ui .modes button, #hist .h-modes button {
     font-size: 11px !important; letter-spacing: .1em !important; padding: 9px 10px !important;
   }
-  #ui .modes button[data-act=reset] { display: none !important; }
 }
 
 

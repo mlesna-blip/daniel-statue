@@ -4,7 +4,7 @@ export function createUI() {
   const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
   const root = $(`<div id="ui">
     <header class="title"><div class="eyebrow">The Dream of Nebuchadnezzar</div><h1>The Great Image</h1><div class="sub">Daniel 2 : 31 – 45</div></header>
-    <nav class="modes"><button data-act="assembled" class="on">Assembled</button><button data-act="exploded">Exploded</button><button data-act="stone">The Stone</button><button data-act="history">History</button><button data-act="reset" class="ghost">Reset</button></nav>
+    <nav class="modes"><button data-act="assembled" class="on">Assembled</button><button data-act="exploded">Exploded</button><button data-act="stone">The Stone</button><button data-act="history">History</button></nav>
     <aside class="panel"><div class="p-part"></div><h2 class="p-kingdom"></h2><div class="p-era"></div><div class="rule"></div><blockquote class="p-quote"></blockquote><div class="p-ref"></div><p class="p-desc"></p><div class="p-more"></div>
       <div class="p-actions"><button class="toes" data-act="toes">Separate the ten toes</button><button class="play" data-act="stone">Let the stone fall</button><button class="cleave" data-act="cleave">They shall not cleave</button><button class="back ghost" data-act="back">Return <kbd>Esc</kbd></button></div></aside>
     <div class="hover"></div>
