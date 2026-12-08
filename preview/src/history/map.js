@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFire } from '../fire.js?v=20261207v17b';
+import { createFire } from '../fire.js?v=20261207v17c';
 
 // Map: real DEM relief (AWS Terrarium / SRTM+GEBCO), Natural Earth coasts & rivers,
 // historical-basemaps territories as signed-distance fields that morph between keyframes.
@@ -167,7 +167,7 @@ async function loadImageData(url) {
 const hsh = k => { const j = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return j - Math.floor(j); };
 
 export async function createMap(world, opts = {}) {
-  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261207v17b').then(r => r.json())));
+  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261207v17c').then(r => r.json())));
   const [L0, L1] = geo.lon, [B0, B1] = geo.lat, [HW, HH] = geo.hm; const MD = MW * HH / HW;
   const hd = await loadImageData('data/height.png');
   const tl = new THREE.TextureLoader();

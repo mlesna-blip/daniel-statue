@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js?v=20261207v17b';
+import { LANGS } from './i18n.js?v=20261207v17c';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -22,7 +22,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261207v17b').then(r => r.json()), fetch('data/quiz.json?v=20261207v17b').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261207v17c').then(r => r.json()), fetch('data/quiz.json?v=20261207v17c').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -219,9 +219,18 @@ export async function createV10({ world, director, history, v7, statue, params }
     if (!mt || mt.userData.tone17) return; mt.userData.tone17 = 1;
     mt.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPY17;').replace('#include <project_vertex>', '#include <project_vertex>\nvPY17 = (modelMatrix * vec4(transformed, 1.)).y;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPY17;').replace('#include <fog_fragment>', `{
+      sh.uniforms.uBase17 = { value: 0 };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPY17; uniform float uBase17;').replace('#include <fog_fragment>', `{
+        float h17 = vPY17 - uBase17; // height above the ground the prop stands on
         vec3 sil = mix(vec3(.052, .023, .009), vec3(.005, .0035, .0025), smoothstep(0., 30., vPY17));
-        gl_FragColor.rgb = sil + min(gl_FragColor.rgb, vec3(1.)) * vec3(.2, .13, .075); }`);
+        gl_FragColor.rgb = sil + min(gl_FragColor.rgb, vec3(1.)) * vec3(.2, .13, .075);
+        // v17c: grounded. The old warm foot (sil at y = 0) made a lighter band at the base; sink the bottom into a dark contact shade that
+        // matches the dark earth, and let the silhouette tone return a little above it.
+        vec3 earth = vec3(.0075, .0048, .0032);
+        float contact = 1. - smoothstep(-.5, 5., h17);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, earth, contact * .82);
+        gl_FragColor.rgb *= 1. - .3 * (1. - smoothstep(-.5, 1.6, h17)); }`);
+      mt.userData.uBase17 = sh.uniforms.uBase17;
     };
     mt.customProgramCacheKey = () => 'prop17'; mt.needsUpdate = true;
   }
@@ -256,7 +265,7 @@ export async function createV10({ world, director, history, v7, statue, params }
           if (ch.isMesh && !ch.userData.flick) ch.visible = false;
           if (ch.userData && ch.userData.flick) ch.visible = false;
         });
-        TALES[k].g.add(piv); TALES[k].hq = piv; TALES[k].focusY = k === 'tree' ? 40 : 22; TALES[k].center.y = TALES[k].focusY;
+        TALES[k].g.add(piv); TALES[k].hq = piv; setTimeout(() => groundProp(k), 0); TALES[k].focusY = k === 'tree' ? 40 : 22; TALES[k].center.y = TALES[k].focusY;
         if (k === 'tree') { const l = new THREE.PointLight(0xffc27a, .12, 220, 0); l.position.set(0, 50, 70); TALES[k].g.add(l); TALES[k].hqLight = l; }
         if (k === 'furnace') {
           // Dim the HQ glow so the kiln blends with the ground (less red/boxy)
@@ -272,6 +281,40 @@ export async function createV10({ world, director, history, v7, statue, params }
     }
   }
   window.__loadTalesHQ = loadHQ;
+
+  // v17c: ground the distant props. Each gets (1) a soft dark contact-shadow / blend skirt on the ground around its foot,
+  // (2) the base of the model sunk a touch into the surface, (3) the contact-shade uniform set to the ground height there.
+  // v17c: ground the distant props (furnace, tree, lions' den). The old warm foot in toneProp made a lighter band where each model meets
+  // the ground. Now: (1) the bottom of the model is darkened toward the colour of the dark earth (contact shade), (2) a soft dark
+  // contact-shadow / blend skirt lies on the ground around the foot, (3) the model is sunk a touch into the surface.
+  // Grounding is additive-safe: it runs once per group (low-poly group, then the HQ group when it arrives) and never moves a group twice.
+  const skirtTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(.4, 'rgba(0,0,0,.78)'); g.addColorStop(.72, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const SINK = { furnace: 1.1, tree: 1.4, den: .5 };
+  function groundProp(k) {
+    const t = TALES[k]; if (!t) return;
+    const vis = o => { let q = o; while (q) { if (!q.visible) return false; q = q.parent; } return true; };
+    t.sunkSet = t.sunkSet || new Set();
+    // model groups = children of t.g that hold the prop meshes (not the firepit, not skirts)
+    const groups = t.g.children.filter(ch => { if (ch === t.firepit || ch.userData.skirt17) return false; let has = false; ch.traverse(o => { if (o.isMesh && o.userData.tale === k && vis(o)) has = true; }); return has; });
+    const fresh = groups.filter(g => !t.sunkSet.has(g));
+    if (!fresh.length && t.skirt) return;
+    const sink = SINK[k];
+    fresh.forEach(g => { g.position.y -= sink; t.sunkSet.add(g); });
+    const meshes = []; groups.forEach(g => g.traverse(o => { if (o.isMesh && o.userData.tale === k && vis(o)) meshes.push(o); }));
+    const bb = new THREE.Box3(); meshes.forEach(m => bb.expandByObject(m)); if (!isFinite(bb.min.x)) return;
+    const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
+    const gy = world.groundAt ? world.groundAt(c.x, c.z) : 0;
+    if (!t.skirt) {
+      const k2 = k === 'den' ? 1.9 : 1.55;
+      const skirt = new THREE.Mesh(new THREE.PlaneGeometry(size.x * k2, size.z * k2), new THREE.MeshBasicMaterial({ map: skirtTex, transparent: true, depthWrite: false, fog: false, opacity: k === 'den' ? .95 : .85 }));
+      skirt.rotation.x = -Math.PI / 2; skirt.renderOrder = 2; skirt.userData.skirt17 = 1;
+      const wp = new THREE.Vector3(c.x, gy + .05, c.z + size.z * .06); t.g.worldToLocal(wp); skirt.position.copy(wp); t.g.add(skirt); t.skirt = skirt;
+    }
+    t.g.traverse(o => { const u = o.material && o.material.userData && o.material.userData.uBase17; if (u) u.value = gy; });
+  }
+  const groundAll = () => ['furnace', 'tree', 'den'].forEach(groundProp);
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function pickTale(e) { ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera); const h = ray.intersectObjects(pickables, false)[0]; return h ? h.object.userData.tale : null; }
   const tip = $(`<div id="taletip"></div>`); document.body.appendChild(tip);
@@ -338,6 +381,7 @@ export async function createV10({ world, director, history, v7, statue, params }
     focusBeast, openTale, closeTale, pickTale,
     click(e) { if (history.active || director.state === 'stone') return false; const k = pickTale(e); if (k) { openTale(k); return true; } return false; },
     update(t, dt) {
+      groundAll(); // v17c: once (per model) — contact skirt, sink, base shade
       if (!hqStarted && (tlist.classList.contains('on') || (history.active && history.metal === 'head') || ['furnace', 'tree'].some(k => world.camera.position.distanceTo(TALES[k].center) < 520))) loadHQ();
       placeCtrls();
       const mode = history.active ? 'history' : curView();

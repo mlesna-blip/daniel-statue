@@ -74,6 +74,12 @@ export function createPresenter({ director, history, statue, v7 }) {
   document.body.appendChild(el);
   const btn = document.createElement('button'); btn.id = 'presenter-btn'; btn.className = 'clayc'; btn.title = 'Presenter mode (P)'; btn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>`;
   document.body.appendChild(btn);
+  // v17c: the Presenter button joins the top button row, just left of Reset (History has its own row: left of "Back to the image")
+  const place = () => { const hist = document.body.classList.contains('history');
+    const nav = document.querySelector(hist ? '#hist .h-modes' : '#ui .modes'); if (!nav) return;
+    const ref = nav.querySelector(hist ? '[data-a=exit]' : '[data-act=reset]');
+    if (btn.parentNode !== nav || btn.nextSibling !== ref) nav.insertBefore(btn, ref); };
+  place(); new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const q = s => el.querySelector(s);
   let on = false, i = 0, auto = true, prevChoice = null, speakT = null, speakTok = 0; // auto mirrors narr.choice !== 'off'
   function clearSpot() {

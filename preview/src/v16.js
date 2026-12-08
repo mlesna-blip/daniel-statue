@@ -7,7 +7,7 @@
 //   callout, the focused feet panel, and the AD 476 History card (Presenter has its own slide).
 // - The Stone: Matthew 21:44 and Revelation 11:15 in the stone view and on the Stone panel.
 import { gsap } from 'gsap';
-import { STONE } from './data.js?v=20261207v17b';
+import { STONE } from './data.js?v=20261207v17c';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const T = s => (window.__tr ? window.__tr(s) : s);
 // v17: the divided kingdoms as the western Roman world broken into ten fragments (Dan 2:41–43); built by notes17/icon.py
@@ -86,28 +86,56 @@ export function createV16({ director, history, v7, params }) {
     tl.tops = ps.map(p => p.offsetTop); tl.hs = ps.map(p => p.offsetHeight); tl.vh = vh; tl.H = roll.offsetHeight;
     tl.anchor = vh * (innerWidth < 700 ? .5 : .56);
   }
+  // v17c: one smooth curve through the paragraph marks (monotone cubic Hermite) instead of a straight line per paragraph:
+  // the scroll speed no longer jumps at each paragraph boundary.
+  function buildCurve() {
+    const { marks, dur, tops, hs } = tl; const xs = marks.slice(), ys = tops.slice(); xs.push(dur); ys.push(tops[tops.length - 1] + hs[hs.length - 1]);
+    const n = xs.length, d = []; for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / Math.max(.1, xs[i + 1] - xs[i]));
+    const m = new Array(n); m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], h = Math.hypot(a, b); if (h > 3) { m[i] = 3 / h * a * d[i]; m[i + 1] = 3 / h * b * d[i]; } }
+    tl.curve = { xs, ys, m };
+  }
+  function curveAt(s) {
+    const { xs, ys, m } = tl.curve; let j = 0; while (j < xs.length - 2 && s >= xs[j + 1]) j++;
+    const h = Math.max(.1, xs[j + 1] - xs[j]), u = Math.min(1, Math.max(0, (s - xs[j]) / h)), u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * ys[j] + (u3 - 2 * u2 + u) * h * m[j] + (-2 * u3 + 3 * u2) * ys[j + 1] + (u3 - u2) * h * m[j + 1];
+  }
   function readPoint(ts) { // ts: seconds from crawl start
-    const { marks, dur, tops, hs, vh, H } = tl; const r0 = tops[0] || 0;
+    const { dur, tops, vh } = tl; const r0 = tops[0] || 0;
     if (ts < LEAD) { const k = ts / LEAD; return r0 - vh * .62 * (1 - k * (2 - k)); } // ease out from below
     const s = ts - LEAD;
-    if (s >= dur) { const k = Math.min(1, (s - dur) / OUT); const last = tops.length - 1; return tops[last] + hs[last] + k * k * vh * .5; }
-    let j = 0; while (j < marks.length - 1 && s >= marks[j + 1]) j++;
-    const a = marks[j], b = j < marks.length - 1 ? marks[j + 1] : dur; const f = Math.min(1, Math.max(0, (s - a) / Math.max(.1, b - a)));
-    return tops[j] + f * hs[j];
+    if (s >= dur) { const k = Math.min(1, (s - dur) / OUT); const k2 = k * k * (3 - 2 * k); const last = tops.length - 1; return tops[last] + hs0(last) + k2 * vh * .5; }
+    return curveAt(s);
   }
+  const hs0 = i => tl.hs[i];
   function paint(ts) {
-    const y = tl.anchor - readPoint(ts); roll.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-    bar.style.width = (Math.min(1, ts / tl.total) * 100).toFixed(1) + '%';
-    const fade = ts > tl.total - 1.2 ? Math.max(0, (tl.total - ts) / 1.2) : 1; roll.style.opacity = fade.toFixed(2);
+    const y = tl.anchor - readPoint(ts); roll.style.transform = `translate3d(0, ${y.toFixed(3)}px, 0)`; // sub-pixel: no 0.1 px stepping
+    const bw = (Math.min(1, ts / tl.total) * 100).toFixed(2) + '%'; if (bw !== lastBw) { bar.style.width = bw; lastBw = bw; }
+    const fo = (ts > tl.total - 1.2 ? Math.max(0, (tl.total - ts) / 1.2) : 1).toFixed(3); if (fo !== lastFo) { roll.style.opacity = fo; lastFo = fo; }
     // the camera rides the same clock: a slow dolly from the distant statue shot to the History framing
     if (history.active && camFrom != null) { const k = Math.min(1, ts / tl.total), e = (1 - Math.cos(Math.PI * k)) / 2; history.st.intro = camFrom + (1 - camFrom) * e; }
   }
-  let lastTs = 0, endedAt = 0;
-  function now() { // crawl clock: the recording while it plays, else wall time; waits at the lead-in for a late voice
+  let lastTs = 0, endedAt = 0, lastBw = '', lastFo = '';
+  // v17c: smooth clock. Media currentTime only changes every few frames (and can step), so the crawl runs on the wall clock and
+  // is kept in step with the recording by gently changing its rate (never by snapping its position).
+  let clk = 0, clkAt = 0, rate = 1, aSeen = -1, aSeenAt = 0;
+  function target() { // where the crawl should be, from the recording if it plays, else the wall clock
     const wall = (performance.now() - t0) / 1000; if (!audio) return wall;
     if (audio.ended) { if (!endedAt) endedAt = performance.now(); return LEAD + tl.dur + (performance.now() - endedAt) / 1000; }
-    if (audio.currentTime > 0) { const k = tl.rec.A.dur && isFinite(audio.duration) ? tl.dur / audio.duration : 1; return LEAD + audio.currentTime * k; }
+    if (audio.currentTime > 0) { const k = tl.rec.A.dur && isFinite(audio.duration) ? tl.dur / audio.duration : 1;
+      const ct = audio.currentTime, nowMs = performance.now();
+      if (ct !== aSeen) { aSeen = ct; aSeenAt = nowMs; }
+      const ahead = audio.paused ? 0 : Math.min(.5, (nowMs - aSeenAt) / 1000); // carry it forward between currentTime updates
+      return LEAD + (ct + ahead * (audio.playbackRate || 1)) * k; }
     return Math.min(wall, LEAD);
+  }
+  function now() {
+    const tMs = performance.now(), dt = clkAt ? Math.min(.1, (tMs - clkAt) / 1000) : 0; clkAt = tMs;
+    const tg = target(); const err = tg - clk;
+    if (Math.abs(err) > 1.5) { clk = tg; rate = 1; } // a real discontinuity (restart, seek): jump once
+    else { const want = 1 + Math.max(-.12, Math.min(.12, err * .6)); rate += (want - rate) * Math.min(1, dt * 2.5); clk += dt * rate; }
+    return clk;
   }
   function loop(my) {
     if (my !== tok || !on) return; const ts = lastTs = Math.max(lastTs, now());
@@ -118,8 +146,8 @@ export function createV16({ director, history, v7, params }) {
   function camTo(total, from) { if (camTw) camTw.kill(); gsap.killTweensOf(history.st, 'intro'); glideTok++; camFrom = 0; history.st.intro = from; }
   function stopAudio() { if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; } }
   function run(fromFrac) {
-    const my = ++tok; stopAudio(); cancelAnimationFrame(raf); build(); layout(); lastTs = 0; endedAt = 0; frozen = null;
-    const start = (fromFrac || 0) * tl.total; t0 = performance.now() - start * 1000;
+    const my = ++tok; stopAudio(); cancelAnimationFrame(raf); build(); layout(); buildCurve(); lastTs = 0; endedAt = 0; frozen = null;
+    const start = (fromFrac || 0) * tl.total; t0 = performance.now() - start * 1000; clk = start; clkAt = 0; rate = 1; aSeen = -1;
     if (params.has('static') && params.has('prologue')) { // frozen frame for screenshots
       frozen = start; paint(start); history.st.intro = (1 - Math.cos(Math.PI * start / tl.total)) / 2; return; }
     camTo(Math.max(1, tl.total - start), start ? (1 - Math.cos(Math.PI * start / tl.total)) / 2 : 0);
@@ -130,7 +158,7 @@ export function createV16({ director, history, v7, params }) {
       const go = () => { if (my !== tok || !on || audio !== a) return; if (start > LEAD) a.currentTime = Math.max(0, (start - LEAD) * (a.duration && tl.rec.A.dur ? a.duration / tl.rec.A.dur : 1)); a.play().catch(fail); };
       setTimeout(go, Math.max(0, (LEAD - start) * 1000));
       // if the recording's real length differs from the stored one, re-time the camera
-      a.addEventListener('loadedmetadata', () => { if (my === tok && on && isFinite(a.duration) && Math.abs(a.duration - tl.rec.A.dur) > .4) { const total = LEAD + a.duration + OUT; tl.marks = tl.marks.map(m => m * a.duration / tl.rec.A.dur); tl.dur = a.duration; tl.total = total; camTo(Math.max(1, total - (performance.now() - t0) / 1000), history.st.intro); } });
+      a.addEventListener('loadedmetadata', () => { if (my === tok && on && isFinite(a.duration) && Math.abs(a.duration - tl.rec.A.dur) > .4) { const total = LEAD + a.duration + OUT; tl.marks = tl.marks.map(m => m * a.duration / tl.rec.A.dur); tl.dur = a.duration; tl.total = total; buildCurve(); camTo(Math.max(1, total - (performance.now() - t0) / 1000), history.st.intro); } });
     }
     loop(my);
   }
@@ -139,7 +167,7 @@ export function createV16({ director, history, v7, params }) {
     try { narr && narr.stop(); } catch (e) { }
     history.pause(); gsap.killTweensOf(history.st, 'intro'); glideTok++; history.st.intro = 0; // hold the distant statue shot
     const go = () => { if (!on) return; if (!window.__ready) return setTimeout(go, 300); run(frac); }; // the clock starts once the scene is up
-    build(); requestAnimationFrame(() => { if (!on) return; layout(); paint(0); }); go();
+    build(); requestAnimationFrame(() => { if (!on) return; layout(); buildCurve(); paint(0); }); go();
   }
   let glideTok = 0;
   function end(fromPlay) {
@@ -163,7 +191,7 @@ export function createV16({ director, history, v7, params }) {
     if (!on) return;
     if (e.key === 'Escape') { end(false); e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
-  addEventListener('resize', () => { if (on && tl) { layout(); if (frozen != null) paint(frozen); } });
+  addEventListener('resize', () => { if (on && tl) { layout(); buildCurve(); if (frozen != null) paint(frozen); } });
   // scrubbing or picking a mark on the timeline leaves the opening
   document.querySelector('#hist .h-timeline') && document.querySelector('#hist .h-timeline').addEventListener('pointerdown', () => end(true));
   if (narr && narr.onChange) narr.onChange(() => { if (on) run(0); }); // new narrator: the crawl restarts in that voice

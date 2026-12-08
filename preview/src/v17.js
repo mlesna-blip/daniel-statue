@@ -44,14 +44,14 @@ export function createV17({ world, director, history, params }) {
   // ------------------------------------------------------------ 2. dream fog
   const off = () => params.has('nofog') || window.__fogOff;
   const N = mobile ? 12 : 26, NS = mobile ? 4 : 7, OCT = mobile ? 3 : 4;
-  const VS = `attribute vec3 iPos; attribute vec2 iSA; attribute float iSeed; varying vec2 vUv; varying float vA; varying float vSeed; varying float vVz;
-    void main(){ vUv = uv; vSeed = iSeed; vec4 mv = viewMatrix * vec4(iPos, 1.); float z = -mv.z; vVz = mv.z;
+  const VS = `attribute vec3 iPos; attribute vec2 iSA; attribute float iSeed; varying vec2 vUv; varying float vA; varying float vSeed; varying float vVz; varying float vSize;
+    void main(){ vUv = uv; vSize = iSA.x; vSeed = iSeed; vec4 mv = viewMatrix * vec4(iPos, 1.); float z = -mv.z; vVz = mv.z;
       mv.xy += position.xy * iSA.x; vA = iSA.y * smoothstep(1.5, 70., z) * (1. - smoothstep(900., 1400., z));
       gl_Position = projectionMatrix * mv; }`;
   // v17b: soft particles. The scene depth is copied (blitFramebuffer, WebGL2) right before the fog draws; each fog pixel fades with its
   // distance in front of the nearest surface, so a puff that meets the ground, the map relief, the lion or the statue melts into it
   // instead of being cut on a hard depth-test line. The radial mask reaches 0 well inside the quad (no rectangle edges).
-  const FS = `uniform float uTime, uOp, uSoft, uNear, uFar, uFade; uniform vec3 uDark, uLite; uniform highp sampler2D uDepth; varying vec2 vUv; varying float vA; varying float vSeed; varying float vVz;
+  const FS = `uniform float uTime, uOp, uSoft, uNear, uFar, uFade, uBlurPx, uSettle; uniform vec3 uDark, uLite; uniform highp sampler2D uDepth; varying vec2 vUv; varying float vA; varying float vSeed; varying float vVz; varying float vSize;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
     float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < ${OCT}; i++){ s += a * n2(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
@@ -59,12 +59,25 @@ export function createV17({ world, director, history, params }) {
     void main(){ vec2 c = vUv - .5; float r = length(c) * 2.; if (r > .96) discard;
       vec2 q = vUv * 2.3 + vSeed * 17.;
       float n = fbm(q + vec2(uTime * .018, -uTime * .011) + .6 * fbm(q * 1.7 - uTime * .015));
-      float body = pow(smoothstep(.96, .08, r), 1.25); float a = body * smoothstep(.28, .78, n * .95 + (1. - r) * .42);
+      float body = pow(smoothstep(.96, .08, r), 1.25);
+      float bodyS = pow(smoothstep(1., .0, r), 1.7); body = mix(body, bodyS, uSettle); // v17c: settled fog: wider, more feathered puff edge
+      float a = body * mix(smoothstep(.28, .78, n * .95 + (1. - r) * .42), smoothstep(.12, .92, n * .8 + (1. - r) * .5), uSettle);
       float soft = 1.;
-      if (uSoft > .5) { float sd = -viewZ(texture2D(uDepth, gl_FragCoord.xy / vec2(textureSize(uDepth, 0))).x); float fd = -vVz;
-        float gap = sd - fd; float fade = uFade * clamp(fd / 220., .35, 2.2); soft = smoothstep(-fade * .12, fade, gap); soft *= soft * (3. - 2. * soft); }
+      // v17c: soft against geometry, three ways. (1) the puff is a slab, not a card: its thickness R follows its size, and the fog is the
+      // part of that slab in front of the surface (a ridge no longer cuts it along a depth edge; it stands inside the fog); (2) that
+      // factor is averaged over 13 depth taps in a ~14 px disc, so even a depth discontinuity (ridge against sky) becomes a wide gradient;
+      // (3) a ~1/200 dither breaks up banding in the dark ramps.
+      if (uSoft > .5) { float fd = -vVz, R = max(uFade, vSize * .55);
+        R = mix(uFade * .38, R * 1.35, uSettle); float back = mix(.0, .85, uSettle); // opening keeps the v17b feel; settled fog is much thicker
+        vec2 px = 1. / vec2(textureSize(uDepth, 0)); float rad = uBlurPx * uSettle; float acc = 0., wsum = 0.;
+        for (int i = 0; i < 13; i++) { float fi = float(i); float ang = fi * 2.39996 + vSeed * 6.28; float rr = i == 0 ? 0. : sqrt(fi / 12.) * rad;
+          vec2 o = vec2(cos(ang), sin(ang)) * rr * px; float sd = -viewZ(texture2D(uDepth, gl_FragCoord.xy * px + o).x);
+          float gap = sd - (fd - R); float k = smoothstep(-back * R, (2. - back) * R, gap); acc += k * k * (3. - 2. * k); wsum += 1.; }
+        soft = acc / wsum; }
       vec3 col = mix(uDark, uLite, smoothstep(.35, .9, n) * (1. - r * .6));
-      gl_FragColor = vec4(col, a * vA * uOp * soft); }`;
+      float al = a * vA * uOp * soft;
+      al *= 1. + (h(gl_FragCoord.xy + uTime) - .5) * .06; col += (h(gl_FragCoord.yx * 1.31 + uTime * 3.) - .5) * .0045;
+      gl_FragColor = vec4(col, al); }`;
   function layer(n) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.setIndex(q.index); g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const pos = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), sa = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2), sd = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
@@ -72,7 +85,7 @@ export function createV17({ world, director, history, params }) {
     g.setAttribute('iPos', pos); g.setAttribute('iSA', sa); g.setAttribute('iSeed', sd); g.instanceCount = n;
     const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, depthTest: true, fog: false,
       uniforms: { uTime: { value: 0 }, uOp: { value: 0 }, uDark: { value: new THREE.Color(.02, .014, .011) }, uLite: { value: new THREE.Color(.18, .128, .092) },
-        uSoft: { value: 0 }, uNear: { value: .5 }, uFar: { value: 6000 }, uFade: { value: mobile ? 26 : 34 }, uDepth: { value: null } } });
+        uSoft: { value: 0 }, uNear: { value: .5 }, uFar: { value: 6000 }, uFade: { value: mobile ? 48 : 70 }, uBlurPx: { value: mobile ? 12 : 26 }, uSettle: { value: 0 }, uDepth: { value: null } } });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6; world.scene.add(mesh); return { mesh, pos, sa, n };
   }
   const L = layer(N), S = layer(NS); S.mesh.renderOrder = 7;
@@ -121,7 +134,7 @@ export function createV17({ world, director, history, params }) {
       // History, thick: a bank between the distant camera and the statue, and around it
       thick: new THREE.Vector3(rnd(-170, 170), rnd(10, 95), rnd(-60, 190)), ts: rnd(80, 150), ta: rnd(.55, 1),
       // History, settled: a ring on the map's edges (some behind the statue)
-      edge: behind ? new THREE.Vector3(rnd(-200, 200), rnd(6, 40), rnd(-150, -70)) : new THREE.Vector3(MC.x + Math.cos(a) * MR[0] * e, rnd(4, 24), MC.z + Math.sin(a) * MR[1] * e), es: rnd(90, 170), ea: rnd(.45, .85),
+      edge: behind ? new THREE.Vector3(rnd(-200, 200), rnd(6, 40), rnd(-150, -70)) : new THREE.Vector3(MC.x + Math.cos(a) * MR[0] * e * .84, rnd(2, 26), MC.z + Math.sin(a) * MR[1] * e * .84), es: rnd(125, 225), ea: rnd(.4, .78), // v17c: bigger puffs, drifting a bit into the map
       // landing: wrapped round the statue, then off to the edges
       land: new THREE.Vector3(Math.cos(a) * rnd(26, 70), rnd(6, 120), Math.sin(a) * rnd(20, 60) + 10), ls: rnd(55, 100), la: rnd(.6, 1),
       // Exploded: a light, still haze behind the pieces
@@ -132,7 +145,7 @@ export function createV17({ world, director, history, params }) {
   }
   const T = new THREE.Vector3(), D = new THREE.Vector3();
   let readyAt = 0, landing = !(params.get('mode') === 'history') && !params.has('state') && !params.has('present') && !params.has('static');
-  let op = 0, lastMetal = null, lastActive = false, sweep = null, ft = 0;
+  let op = 0, settle = 0, lastMetal = null, lastActive = false, sweep = null, ft = 0;
   function startSweep() {
     if (off()) return; const cam = world.camera, tg = world.controls.target; const dist = cam.position.distanceTo(tg);
     const fwd = D.copy(tg).sub(cam.position).normalize(), side = new THREE.Vector3().crossVectors(fwd, cam.up).normalize(), up = new THREE.Vector3().crossVectors(side, fwd);
@@ -170,6 +183,8 @@ export function createV17({ world, director, history, params }) {
     lastActive = history.active;
     if (off()) gA = 0;
     op += (gA - op) * Math.min(1, dt * 1.4); L.mesh.material.uniforms.uOp.value = op;
+    { const want = m === 'history' ? k : m === 'haze' ? .6 : k * .5; settle += (want - settle) * Math.min(1, dt * 1.2); // v17c: 0 = opening look, 1 = settled (softer) fog
+      L.mesh.material.uniforms.uSettle.value = S.mesh.material.uniforms.uSettle.value = settle; }
     const rate = Math.min(1, dt * (m === 'history' ? 1.1 : .8));
     for (let i = 0; i < N; i++) {
       const p = P[i]; let s, a;

@@ -10,15 +10,23 @@ export function createLoader() {
   const T = s => (window.__tr ? window.__tr(s) : s);
   let mini = false; try { mini = !!sessionStorage.getItem('dan2-resume'); } catch (e) { }
   const el = document.createElement('div'); el.id = 'loadscr'; if (mini) el.className = 'mini';
-  el.innerHTML = `<div class="ls-wall"></div><div class="ls-band ls-top"></div><div class="ls-band ls-bot"></div>
-  <div class="ls-in"><div class="ls-orn">✦</div><div class="ls-t">${T('Raising the image')}</div><div class="ls-tab">${TABLET}</div><div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div>`;
+  el.innerHTML = `<div class="ls-wall"></div><div class="ls-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>  <div class="ls-in"><div class="ls-orn">✦</div><div class="ls-t">${T('Raising the image')}</div><div class="ls-tab">${TABLET}</div><div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div>`;
   document.body.appendChild(el);
   const clip = el.querySelector('.lt-clip'), pct = el.querySelector('.ls-p'); let shown = 0, goal = 0, raf = 0;
   const tick = () => { shown += (goal - shown) * .18; if (Math.abs(goal - shown) < .002) shown = goal; clip.setAttribute('width', (200 * shown).toFixed(1)); pct.textContent = Math.round(shown * 100) + '%'; raf = shown < goal ? requestAnimationFrame(tick) : 0; };
   const set = f => { goal = Math.max(goal, Math.min(1, f)); if (!raf) raf = requestAnimationFrame(tick); };
   const hold = new URLSearchParams(location.search).get('holdload'); // test hook: ?holdload=0.6 freezes the screen at 60%
   if (hold) { const h = +hold; return { set: () => {}, done: () => { goal = h; shown = h * .999; tick(); return new Promise(() => {}); }, mini }; }
-  function done() { set(1); return new Promise(r => setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); r(); }, 1100); }, 350)); }
+  // v17c: as the screen is about to go, clouds flow in over it (~1.3 s), then a short fade through black into the scene.
+  // The black veil is a sibling of the loading screen so it can stay while the loading screen is removed underneath it.
+  function done() { set(1); return new Promise(r => setTimeout(() => {
+    el.classList.add('clouds');
+    setTimeout(() => {
+      const veil = document.createElement('div'); veil.id = 'loadblack'; document.body.appendChild(veil);
+      requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('on')));
+      setTimeout(() => { el.remove(); veil.classList.add('lift'); setTimeout(() => veil.remove(), 800); r(); }, 480);
+    }, 1300);
+  }, 350)); }
   return { set, done, mini };
 }
 // small tablet shown over the swap fade before the page reloads with the chosen statue
