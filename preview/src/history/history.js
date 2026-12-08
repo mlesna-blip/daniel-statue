@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261207v21';
-import { createDrone } from './audio.js?v=20261207v21';
+import { createMap } from './map.js?v=20261207v22';
+import { createDrone } from './audio.js?v=20261207v22';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261207v21').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261207v22').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -256,7 +256,7 @@ export async function createHistory({ world, statue, director, params }) {
       if (st.intro < 1) { const k = st.intro; P.lerpVectors(INTRO_CAM.pos, goalP, k); P.y += Math.sin(k * Math.PI) * 30; tmp.lerpVectors(INTRO_CAM.target, goalT, k); world.camera.position.copy(P); world.controls.target.copy(tmp); }
       else {
         if (st.pull > 0) { const k = st.pull; const sy = activeSec ? activeSec.userData.home.y * statue.root.scale.y + statue.root.position.y : 36; WIDE_T.set(goalT.x * .5, sy * .55 + 4, goalT.z * .5); tmp.copy(goalP).sub(goalT).setY(0).normalize(); const span = Math.hypot(goalT.x, goalT.z); const D = Math.min(far * 1.05, 70 + span * .55 + sy * .6); WIDE_P.copy(WIDE_T).addScaledVector(tmp, D); WIDE_P.y = WIDE_T.y + D * .22; goalP.lerp(WIDE_P, k); goalT.lerp(WIDE_T, k); }
-        const a = 1 - Math.exp(-dt * (st.pull > 0 ? 3 : 2.2) * (window.__presenter ? .55 : 1)); // v20: calmer camera in Presenter world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a);
+        const a = 1 - Math.exp(-dt * (st.pull > 0 ? 3 : 2.2) * (window.__presenter ? .55 : 1)); world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a); // v20: calmer camera in Presenter (v22: the comment used to sit BEFORE the lerps on this line and commented them out, so the camera never travelled)
         if (params.has('pull')) { world.camera.position.copy(goalP); world.controls.target.copy(goalT); }
       }
     }

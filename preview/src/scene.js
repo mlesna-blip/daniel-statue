@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261207v21';
-import { createPlume, createFire } from './fire.js?v=20261207v21';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261207v22';
+import { createPlume, createFire } from './fire.js?v=20261207v22';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
