@@ -143,6 +143,12 @@ export function createV17({ world, director, history, params }) {
       ph: rnd(0, 6.28), sp: rnd(.05, .12), dr: rnd(3, 9),
     });
   }
+  // v18: keep the settled smoke off Greece (Athens / Pella) so that part of the map stays readable
+  try { const ps = history.map.pois, gs = ['athens', 'pella'].map(k => ps[k] && ps[k].world).filter(Boolean);
+    if (gs.length) { const G = gs.reduce((a, v) => a.add(v), new THREE.Vector3()).multiplyScalar(1 / gs.length);
+      for (const p of P) { const dx = p.edge.x - G.x, dz = p.edge.z - G.z, d = Math.hypot(dx, dz) || 1, R = 46 + p.es * .3;
+        if (d < R) { const k = R / d; p.edge.x = G.x + dx * k; p.edge.z = G.z + dz * k; p.ea *= .7; } }
+      window.__v18greece = G.toArray().map(v => +v.toFixed(1)); } } catch (e) { }
   const T = new THREE.Vector3(), D = new THREE.Vector3();
   let readyAt = 0, landing = !(params.get('mode') === 'history') && !params.has('state') && !params.has('present') && !params.has('static');
   let op = 0, settle = 0, lastMetal = null, lastActive = false, sweep = null, ft = 0;

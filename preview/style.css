@@ -1403,3 +1403,71 @@ body.prologue #hist .h-timeline { opacity: .35; transition: opacity .6s; }
 #loadblack.on { opacity: 1; }
 #loadblack.lift { opacity: 0; transition: opacity .75s ease-out; }
 @media (prefers-reduced-motion: reduce) { #loadscr.clouds .ls-clouds i { animation: lsfadein 1.2s ease both; } @keyframes lsfadein { to { opacity: .9; } } }
+
+/* ===================== v18 ===================== */
+/* 1. intro progress + Skip up top, between the title and the nav */
+#prologue .pl-ui { position: fixed !important; top: 34px !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+  z-index: 40; pointer-events: auto; padding: 6px 8px 6px 16px; border-radius: 3px; background: rgba(12,8,5,.55); box-shadow: 0 0 24px rgba(0,0,0,.5); }
+/* 2. the bottom timeline slides down out of view while the intro plays, and back up after */
+#hist .h-timeline, #hist .h-year { transition: translate .9s cubic-bezier(.2,.8,.2,1), opacity .9s ease; }
+body.prologue #hist .h-timeline, body.prologue #hist .h-year { translate: 0 170px; opacity: 0 !important; pointer-events: none !important; }
+/* 3. timeline always above the fog: its own layer plus a soft dark scrim so smoke never washes it */
+#hist .h-timeline { z-index: 7 !important; isolation: isolate; }
+#hist .h-timeline::after { content: ''; position: absolute; left: -6%; right: -6%; top: -78px; bottom: -14px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 60% 70% at 50% 62%, rgba(6,4,2,.5), rgba(6,4,2,0) 100%); }
+#hist .h-year { z-index: 7 !important; }
+/* 4. map labels: one look on pale and dark terrain (dark halo plate + crisp shadow) */
+#hist .poi-l { color: #e6cd9e !important; font-weight: 600; padding: 2px 9px; border-radius: 10px;
+  background: radial-gradient(closest-side, rgba(10,6,3,.62), rgba(10,6,3,.28) 70%, rgba(10,6,3,0));
+  text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.8) !important; }
+#hist .poi-l.act { color: #ffe3ab !important; background: radial-gradient(closest-side, rgba(10,6,3,.75), rgba(10,6,3,.35) 70%, rgba(10,6,3,0));
+  text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.95), 0 0 16px rgba(255,170,80,.4) !important; }
+#hist .poi-l.battle { color: #f0a884 !important; } #hist .poi-l.battle.act { color: #ffbc98 !important; }
+/* 6. Paused / Playing under the play button (left/top set by v18.js) */
+#hist .h-ctrl.v9 .pp-state { text-align: center; }
+
+/* 8. phones */
+@media (max-width: 500px) {
+  /* top: assembled/exploded nav fits the width; title clears it */
+  #ui .modes { left: 6px !important; right: 6px !important; width: auto !important; gap: 4px !important; justify-content: space-between; }
+  #ui .modes button { flex: 1 1 auto; min-width: 0; padding: 9px 5px !important; font-size: 10px !important; letter-spacing: .06em !important; }
+  #ui .modes #presenter-btn { flex: 0 0 auto; }
+  #ui .title { top: 66px !important; }
+  /* History: no title (the map, year and timeline carry it); "Back" instead of "Back to the image" */
+  #hist .title { display: none !important; }
+  #hist .h-modes { left: 6px !important; right: 6px !important; width: auto !important; justify-content: flex-end; }
+  #hist .h-modes [data-a=exit] { font-size: 0 !important; letter-spacing: 0 !important; }
+  #hist .h-modes [data-a=exit]::before { content: attr(data-short); font-size: 11px; letter-spacing: .1em; }
+  /* History callout (piece name) duplicates the timeline on a phone and collides with the nav: hidden */
+  body.history #callouts .co-lbl, body.history #callouts .co-g, body.history #callouts .co-desc { display: none !important; }
+  /* map: only active places are named */
+  #hist .poi-l:not(.act) { visibility: hidden; }
+  #hist .poi-l { font-size: 10px; }
+  /* intro bar: just under the nav */
+  #prologue .pl-ui { top: 54px !important; }
+  #prologue .pl-view { top: 96px; }
+  /* bottom stack, top to bottom: year, beast icons (+ active name), track + diamonds, controls */
+  #hist .h-timeline { bottom: 58px !important; height: 30px !important; }
+  #hist .h-timeline .mark .lbl { display: none !important; }
+  #hist .h-timeline .band span em { display: none !important; }
+  #hist .h-timeline .band.cur span em { display: block !important; font-size: 9px !important; letter-spacing: .18em !important; }
+  #hist .h-timeline .band span { top: -48px !important; }
+  #hist .band-ic { width: 32px !important; height: 24px !important; }
+  #hist .h-timeline .band.cur span { transform: scale(1.15) translateY(-2px) !important; }
+  #hist .h-year { bottom: 160px !important; }
+  #hist .h-year .y { font-size: 24px !important; }
+  #hist .h-year .t { font-size: 9.5px !important; }
+  #hist .h-timeline::after { top: -96px; }
+}
+@media (max-width: 500px) {
+  #ui .modes { width: calc(100vw - 12px) !important; max-width: calc(100vw - 12px) !important; box-sizing: border-box; }
+  #ui .modes button { min-width: 0 !important; flex-shrink: 1 !important; }
+  #prologue .pl-skip { white-space: nowrap; height: 34px !important; padding: 0 12px !important; }
+  /* Exploded: the piece column starts below the title, and reads left-aligned from the edge */
+  body:has(#ui[data-mode=exploded]) #callouts { padding-top: 126px !important; box-sizing: border-box; }
+  body:has(#ui[data-mode=exploded]) #callouts .co-lbl { align-items: flex-start !important; padding-left: 12px !important; max-width: 64vw !important; }
+}
+@media (max-width: 500px) {
+  body:has(#ui[data-mode=exploded]) #callouts .co-date { display: none !important; }
+  body:has(#ui[data-mode=exploded]) #callouts .co-name { font-size: 12px !important; }
+}

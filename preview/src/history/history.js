@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261207v17d';
-import { createDrone } from './audio.js?v=20261207v17d';
+import { createMap } from './map.js?v=20261207v18';
+import { createDrone } from './audio.js?v=20261207v18';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261207v17d').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261207v18').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -260,12 +260,20 @@ export async function createHistory({ world, statue, director, params }) {
     }
     // engraved labels: nearby places softly, active places clearly
     const w = innerWidth, h = innerHeight;
+    // v18: labels never pile up: active first, then major places, then the rest; a label that would overlap one already placed waits
+    const cand = [];
     for (const id in map.pois) {
       const o = map.pois[id], el = labels[id]; P.copy(o.world); P.y += 2.6; const dist = P.distanceTo(world.camera.position); P.project(world.camera);
       const near = dist < (st.free ? 170 : 120), vis = P.z < 1 && Math.abs(P.x) < 1.05 && Math.abs(P.y) < 1.05 && (o.act > .2 || near || o.major && dist < 220);
-      el.style.opacity = vis ? Math.min(1, .38 + o.act * .62) : 0; el.classList.toggle('act', o.act > .5);
-      if (vis) el.style.transform = `translate(${(P.x * .5 + .5) * w}px, ${(-P.y * .5 + .5) * h}px) translate(-50%, -100%)`;
+      el.classList.toggle('act', o.act > .5);
+      if (!vis) { el.style.opacity = 0; continue; }
+      const x = (P.x * .5 + .5) * w, y = (-P.y * .5 + .5) * h; if (!el._w) el._w = el.offsetWidth || el.textContent.length * 9;
+      cand.push({ o, el, x, y, pr: o.act * 10 + (o.major ? 2 : 0) - dist / 1000 });
     }
+    cand.sort((a, b) => b.pr - a.pr); const placed = [];
+    for (const c of cand) { const hw = c.el._w / 2 + 4, hit = placed.some(q => Math.abs(q.x - c.x) < hw + q.hw && Math.abs(q.y - c.y) < 15);
+      if (hit && c.o.act <= .5) { c.el.style.opacity = 0; continue; }
+      placed.push({ x: c.x, y: c.y, hw }); c.el.style.opacity = Math.min(1, .62 + c.o.act * .38); c.el.style.transform = `translate(${c.x}px, ${c.y}px) translate(-50%, -100%)`; }
   }
   function canvasClick() { }
   // v12 presenter: eased jump to one event, no autoplay

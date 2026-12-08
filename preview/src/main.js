@@ -1,34 +1,35 @@
-import { createPresenter } from './presenter.js?v=20261207v17d';
+import { createPresenter } from './presenter.js?v=20261207v18';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261207v17d';
-import { makeMaterials } from './statue.js?v=20261207v17d';
-import { loadStatue } from './statueGLB.js?v=20261207v17d';
-import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261207v17d';
-import { createCallouts } from './callouts.js?v=20261207v17d';
-import { createGlyphs } from './glyphs.js?v=20261207v17d';
-import { createV7 } from './v7.js?v=20261207v17d';
-import { createBeasts } from './beasts.js?v=20261207v17d';
-import { createV8 } from './v8.js?v=20261207v17d';
-import { createV9 } from './v9.js?v=20261207v17d';
-import { createV10 } from './v10.js?v=20261207v17d';
-import { createV11, resumeAfterSwap } from './v11.js?v=20261207v17d';
-import { pickLang, installI18n } from './i18n.js?v=20261207v17d';
-import { createLoader } from './loader.js?v=20261207v17d';
+import { createWorld } from './scene.js?v=20261207v18';
+import { makeMaterials } from './statue.js?v=20261207v18';
+import { loadStatue } from './statueGLB.js?v=20261207v18';
+import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261207v18';
+import { createCallouts } from './callouts.js?v=20261207v18';
+import { createGlyphs } from './glyphs.js?v=20261207v18';
+import { createV7 } from './v7.js?v=20261207v18';
+import { createBeasts } from './beasts.js?v=20261207v18';
+import { createV8 } from './v8.js?v=20261207v18';
+import { createV9 } from './v9.js?v=20261207v18';
+import { createV10 } from './v10.js?v=20261207v18';
+import { createV11, resumeAfterSwap } from './v11.js?v=20261207v18';
+import { pickLang, installI18n } from './i18n.js?v=20261207v18';
+import { createLoader } from './loader.js?v=20261207v18';
 let beasts = null;
 let v7 = null;
-import { Director } from './transitions.js?v=20261207v17d';
-import { createUI } from './ui.js?v=20261207v17d';
-import { STATUE_FX } from './statueGLB.js?v=20261207v17d'; window.STATUE_FX = STATUE_FX;
-import { createHistory } from './history/history.js?v=20261207v17d';
-import { createV16 } from './v16.js?v=20261207v17d';
-import { createV17 } from './v17.js?v=20261207v17d';
+import { Director } from './transitions.js?v=20261207v18';
+import { createUI } from './ui.js?v=20261207v18';
+import { STATUE_FX } from './statueGLB.js?v=20261207v18'; window.STATUE_FX = STATUE_FX;
+import { createHistory } from './history/history.js?v=20261207v18';
+import { createV16 } from './v16.js?v=20261207v18';
+import { createV17 } from './v17.js?v=20261207v18';
+import { createV18 } from './v18.js?v=20261207v18';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
 const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
-window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261207v17d`).then(r => r.json()).catch(() => null);
-if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261207v17d`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
-window.__V16 = await fetch('data/v16.json?v=20261207v17d').then(r => r.json()).catch(() => ({}));
+window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261207v18`).then(r => r.json()).catch(() => null);
+if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261207v18`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
+window.__V16 = await fetch('data/v16.json?v=20261207v18').then(r => r.json()).catch(() => ({}));
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
@@ -53,6 +54,7 @@ const v11 = createV11({ statue, director, history }); window.v11 = v11;
 const presenter = createPresenter({ director, history, statue, v7 }); window.presenter = presenter;
 const v16 = createV16({ director, history, v7, params }); window.v16 = v16;
 const v17 = createV17({ world, director, history, params }); window.v17 = v17;
+createV18({ history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('back', () => director.unfocus());

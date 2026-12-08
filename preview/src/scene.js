@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261207v17d';
-import { createPlume, createFire } from './fire.js?v=20261207v17d';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261207v18';
+import { createPlume, createFire } from './fire.js?v=20261207v18';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -194,7 +194,7 @@ export function createWorld(container) {
   }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tpos, 3)); tg.setAttribute('ph', new THREE.BufferAttribute(tph, 1)); tg.setAttribute('sz', new THREE.BufferAttribute(tsz, 1));
   const torchMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uMap: { value: flameSprite() }, uPx: { value: innerHeight }, uFade: { value: 1 } },
-    vertexShader: `attribute float ph, sz; uniform float uTime, uPx; varying float vF; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); float f = .9 + .06*sin(uTime*.9+ph) + .03*sin(uTime*2.3+ph*3.); vF = f; gl_PointSize = clamp(sz*uPx/-mv.z*f*1.6, 1.6, 26.); gl_Position = projectionMatrix*mv; }`,
+    vertexShader: `attribute float ph, sz; uniform float uTime, uPx; varying float vF; void main(){ float k = fract(ph*.6180339); float f; vec3 pp = position; /* v18: livelier city fires, by kind */ if (k < .38) { f = .8 + .1*sin(uTime*6.3+ph) + .07*sin(uTime*11.7+ph*1.7) + .05*sin(uTime*2.9+ph*2.3); f *= .8 + .2*smoothstep(-.7, .6, sin(uTime*.55+ph*5.)); } else if (k < .62) { f = .82 + .16*sin(uTime*1.25+ph); } else { f = .9 + .06*sin(uTime*.9+ph) + .03*sin(uTime*2.3+ph*3.); } if (k > .84) { pp.x += sin(uTime*1.3+ph)*1.6; pp.y += sin(uTime*2.1+ph*1.3)*.9; } vF = f; vec4 mv = modelViewMatrix*vec4(pp,1.); gl_PointSize = clamp(sz*uPx/-mv.z*f*1.6, 1.6, 26.); gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D uMap; uniform float uFade; varying float vF; void main(){ vec4 c = texture2D(uMap, gl_PointCoord); gl_FragColor = vec4(c.rgb*vec3(1.6,1.,.6)*vF*1.4, c.a*uFade); }` });
   const torches = new THREE.Points(tg, torchMat); torches.frustumCulled = false; scene.add(torches);
   // wisps of incense smoke over the city and drifting past the camps
