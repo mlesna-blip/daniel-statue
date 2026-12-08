@@ -1436,12 +1436,9 @@ body.prologue #hist .h-timeline, body.prologue #hist .h-year { translate: 0 170p
   /* History: no title (the map, year and timeline carry it); "Back" instead of "Back to the image" */
   #hist .title { display: none !important; }
   #hist .h-modes { left: 6px !important; right: 6px !important; width: auto !important; justify-content: flex-end; }
-  #hist .h-modes [data-a=exit] { font-size: 0 !important; letter-spacing: 0 !important; }
-  #hist .h-modes [data-a=exit]::before { content: attr(data-short); font-size: 11px; letter-spacing: .1em; }
   /* History callout (piece name) duplicates the timeline on a phone and collides with the nav: hidden */
   body.history #callouts .co-lbl, body.history #callouts .co-g, body.history #callouts .co-desc { display: none !important; }
   /* map: only active places are named */
-  #hist .poi-l:not(.act) { visibility: hidden; }
   #hist .poi-l { font-size: 10px; }
   /* intro bar: just under the nav */
   #prologue .pl-ui { top: 54px !important; }
@@ -1470,4 +1467,22 @@ body.prologue #hist .h-timeline, body.prologue #hist .h-year { translate: 0 170p
 @media (max-width: 500px) {
   body:has(#ui[data-mode=exploded]) #callouts .co-date { display: none !important; }
   body:has(#ui[data-mode=exploded]) #callouts .co-name { font-size: 12px !important; }
+}
+
+/* ===================== v19 ===================== */
+/* 1. timeline empire icon + name scale from their own centre (the section's centre) and are fully opaque when active */
+#hist .h-timeline .band span { transform: translateX(-50%); transform-origin: 50% 100% !important; }
+#hist .h-timeline .band.cur span { transform: translateX(-50%) scale(1.32) translateY(-3px) !important; opacity: 1 !important; }
+#hist .h-timeline .band.cur .band-ic img, #hist .h-timeline .band.cur .band-ic { opacity: 1 !important; }
+#hist .h-timeline .band.cur span em { opacity: 1 !important; color: var(--m) !important; }
+/* 5/6. phones (<= 500px): timeline, year and title clear the play / sound / voice / language row; the event sheet sits above them */
+@media (max-width: 500px) {
+  #hist .h-timeline { bottom: 86px !important; }
+  #hist .h-timeline .band.cur span { transform: translateX(-50%) scale(1.15) translateY(-2px) !important; }
+  #hist .h-year { bottom: 190px !important; }
+  #hist .h-timeline::after { top: -100px; }
+}
+@media (max-width: 600px) {
+  #hist .card.sheet-on { bottom: 178px !important; max-height: min(40vh, 340px) !important; border-radius: 16px !important; left: 8px !important; right: 8px !important; width: auto !important; }
+  body:has(#hist .card.sheet-on) #hist .h-year { opacity: 0 !important; pointer-events: none; }
 }

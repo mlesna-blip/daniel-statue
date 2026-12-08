@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261207v18';
-import { createDrone } from './audio.js?v=20261207v18';
+import { createMap } from './map.js?v=20261207v19';
+import { createDrone } from './audio.js?v=20261207v19';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261207v18').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261207v19').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -29,7 +29,7 @@ export async function createHistory({ world, statue, director, params }) {
   const yearPos = i => i / (N - 1) * 100;
   const root = $(`<div id="hist">
     <header class="title"><div class="eyebrow">The Dream Interpreted · Daniel 2</div><h1>The Kingdoms of Men</h1><div class="sub">605 BC – AD 476</div></header>
-    <nav class="h-modes"><button data-a="free">Free look</button><button data-a="exit" class="ghost">Back to the image</button></nav>
+    <nav class="h-modes"><button data-a="free">Free look</button><button data-a="exit" class="ghost">Back</button></nav>
     <div class="h-ctrl"><button data-a="play" class="pp" title="Play (Space)" aria-label="Play"><svg viewBox="0 0 40 40"><circle class="ring" cx="20" cy="20" r="18.5"/><path class="i-play" d="M16 12.5 L28 20 L16 27.5Z"/><g class="i-pause"><rect x="14" y="12.5" width="4" height="15" rx="1"/><rect x="22" y="12.5" width="4" height="15" rx="1"/></g></svg></button><button data-a="sound" class="snd" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wv" d="M16 8.5c1.6 1.9 1.6 5.1 0 7M18.6 6c2.9 3.4 2.9 8.6 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button><div class="pp-state">Paused</div></div>
     <article class="card"><div class="c-relief"><img alt=""></div><div class="c-in"><div class="c-era"></div><div class="c-date"></div><h2 class="c-title"></h2><div class="rule"></div><p class="c-body"></p><div class="c-verse"></div>
       <div class="c-actions"><button data-a="evidence" class="ev-btn">Evidence <span class="conf"></span></button></div></div></article>
@@ -52,7 +52,7 @@ export async function createHistory({ world, statue, director, params }) {
   if (cardEl && !cardEl.querySelector('.c-x')) {
     const cx = document.createElement('button'); cx.className = 'c-x'; cx.type = 'button'; cx.textContent = '✕ Close';
     cardEl.appendChild(cx);
-    const closeCard = () => { cardEl.classList.remove('on', 'sheet-on'); if (sheetBtn) sheetBtn.classList.remove('on'); };
+    const closeCard = () => { cardEl.classList.remove('on', 'sheet-on'); if (sheetBtn) sheetBtn.classList.remove('on'); if (matchMedia('(max-width:600px)').matches) window.__sheetClosed = true; };
     cx.addEventListener('click', e => { e.stopPropagation(); closeCard(); });
     document.addEventListener('pointerdown', e => {
       if (!cardEl.classList.contains('on') && !cardEl.classList.contains('sheet-on')) return;
@@ -61,9 +61,9 @@ export async function createHistory({ world, statue, director, params }) {
       closeCard();
     });
   }
-  sheetBtn.addEventListener('click', () => { const c = q('.card'); c.classList.add('sheet-on'); c.classList.add('on'); });
+  sheetBtn.addEventListener('click', () => { window.__sheetClosed = false; const c = q('.card'); c.classList.add('sheet-on'); c.classList.add('on'); });
   // swipe/close: tap outside or Esc already handled; add a close on second tap of strip area
-  root.addEventListener('click', e => { if (e.target.classList.contains('card') || e.target.closest('.card .c-in')) return; if (matchMedia('(max-width:600px)').matches) q('.card').classList.remove('sheet-on'); });
+  root.addEventListener('click', e => { if (e.target.classList.contains('card') || e.target.closest('.card .c-in')) return; if (matchMedia('(max-width:600px)').matches) { q('.card').classList.remove('sheet-on'); window.__sheetClosed = true; } });
  const q = s => root.querySelector(s);
   { const NAMES = { head: 'Babylon', chest: 'Medo-Persia', belly: 'Greece', legs: 'Rome', feet: 'Divided' }; const spans = [];
     events.forEach((e, i) => { const l = spans[spans.length - 1]; if (l && l.m === e.metal) l.b = i; else spans.push({ m: e.metal, a: i, b: i }); });
@@ -180,7 +180,7 @@ export async function createHistory({ world, statue, director, params }) {
       q('.c-date').textContent = e.date; try { const st = document.getElementById('ev-strip'); if (st) st.textContent = (e.date || '') + ' · ' + (e.title || ''); } catch (er) {}; q('.c-title').textContent = e.title; const gl = api.guideLine && api.guideLine(idx); q('.c-body').textContent = gl ? gl.text : e.text; q('.c-body').dataset.who = gl ? gl.who : ''; q('.c-verse').textContent = e.verse;
       const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg`; img.alt = `Relief: ${e.title}`;
       const x = evidence[String(e.year)]; q('.ev-btn').style.display = x ? '' : 'none'; q('.conf').textContent = x ? '· ' + (CONF[x.confidence] || '') : '';
-      card.dataset.metal = e.metal; api.onCardFill && api.onCardFill(idx, card, e); void card.offsetWidth; card.classList.add('on');
+      card.dataset.metal = e.metal; api.onCardFill && api.onCardFill(idx, card, e); void card.offsetWidth; card.classList.add('on'); if (matchMedia('(max-width:600px)').matches && !window.__sheetClosed) card.classList.add('sheet-on');
       q('.h-year .y').textContent = e.date; q('.h-year .t').textContent = e.title; root.dataset.metal = e.metal;
     }, st.active ? 350 : 0);
     root.querySelectorAll('.mark').forEach((m, k) => { m.classList.toggle('on', k <= idx); m.classList.toggle('cur', k === idx); });
@@ -209,7 +209,7 @@ export async function createHistory({ world, statue, director, params }) {
   function hideCaps(hide) { try { const st = window.__statue || statue; if (!st) return; st.root && st.root.traverse(o => { if (o.isMesh && /^cap_/.test(o.name || '')) { o.visible = !hide ? true : false; if (hide && o.material) { const m = o.material; if (m.color) m.color.setHex(0x140e0a); if ('emissive' in m) m.emissive.setHex(0x000000); if (m.userData && m.userData.capU && m.userData.capU.uGlow) m.userData.capU.uGlow.value.setRGB(0,0,0); m.envMapIntensity = 0; m.needsUpdate = true; } } }); } catch (e) {} }
   function enter(instant) { if (world.topKey) { gsap.killTweensOf(world.topKey); world.topKey.intensity = 0; }
     st.active = true; document.body.classList.add('history'); director.historyMode = true; director.ui.hidePanel(); root.classList.add('on'); hideCaps(true);
-    curEv = -1; api.spokenAt = null; clearTimeout(api._narrT); api._narrTok++;
+    window.__sheetClosed = false; curEv = -1; api.spokenAt = null; clearTimeout(api._narrT); api._narrTok++;
     setFree(params.has('free') && instant); setS(st.s);
     gsap.to(hemi, { intensity: .16, duration: 1.5 }); gsap.to(key, { intensity: 7.5, duration: 1.5 });
     if (instant) statue.root.scale.setScalar(HS); else gsap.to(statue.root.scale, { x: HS, y: HS, z: HS, duration: 2.5, ease: 'power2.inOut' });
@@ -260,20 +260,15 @@ export async function createHistory({ world, statue, director, params }) {
     }
     // engraved labels: nearby places softly, active places clearly
     const w = innerWidth, h = innerHeight;
-    // v18: labels never pile up: active first, then major places, then the rest; a label that would overlap one already placed waits
-    const cand = [];
+    // v19: every city label is shown again (no declutter); labels keep the v18 minimum opacity of .62
     for (const id in map.pois) {
       const o = map.pois[id], el = labels[id]; P.copy(o.world); P.y += 2.6; const dist = P.distanceTo(world.camera.position); P.project(world.camera);
       const near = dist < (st.free ? 170 : 120), vis = P.z < 1 && Math.abs(P.x) < 1.05 && Math.abs(P.y) < 1.05 && (o.act > .2 || near || o.major && dist < 220);
       el.classList.toggle('act', o.act > .5);
       if (!vis) { el.style.opacity = 0; continue; }
-      const x = (P.x * .5 + .5) * w, y = (-P.y * .5 + .5) * h; if (!el._w) el._w = el.offsetWidth || el.textContent.length * 9;
-      cand.push({ o, el, x, y, pr: o.act * 10 + (o.major ? 2 : 0) - dist / 1000 });
+      const x = (P.x * .5 + .5) * w, y = (-P.y * .5 + .5) * h;
+      el.style.opacity = Math.min(1, .62 + o.act * .38); el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
-    cand.sort((a, b) => b.pr - a.pr); const placed = [];
-    for (const c of cand) { const hw = c.el._w / 2 + 4, hit = placed.some(q => Math.abs(q.x - c.x) < hw + q.hw && Math.abs(q.y - c.y) < 15);
-      if (hit && c.o.act <= .5) { c.el.style.opacity = 0; continue; }
-      placed.push({ x: c.x, y: c.y, hw }); c.el.style.opacity = Math.min(1, .62 + c.o.act * .38); c.el.style.transform = `translate(${c.x}px, ${c.y}px) translate(-50%, -100%)`; }
   }
   function canvasClick() { }
   // v12 presenter: eased jump to one event, no autoplay

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFire } from '../fire.js?v=20261207v18';
+import { createFire } from '../fire.js?v=20261207v19';
 
 // Map: real DEM relief (AWS Terrarium / SRTM+GEBCO), Natural Earth coasts & rivers,
 // historical-basemaps territories as signed-distance fields that morph between keyframes.
@@ -124,6 +124,27 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+const poiVert = `varying vec3 vW; varying float vY; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; vY = position.y; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const poiFrag = `
+uniform vec2 uFocus; uniform float uFocusR, uDim, uReveal, uTime, uAct, uBaseY; varying vec3 vW; varying float vY;
+float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+void main(){
+  vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));                       // faceted, carved look
+  vec3 L = normalize(vec3(-.55,.62,-.6)); float sh = pow(max(dot(N,L),0.), 1.25);
+  float d = distance(vW.xz, uFocus);
+  float foc = mix(uDim, 1.15, smoothstep(uFocusR*1.6, uFocusR*.35, d));
+  vec3 alb = vec3(.46,.32,.22) * (.9 + .2*h1(floor(vW.xz*3.) + floor(vW.y*3.)));
+  float up = clamp(vY, 0., 1.4); alb *= .72 + .28*smoothstep(0., .6, up);        // soft occlusion toward the ground
+  vec3 lightCol = vec3(1., .74, .5);
+  vec3 col = alb * (lightCol*(.05 + .62*sh) + vec3(.012,.014,.02));
+  col *= foc;
+  col = mix(col, col*1.28 + vec3(.05,.025,.006)*foc, uAct);                     // slight warm lift when the event is on
+  col *= uReveal;
+  gl_FragColor = vec4(col, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 function figureGeometry() {
   const body = new THREE.ConeGeometry(.13, .42, 5); body.translate(0, .21, 0);
   const head = new THREE.SphereGeometry(.075, 6, 4); head.translate(0, .48, 0);
@@ -167,7 +188,7 @@ async function loadImageData(url) {
 const hsh = k => { const j = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return j - Math.floor(j); };
 
 export async function createMap(world, opts = {}) {
-  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261207v18').then(r => r.json())));
+  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261207v19').then(r => r.json())));
   const [L0, L1] = geo.lon, [B0, B1] = geo.lat, [HW, HH] = geo.hm; const MD = MW * HH / HW;
   const hd = await loadImageData('data/height.png');
   const tl = new THREE.TextureLoader();
@@ -207,24 +228,16 @@ export async function createMap(world, opts = {}) {
   const sprite = glowSprite(); const poiObjs = {};
   const geoCache = {};
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
-  const ringGeoD = new THREE.RingGeometry(.86, 1.16, 48); ringGeoD.rotateX(-Math.PI / 2); const ringGeoG = new THREE.RingGeometry(.92, 1.0, 48); ringGeoG.rotateX(-Math.PI / 2);
   for (const p of pois) {
     const gg = geoCache[p.type] || (geoCache[p.type] = poiGeometry(p.type));
     const col = p.type === 'battle' ? new THREE.Color(1, .45, .2) : new THREE.Color(1, .72, .4);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: .92, metalness: 0, emissive: col.clone(), emissiveIntensity: .03, flatShading: true });
-    const m = new THREE.Mesh(gg, mat); const pos = ll(p.lon, p.lat).sub(group.position); m.position.copy(pos); m.scale.setScalar(p.major ? 1.7 : 1.2); m.rotation.y = hsh(p.lon) * .6 - .3; group.add(m);
-    const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: sprite, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .05 }));
-    pool.position.copy(pos).add(new THREE.Vector3(0, .25, 0)); pool.scale.setScalar(7); group.add(pool);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: sprite, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-    halo.position.copy(pos).add(new THREE.Vector3(0, 1.4, 0)); halo.scale.setScalar(4); group.add(halo);
-    // v18: a dark ground shadow under every marker (contrast on pale terrain) and a gold ring with a dark rim when active
-    const shade = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: sprite, color: 0x000000, depthWrite: false, transparent: true, opacity: .5 }));
-    shade.position.copy(pos).add(new THREE.Vector3(0, .2, 0)); shade.scale.setScalar(p.major ? 12 : 9); shade.renderOrder = 2; group.add(shade);
-    const rs = p.major ? 3.6 : 2.7;
-    const ringD = new THREE.Mesh(ringGeoD, new THREE.MeshBasicMaterial({ color: 0x0c0703, depthWrite: false, transparent: true, opacity: 0 }));
-    const ringG = new THREE.Mesh(ringGeoG, new THREE.MeshBasicMaterial({ color: p.type === 'battle' ? 0xff9a66 : 0xffd27a, depthWrite: false, transparent: true, opacity: 0 }));
-    for (const r of [ringD, ringG]) { r.position.copy(pos).add(new THREE.Vector3(0, .45, 0)); r.scale.setScalar(rs); r.renderOrder = 3; group.add(r); }
-    poiObjs[p.id] = { ...p, mesh: m, halo, pool, mat, base: col, act: 0, shade, ringD, ringG, world: pos.clone().add(group.position) };
+    // v19: same lighting as the terrain (one fixed raking key + the same pool of focus), a mid clay albedo, no scene lights / emissive / additive glow
+    const mat = new THREE.ShaderMaterial({ vertexShader: poiVert, fragmentShader: poiFrag, uniforms: { uAct: { value: 0 }, uFocus: uniforms.uFocus, uFocusR: uniforms.uFocusR, uDim: uniforms.uDim, uReveal: uniforms.uReveal, uTime: uniforms.uTime, uBaseY: { value: 0 } } });
+    const m = new THREE.Mesh(gg, mat); const pos = ll(p.lon, p.lat).sub(group.position); m.position.copy(pos); m.scale.setScalar(p.major ? 1.7 : 1.2); m.rotation.y = hsh(p.lon) * .6 - .3; mat.uniforms.uBaseY.value = pos.y + group.position.y; group.add(m);
+    // v19: only a soft dark contact shadow under each model (no halo, pool or ring)
+    const shade = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: sprite, color: 0x000000, depthWrite: false, transparent: true, opacity: .4 }));
+    shade.position.copy(pos).add(new THREE.Vector3(0, .2, 0)); shade.scale.setScalar(p.major ? 8 : 6); shade.renderOrder = 2; group.add(shade);
+    poiObjs[p.id] = { ...p, mesh: m, mat, base: col, act: 0, shade, world: pos.clone().add(group.position) };
   }
 
   // armies: instanced lit figures + light trails
@@ -324,7 +337,7 @@ export async function createMap(world, opts = {}) {
       uniforms.uFireI.value = burn * .12 + pulse * .2;
       // POI activation: carved models stay dark clay, warming softly when their event is on
       const cur = events[Math.round(s)]; const active = new Set(cur.pois || []);
-      for (const id in poiObjs) { const o = poiObjs[id]; o.act += ((active.has(id) ? 1 : 0) - o.act) * .06; o.mat.emissiveIntensity = .03 + o.act * (.13 + .03 * Math.sin(t * 2 + id.length)); o.pool.material.opacity = .03 + o.act * .12; o.pool.scale.setScalar(6 + o.act * 3); o.halo.material.opacity = o.act * .06; o.shade.material.opacity = .45 + o.act * .2; o.ringD.material.opacity = o.act * .55; o.ringG.material.opacity = o.act * (.72 + .12 * Math.sin(t * 1.6 + id.length)); }
+      for (const id in poiObjs) { const o = poiObjs[id]; o.act += ((active.has(id) ? 1 : 0) - o.act) * .06; o.mat.uniforms.uAct.value = o.act * (.85 + .15 * Math.sin(t * 1.6 + id.length)); o.shade.material.opacity = .4 + o.act * .1; }
       return { i, f, cur };
     },
   };

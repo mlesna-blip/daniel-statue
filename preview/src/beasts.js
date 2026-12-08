@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite } from './textures.js?v=20261207v18';
+import { radialSprite } from './textures.js?v=20261207v19';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
@@ -44,6 +44,7 @@ export async function createBeasts({ world, statue, history }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let cur = null;
   // v13: History beasts rise from the map (no spin, no plinth), with a simple dust puff; sink/fade out when the era ends.
+  const FIXED_YAW = .55; // v19
   const H_REST = new THREE.Vector3(0, 0, 55), HB = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; // v14: further onto the map so the directed cam sees feet on the relief
   const H_SC = 1.65; let hShown = null, hWas = false;
   const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -103,7 +104,7 @@ export async function createBeasts({ world, statue, history }) {
       if (want) {
         const it = items[want];
         it.holder.position.set(H_REST.x, groundY(H_REST.x, H_REST.z) - 14, H_REST.z); // start buried
-        it.holder.rotation.y = Math.atan2(world.camera.position.x - H_REST.x, world.camera.position.z - H_REST.z) + .55 - it.face;
+        it.holder.rotation.y = FIXED_YAW - it.face; // v19: fixed yaw, never re-aimed at the camera
         it.holder.visible = true; it.grounded = false;
         slideTo(it, 0, hShown ? .35 : .15, 1); // rise in (sx 1→0)
         const d = mkDust(it); d.material.opacity = 0; d.scale.set(10, 4, 1);
@@ -126,11 +127,7 @@ export async function createBeasts({ world, statue, history }) {
       const gy = groundY(H_REST.x, H_REST.z);
       it.holder.position.x = H_REST.x; it.holder.position.z = H_REST.z;
       snapFeetTo(it, gy - bury);
-      // face camera (set once while rising; hold while sunk)
-      if (it.sx < .85) {
-        const face = Math.atan2(cam.position.x - it.holder.position.x, cam.position.z - it.holder.position.z) + .55 - it.face;
-        it.holder.rotation.y += (face - it.holder.rotation.y) * Math.min(1, dt * 4);
-      }
+      // v19: no turning toward the camera in History: the beast keeps the yaw it spawned with
       // soft fade while sinking
       const fade = 1 - Math.max(0, it.sx - .35) / .65;
       it.mats.forEach(m => {

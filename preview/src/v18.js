@@ -6,7 +6,7 @@ export function createV18({ history }) {
   const root = document.getElementById('hist'); if (!root) return {};
   const pp = root.querySelector('.h-ctrl .pp'), st = root.querySelector('.h-ctrl .pp-state'), ex = root.querySelector('.h-modes [data-a=exit]');
   const place = () => { if (!pp || !st || !pp.offsetWidth) return; st.style.left = pp.offsetLeft + 'px'; st.style.width = pp.offsetWidth + 'px'; st.style.top = (pp.offsetTop + pp.offsetHeight + 5) + 'px'; st.style.bottom = 'auto'; };
-  const label = () => { if (ex) ex.dataset.short = '‹ ' + T('Back'); };
+  const label = () => { if (ex) ex.dataset.short = T('Back'); };
   addEventListener('resize', place); setInterval(() => { if (history.active) place(); }, 1000); setTimeout(place, 0); label(); setTimeout(label, 1500);
   return { place };
 }
