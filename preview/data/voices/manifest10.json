@@ -19,7 +19,14 @@
 "t-wall": "en/historian/t-wall.mp3",
 "t-den": "en/historian/t-den.mp3",
 "o-intro": "en/historian/o-intro.mp3",
-"po1": "en/historian/o-intro.mp3"
+"po1": "en/historian/o-intro.mp3",
+"v-assembled": "en/historian/v-assembled.mp3",
+"v-head": "en/historian/v-head.mp3",
+"v-chest": "en/historian/v-chest.mp3",
+"v-belly": "en/historian/v-belly.mp3",
+"v-legs": "en/historian/v-legs.mp3",
+"v-feet": "en/historian/v-feet.mp3",
+"v-stone": "en/historian/v-stone.mp3"
 },
 "daniel": {
 "0": "en/daniel/e00.mp3",
@@ -40,7 +47,14 @@
 "t-wall": "en/daniel/t-wall.mp3",
 "t-den": "en/daniel/t-den.mp3",
 "o-intro": "en/daniel/o-intro.mp3",
-"po1": "en/daniel/o-intro.mp3"
+"po1": "en/daniel/o-intro.mp3",
+"v-assembled": "en/daniel/v-assembled.mp3",
+"v-head": "en/daniel/v-head.mp3",
+"v-chest": "en/daniel/v-chest.mp3",
+"v-belly": "en/daniel/v-belly.mp3",
+"v-legs": "en/daniel/v-legs.mp3",
+"v-feet": "en/daniel/v-feet.mp3",
+"v-stone": "en/daniel/v-stone.mp3"
 },
 "nebuchadnezzar": {
 "0": "en/nebuchadnezzar/e00.mp3",
@@ -61,7 +75,14 @@
 "t-wall": "en/nebuchadnezzar/t-wall.mp3",
 "t-den": "en/nebuchadnezzar/t-den.mp3",
 "o-intro": "en/nebuchadnezzar/o-intro.mp3",
-"po1": "en/nebuchadnezzar/o-intro.mp3"
+"po1": "en/nebuchadnezzar/o-intro.mp3",
+"v-assembled": "en/nebuchadnezzar/v-assembled.mp3",
+"v-head": "en/nebuchadnezzar/v-head.mp3",
+"v-chest": "en/nebuchadnezzar/v-chest.mp3",
+"v-belly": "en/nebuchadnezzar/v-belly.mp3",
+"v-legs": "en/nebuchadnezzar/v-legs.mp3",
+"v-feet": "en/nebuchadnezzar/v-feet.mp3",
+"v-stone": "en/nebuchadnezzar/v-stone.mp3"
 },
 "kids": {
 "0": "en/kids/e00.mp3",
@@ -82,7 +103,14 @@
 "t-wall": "en/kids/t-wall.mp3",
 "t-den": "en/kids/t-den.mp3",
 "o-intro": "en/kids/o-intro.mp3",
-"po1": "en/kids/o-intro.mp3"
+"po1": "en/kids/o-intro.mp3",
+"v-assembled": "en/kids/v-assembled.mp3",
+"v-head": "en/kids/v-head.mp3",
+"v-chest": "en/kids/v-chest.mp3",
+"v-belly": "en/kids/v-belly.mp3",
+"v-legs": "en/kids/v-legs.mp3",
+"v-feet": "en/kids/v-feet.mp3",
+"v-stone": "en/kids/v-stone.mp3"
 },
 "bible": {
 "0": "en/bible/e00.mp3",
@@ -134,7 +162,14 @@
 "t-wall": "ru/historian/t-wall.mp3",
 "t-den": "ru/historian/t-den.mp3",
 "o-intro": "ru/historian/o-intro.mp3",
-"po1": "ru/historian/o-intro.mp3"
+"po1": "ru/historian/o-intro.mp3",
+"v-assembled": "ru/historian/v-assembled.mp3",
+"v-head": "ru/historian/v-head.mp3",
+"v-chest": "ru/historian/v-chest.mp3",
+"v-belly": "ru/historian/v-belly.mp3",
+"v-legs": "ru/historian/v-legs.mp3",
+"v-feet": "ru/historian/v-feet.mp3",
+"v-stone": "ru/historian/v-stone.mp3"
 },
 "daniel": {
 "0": "ru/daniel/e00.mp3",
@@ -155,7 +190,14 @@
 "t-wall": "ru/daniel/t-wall.mp3",
 "t-den": "ru/daniel/t-den.mp3",
 "o-intro": "ru/daniel/o-intro.mp3",
-"po1": "ru/daniel/o-intro.mp3"
+"po1": "ru/daniel/o-intro.mp3",
+"v-assembled": "ru/daniel/v-assembled.mp3",
+"v-head": "ru/daniel/v-head.mp3",
+"v-chest": "ru/daniel/v-chest.mp3",
+"v-belly": "ru/daniel/v-belly.mp3",
+"v-legs": "ru/daniel/v-legs.mp3",
+"v-feet": "ru/daniel/v-feet.mp3",
+"v-stone": "ru/daniel/v-stone.mp3"
 },
 "nebuchadnezzar": {
 "0": "ru/nebuchadnezzar/e00.mp3",
@@ -176,7 +218,14 @@
 "t-wall": "ru/nebuchadnezzar/t-wall.mp3",
 "t-den": "ru/nebuchadnezzar/t-den.mp3",
 "o-intro": "ru/nebuchadnezzar/o-intro.mp3",
-"po1": "ru/nebuchadnezzar/o-intro.mp3"
+"po1": "ru/nebuchadnezzar/o-intro.mp3",
+"v-assembled": "ru/nebuchadnezzar/v-assembled.mp3",
+"v-head": "ru/nebuchadnezzar/v-head.mp3",
+"v-chest": "ru/nebuchadnezzar/v-chest.mp3",
+"v-belly": "ru/nebuchadnezzar/v-belly.mp3",
+"v-legs": "ru/nebuchadnezzar/v-legs.mp3",
+"v-feet": "ru/nebuchadnezzar/v-feet.mp3",
+"v-stone": "ru/nebuchadnezzar/v-stone.mp3"
 },
 "kids": {
 "0": "ru/kids/e00.mp3",
@@ -197,7 +246,14 @@
 "t-wall": "ru/kids/t-wall.mp3",
 "t-den": "ru/kids/t-den.mp3",
 "o-intro": "ru/kids/o-intro.mp3",
-"po1": "ru/kids/o-intro.mp3"
+"po1": "ru/kids/o-intro.mp3",
+"v-assembled": "ru/kids/v-assembled.mp3",
+"v-head": "ru/kids/v-head.mp3",
+"v-chest": "ru/kids/v-chest.mp3",
+"v-belly": "ru/kids/v-belly.mp3",
+"v-legs": "ru/kids/v-legs.mp3",
+"v-feet": "ru/kids/v-feet.mp3",
+"v-stone": "ru/kids/v-stone.mp3"
 },
 "bible": {
 "0": "ru/bible/e00.mp3",
@@ -249,7 +305,14 @@
 "t-wall": "es/historian/t-wall.mp3",
 "t-den": "es/historian/t-den.mp3",
 "o-intro": "es/historian/o-intro.mp3",
-"po1": "es/historian/o-intro.mp3"
+"po1": "es/historian/o-intro.mp3",
+"v-assembled": "es/historian/v-assembled.mp3",
+"v-head": "es/historian/v-head.mp3",
+"v-chest": "es/historian/v-chest.mp3",
+"v-belly": "es/historian/v-belly.mp3",
+"v-legs": "es/historian/v-legs.mp3",
+"v-feet": "es/historian/v-feet.mp3",
+"v-stone": "es/historian/v-stone.mp3"
 },
 "daniel": {
 "0": "es/daniel/e00.mp3",
@@ -270,7 +333,14 @@
 "t-wall": "es/daniel/t-wall.mp3",
 "t-den": "es/daniel/t-den.mp3",
 "o-intro": "es/daniel/o-intro.mp3",
-"po1": "es/daniel/o-intro.mp3"
+"po1": "es/daniel/o-intro.mp3",
+"v-assembled": "es/daniel/v-assembled.mp3",
+"v-head": "es/daniel/v-head.mp3",
+"v-chest": "es/daniel/v-chest.mp3",
+"v-belly": "es/daniel/v-belly.mp3",
+"v-legs": "es/daniel/v-legs.mp3",
+"v-feet": "es/daniel/v-feet.mp3",
+"v-stone": "es/daniel/v-stone.mp3"
 },
 "nebuchadnezzar": {
 "0": "es/nebuchadnezzar/e00.mp3",
@@ -291,7 +361,14 @@
 "t-wall": "es/nebuchadnezzar/t-wall.mp3",
 "t-den": "es/nebuchadnezzar/t-den.mp3",
 "o-intro": "es/nebuchadnezzar/o-intro.mp3",
-"po1": "es/nebuchadnezzar/o-intro.mp3"
+"po1": "es/nebuchadnezzar/o-intro.mp3",
+"v-assembled": "es/nebuchadnezzar/v-assembled.mp3",
+"v-head": "es/nebuchadnezzar/v-head.mp3",
+"v-chest": "es/nebuchadnezzar/v-chest.mp3",
+"v-belly": "es/nebuchadnezzar/v-belly.mp3",
+"v-legs": "es/nebuchadnezzar/v-legs.mp3",
+"v-feet": "es/nebuchadnezzar/v-feet.mp3",
+"v-stone": "es/nebuchadnezzar/v-stone.mp3"
 },
 "kids": {
 "0": "es/kids/e00.mp3",
@@ -312,7 +389,14 @@
 "t-wall": "es/kids/t-wall.mp3",
 "t-den": "es/kids/t-den.mp3",
 "o-intro": "es/kids/o-intro.mp3",
-"po1": "es/kids/o-intro.mp3"
+"po1": "es/kids/o-intro.mp3",
+"v-assembled": "es/kids/v-assembled.mp3",
+"v-head": "es/kids/v-head.mp3",
+"v-chest": "es/kids/v-chest.mp3",
+"v-belly": "es/kids/v-belly.mp3",
+"v-legs": "es/kids/v-legs.mp3",
+"v-feet": "es/kids/v-feet.mp3",
+"v-stone": "es/kids/v-stone.mp3"
 },
 "bible": {
 "0": "es/bible/e00.mp3",

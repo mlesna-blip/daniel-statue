@@ -9,7 +9,7 @@ const SK = 'dan2-sound';
 export function createV9({ director, history, v7, params }) {
   const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
   let ctx = null, master, sfxBus, rev, buffers = {}, voices = {}, soundOn = localStorage.getItem(SK) !== 'off', started = false, nextSting = 0, lastMetal = null;
-  window.__v9 = { get on() { return soundOn; }, get started() { return started; } };
+  window.__v9 = { get on() { return soundOn; }, get started() { return started; }, get state() { return ctx ? ctx.state : 'none'; } };
   function impulse(sec = 3.2) { const n = ctx.sampleRate * sec, b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); } return b; }
   async function load(f) { if (buffers[f]) return buffers[f]; buffers[f] = fetch(`data/audio/${f}.mp3`).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)); return buffers[f]; }
   function start() {
@@ -20,6 +20,7 @@ export function createV9({ director, history, v7, params }) {
     sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master); sfxBus.connect(rev);
     ['bed_164272', 'bed_855641', 'bed_639585', 'horn_704440'].forEach(load);
     nextSting = ctx.currentTime + 45 + Math.random() * 75;
+    ctx.onstatechange = () => { if (ctx.state === 'suspended' && soundOn && !document.hidden) ctx.resume().catch(() => { }); };
     syncDrone();
   }
   // one looping voice per file; gain follows the target of the current mode
@@ -48,8 +49,20 @@ export function createV9({ director, history, v7, params }) {
     syncDrone(); document.querySelectorAll('.snd, #snd-g').forEach(b => { b.classList.toggle('on', on); b.title = on ? 'Sound on' : 'Sound off'; });
   }
   // first gesture starts audio (browser autoplay rules); sound is on unless the visitor turned it off
-  const kick = () => { if (soundOn) { start(); ctx.resume(); } removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); };
-  addEventListener('pointerdown', kick, true); addEventListener('keydown', kick, true);
+  // v20: the old kick used pointerdown only and removed itself after the first call. Touch pointerdown (and any gesture that arrives while
+  // the context is still suspended) does not count as a user activation, so the context stayed suspended until Mute/Unmute called resume().
+  // Now: listen to every activating event (pointerup, touchend, mousedown, click, keydown), create/resume the context on each one and only
+  // stop listening once the context is actually running (also resumed on statechange, e.g. after the tab was backgrounded).
+  const GEST = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'click', 'keydown'];
+  const unlock = () => {
+    if (!soundOn) return; if (!started) start(); if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume().then(() => { if (ctx.state === 'running') drop(); }).catch(() => { });
+    else drop();
+  };
+  const drop = () => GEST.forEach(g => removeEventListener(g, unlock, true));
+  GEST.forEach(g => addEventListener(g, unlock, true));
+  addEventListener('visibilitychange', () => { if (!document.hidden && ctx && soundOn && ctx.state !== 'running') ctx.resume().catch(() => { }); });
+  window.__v9unlock = unlock;
 
   // ---------- history corner controls: play/pause, sound, narrate
   const hist = document.getElementById('hist'); const ctrl = hist.querySelector('.h-ctrl'); hist.appendChild(ctrl); ctrl.classList.add('v9');

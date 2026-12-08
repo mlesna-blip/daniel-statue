@@ -65,6 +65,7 @@ export function createPresenter({ director, history, statue, v7 }) {
         <div class="pr-verse"></div>
         <div class="pr-line"></div>
         <div class="pr-extra"></div>
+        <button class="pr-evbtn" type="button" aria-pressed="false" title="Event card" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8.5c1.2 0 2.2 1 2.2 2.2v12.6c0 1.2-1 2.2-2.2 2.2H7c-1.2 0-2.2-1-2.2-2.2V5.7C4.8 4.5 5.8 3.5 7 3.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h5"/></svg><b>Event card</b></button>
         <div class="pr-card" hidden></div>
       </div>
       <button class="pr-next" type="button" aria-label="Next">›</button>
@@ -96,30 +97,30 @@ export function createPresenter({ director, history, statue, v7 }) {
       const home = sec.userData.home; const cy = home.y * (statue.root.scale.y || 1) + statue.root.position.y;
       const cam = director.camera, ctrl = director.controls;
       if (cam && ctrl) {
+        gsap.killTweensOf(cam.position); gsap.killTweensOf(ctrl.target); // v20: history.exit() starts a camera glide to the default hero view; it must not fight this one (slide 13 snapped to the default view)
         const goalT = { x: 0, y: cy * .55 + 8, z: 0 };
         const dist = 110 + cy * .35;
         const goalP = { x: cam.position.x * .15, y: cy * .55 + 18, z: dist };
-        gsap.to(ctrl.target, { x: goalT.x, y: goalT.y, z: goalT.z, duration: instant ? 0 : 1.4, ease: 'power2.inOut' });
-        gsap.to(cam.position, { x: goalP.x, y: goalP.y, z: goalP.z, duration: instant ? 0 : 1.4, ease: 'power2.inOut' });
+        gsap.to(ctrl.target, { x: goalT.x, y: goalT.y, z: goalT.z, duration: instant ? 0 : 2.2, ease: 'power2.inOut' });
+        gsap.to(cam.position, { x: goalP.x, y: goalP.y, z: goalP.z, duration: instant ? 0 : 2.2, ease: 'power2.inOut' });
       }
     } catch (e) {}
   }
   // Narration picker covers every slide (statue sections via bible views, events via current guide, stone via bible)
+  // v20: every slide speaks with the SELECTED narrator (historian, daniel, nebuchadnezzar, kids, bible).
+  //  - opening: 'po1' · map slides: the matching event clip (0, 2, 5, 7, 12) · statue + stone slides: 'v-<view>' (recorded for every narrator in v20)
   function speakSlide(s) {
     if (!narr || !narr.on) return;
-    const NR = window.__NARR;
-    if (s.open !== undefined) { narr.speak('', 'po' + s.open); return; } // v16: recording TODO; silent (no browser TTS) until it exists
+    const NR = window.__NARR, g = narr.guide || 'historian';
+    try { history.spokenAt = null; } catch (e) {} // the History "never repeat the same event" guard must not swallow presenter re-visits
+    if (s.open !== undefined) { narr.speak('', 'po' + s.open); return; }
     if (s.ev !== undefined) {
-      const g = narr.guide || 'bible';
-      const lines = NR && NR.guides && NR.guides[g];
-      const text = lines && lines[s.ev];
-      if (text) narr.speak(text, s.ev, g === 'bible' ? 'bible' : undefined);
-      else if (NR && NR.bible && NR.bible.events[s.ev]) narr.speak(NR.bible.events[s.ev].text, s.ev, 'bible');
-      return;
+      const lines = NR && NR.guides && NR.guides[g]; const text = (lines && lines[s.ev]) || (NR && NR.bible && NR.bible.events[s.ev] && NR.bible.events[s.ev].text) || '';
+      narr.speak(text, s.ev); return;
     }
-    const key = s.stone ? 'stone' : s.sec || 'assembled';
+    const key = s.stone ? 'stone' : s.cleave ? 'feet' : s.sec || 'assembled';
     const x = NR && NR.bible && NR.bible.views[key];
-    if (x) narr.speak(x.text, 'v-' + key, 'bible');
+    narr.speak(x ? x.text : '', 'v-' + key, narr.voFile && narr.voFile('v-' + key) ? undefined : 'bible');
   }
 
   // v15: full guide picker (Historian / Daniel / Neb / KJV / Kids / Off) — not Auto/Off
@@ -157,6 +158,18 @@ export function createPresenter({ director, history, statue, v7 }) {
     setNarr();
     if (auto) speakSlide(steps[i]); else narr.stop();
   };
+  // v20: event card button (top-left of the bottom container) opens the History event card (+ "Well attested" / sources) on the map slides
+  const evb = q('.pr-evbtn'); const LG = window.__LANG || 'en'; evb.querySelector('b').textContent = { ru: 'Событие', es: 'Evento' }[LG] || 'Event card';
+  const histCard = () => document.querySelector('#hist .card');
+  const setTop = () => document.documentElement.style.setProperty('--pr-top', Math.max(120, Math.round(q('.pr-text').getBoundingClientRect().top)) + 'px');
+  function closeEv() { document.body.classList.remove('pr-card-open'); evb.setAttribute('aria-pressed', 'false'); const c = histCard(); if (c) c.classList.remove('on', 'sheet-on'); const x = document.querySelector('#hist [data-a=evclose]'); if (x && document.querySelector('#hist .evidence.on')) x.click(); }
+  function toggleEv() {
+    const c = histCard(); if (!c) return; const open = document.body.classList.contains('pr-card-open') && c.classList.contains('on');
+    if (open) { closeEv(); return; }
+    setTop(); history.pause && history.pause(); window.__sheetClosed = false; document.body.classList.add('pr-card-open'); evb.setAttribute('aria-pressed', 'true'); c.classList.add('on', 'sheet-on');
+  }
+  evb.addEventListener('click', e => { e.stopPropagation(); toggleEv(); });
+  addEventListener('resize', () => { if (on && document.body.classList.contains('pr-card-open')) setTop(); });
   function go(n, instant) {
     i = Math.max(0, Math.min(steps.length - 1, n)); const s = steps[i];
     narr && narr.stop();
@@ -174,11 +187,12 @@ export function createPresenter({ director, history, statue, v7 }) {
         // Presenter-only: move a spotlight section-to-section down the assembled statue (no slice-out)
         if (s.sec) spotSection(s.sec, instant); else clearSpot();
       }
-      // Speak once after camera settles; cancel any prior pending
-      clearTimeout(speakT); speakT = null;
-      const tok = ++speakTok; const hold = s;
-      speakT = setTimeout(() => { if (!on || steps[i] !== hold || speakTok !== tok) return; speakSlide(hold); }, instant ? 80 : 1400);
     }
+    // Speak once after the camera settles (map slides glide slower); cancel any prior pending
+    clearTimeout(speakT); speakT = null; closeEv();
+    { const tok = ++speakTok; const hold = s;
+      speakT = setTimeout(() => { if (!on || steps[i] !== hold || speakTok !== tok) return; speakSlide(hold); }, instant ? 80 : (s.ev !== undefined ? 2600 : 1400)); }
+    evb.hidden = s.ev === undefined;
     const t = q('.pr-text'); t.classList.remove('in'); void t.offsetWidth;
     q('.pr-ref').textContent = T(s.ref); q('.pr-title').textContent = T(s.title); q('.pr-verse').textContent = T(s.verse); q('.pr-line').textContent = T(s.line);
     const extra = q('.pr-extra'); const card = q('.pr-card');
@@ -203,7 +217,7 @@ export function createPresenter({ director, history, statue, v7 }) {
     t.classList.add('in'); q('.pr-n').textContent = `${i + 1} / ${steps.length}`;
   }
   function open() { if (on) return; on = true; window.__presenter = true; prevChoice = narr ? narr.choice : null; document.body.classList.add('presenting'); el.classList.add('on'); setNarr(); go(0); }
-  function close() { if (!on) return; on = false; window.__presenter = false; el.classList.remove('on', 'black'); document.body.classList.remove('presenting'); narr && narr.stop(); clearTimeout(speakT); clearSpot();
+  function close() { if (!on) return; closeEv(); on = false; window.__presenter = false; el.classList.remove('on', 'black'); document.body.classList.remove('presenting'); narr && narr.stop(); clearTimeout(speakT); clearSpot();
     if (narr && prevChoice && narr.choice !== prevChoice) narr.set(prevChoice, true); if (history.active) history.exit(); if (director.state === 'stone') director.reset(); else if (director.focused) director.unfocus(); }
   btn.addEventListener('click', () => (on ? close() : open()));
   q('.pr-x').addEventListener('click', close);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261207v19c';
-import { createDrone } from './audio.js?v=20261207v19c';
+import { createMap } from './map.js?v=20261207v20';
+import { createDrone } from './audio.js?v=20261207v20';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261207v19c').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261207v20').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -57,7 +57,7 @@ export async function createHistory({ world, statue, director, params }) {
     document.addEventListener('pointerdown', e => {
       if (!cardEl.classList.contains('on') && !cardEl.classList.contains('sheet-on')) return;
       // Closing evidence (or clicking inside it) must NOT close the event card
-      if (e.target.closest('.card, #ev-sheet-btn, .ev-btn, .h-timeline, .h-ctrl, .evidence, [data-a=evidence], [data-a=evclose], #srcpan, #cleave, #prologue, #btab')) return;
+      if (e.target.closest('.card, #ev-sheet-btn, .ev-btn, .h-timeline, .h-ctrl, .pr-evbtn, .evidence, [data-a=evidence], [data-a=evclose], #srcpan, #cleave, #prologue, #btab')) return;
       closeCard();
     });
   }
@@ -155,7 +155,7 @@ export async function createHistory({ world, statue, director, params }) {
   function closeEvidence() { ev.classList.remove('on'); }
 
   const drone = createDrone();
-  map.onBattle = (site, B) => { drone.battle(); api.lastBattleAt = performance.now(); api.onBattleSfx && api.onBattleSfx(site, B); };
+  map.onBattle = (site, B) => { if (!window.__presenter) drone.battle(); /* v20: no battle/crowd SFX in Presenter */ api.lastBattleAt = performance.now(); api.onBattleSfx && api.onBattleSfx(site, B); };
 
   // ---- directed camera (lower pitch than v4 to sell the scale)
   const goalP = new THREE.Vector3(), goalT = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -209,7 +209,7 @@ export async function createHistory({ world, statue, director, params }) {
   function hideCaps(hide) { try { const st = window.__statue || statue; if (!st) return; st.root && st.root.traverse(o => { if (o.isMesh && /^cap_/.test(o.name || '')) { o.visible = !hide ? true : false; if (hide && o.material) { const m = o.material; if (m.color) m.color.setHex(0x140e0a); if ('emissive' in m) m.emissive.setHex(0x000000); if (m.userData && m.userData.capU && m.userData.capU.uGlow) m.userData.capU.uGlow.value.setRGB(0,0,0); m.envMapIntensity = 0; m.needsUpdate = true; } } }); } catch (e) {} }
   function enter(instant) { if (world.topKey) { gsap.killTweensOf(world.topKey); world.topKey.intensity = 0; }
     st.active = true; document.body.classList.add('history'); director.historyMode = true; director.ui.hidePanel(); root.classList.add('on'); hideCaps(true);
-    window.__sheetClosed = false; curEv = -1; api.spokenAt = null; clearTimeout(api._narrT); api._narrTok++;
+    window.__sheetClosed = false; st._coIntro = false; curEv = -1; api.spokenAt = null; clearTimeout(api._narrT); api._narrTok++;
     setFree(params.has('free') && instant); setS(st.s);
     gsap.to(hemi, { intensity: .16, duration: 1.5 }); gsap.to(key, { intensity: 7.5, duration: 1.5 });
     if (instant) statue.root.scale.setScalar(HS); else gsap.to(statue.root.scale, { x: HS, y: HS, z: HS, duration: 2.5, ease: 'power2.inOut' });
@@ -247,6 +247,8 @@ export async function createHistory({ world, statue, director, params }) {
     map.quiet = !st.active; const r = map.update(st.s, t);
     if (!st.active) { map.uniforms.uFocus.value.set(bab.x, bab.z); map.uniforms.uFocusR.value = 60; map.uniforms.uDim.value = .16; return; }
     showEvent(Math.round(st.s));
+    // v20: the kingdom title (beast icon) window used to start at enter() and expire before the 7s opening glide ended; start it when the glide is done
+    if (st.intro >= 1 && !st._coIntro) { st._coIntro = true; st.coT = performance.now(); }
     const far = directed(st.s);
     map.uniforms.uFocus.value.set(goalT.x, goalT.z);
     map.uniforms.uFocusR.value = far * (st.free ? .95 : .75); map.uniforms.uDim.value = st.free ? .2 : .14;
@@ -254,7 +256,7 @@ export async function createHistory({ world, statue, director, params }) {
       if (st.intro < 1) { const k = st.intro; P.lerpVectors(INTRO_CAM.pos, goalP, k); P.y += Math.sin(k * Math.PI) * 30; tmp.lerpVectors(INTRO_CAM.target, goalT, k); world.camera.position.copy(P); world.controls.target.copy(tmp); }
       else {
         if (st.pull > 0) { const k = st.pull; const sy = activeSec ? activeSec.userData.home.y * statue.root.scale.y + statue.root.position.y : 36; WIDE_T.set(goalT.x * .5, sy * .55 + 4, goalT.z * .5); tmp.copy(goalP).sub(goalT).setY(0).normalize(); const span = Math.hypot(goalT.x, goalT.z); const D = Math.min(far * 1.05, 70 + span * .55 + sy * .6); WIDE_P.copy(WIDE_T).addScaledVector(tmp, D); WIDE_P.y = WIDE_T.y + D * .22; goalP.lerp(WIDE_P, k); goalT.lerp(WIDE_T, k); }
-        const a = 1 - Math.exp(-dt * (st.pull > 0 ? 3 : 2.2)); world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a);
+        const a = 1 - Math.exp(-dt * (st.pull > 0 ? 3 : 2.2) * (window.__presenter ? .55 : 1)); // v20: calmer camera in Presenter world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a);
         if (params.has('pull')) { world.camera.position.copy(goalP); world.controls.target.copy(goalT); }
       }
     }
@@ -272,7 +274,7 @@ export async function createHistory({ world, statue, director, params }) {
   }
   function canvasClick() { }
   // v12 presenter: eased jump to one event, no autoplay
-  function goTo(i, instant) { pause(); setFree(false); gsap.killTweensOf(st, 's'); if (instant) setS(i); else gsap.to(st, { s: i, duration: Math.min(4, 1.6 + Math.abs(st.s - i) * .35), ease: 'power2.inOut', onUpdate: () => setS(st.s) }); }
+  function goTo(i, instant) { pause(); setFree(false); gsap.killTweensOf(st, 's'); if (instant) setS(i); else gsap.to(st, { s: i, duration: window.__presenter ? Math.min(8, 3.6 + Math.abs(st.s - i) * .75) : Math.min(4, 1.6 + Math.abs(st.s - i) * .35), ease: 'power2.inOut', onUpdate: () => setS(st.s) }); }
   const api = { _narrTok: 0, _narrT: null, _autoplayPending: false, _autoplayT: null, goTo, drone, enter, exit, update, map, st, canvasClick, pause, play, refreshCard: () => { const c = curEv; curEv = -1; if (c >= 0) showEvent(c); }, get active() { return st.active; }, get calloutSection() { return st.active ? activeSec : null; }, get calloutAlpha() { if (st.free || st.intro < 1) return 0; if (params.has('co')) return 1; const u = (performance.now() - (st.coT || -1e9)) / 1000; return u < .6 ? 0 : u < 1.4 ? (u - .6) / .8 : u < 4.6 ? 1 : Math.max(0, 1 - (u - 4.6) / 1.2); }, get metal() { return st.active && curEv >= 0 ? events[curEv].metal : null; }, events };
   return api;
 }
