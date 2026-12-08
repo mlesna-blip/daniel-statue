@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261207v19';
-import { createDrone } from './audio.js?v=20261207v19';
+import { createMap } from './map.js?v=20261207v19c';
+import { createDrone } from './audio.js?v=20261207v19c';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261207v19').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261207v19c').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };

@@ -7,7 +7,7 @@
 //   callout, the focused feet panel, and the AD 476 History card (Presenter has its own slide).
 // - The Stone: Matthew 21:44 and Revelation 11:15 in the stone view and on the Stone panel.
 import { gsap } from 'gsap';
-import { STONE } from './data.js?v=20261207v19';
+import { STONE } from './data.js?v=20261207v19c';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const T = s => (window.__tr ? window.__tr(s) : s);
 // v17: the divided kingdoms as the western Roman world broken into ten fragments (Dan 2:41–43); built by notes17/icon.py
@@ -55,7 +55,7 @@ export function createV16({ director, history, v7, params }) {
 
   // ------------------------------------------------------------ History opening (v17: one crawl)
   // One text block scrolls up the middle of the screen like a film prologue while the camera creeps in from the distant
-  // statue shot to the map framing where History begins. Narration (Historian recording, key "o-intro") drives the scroll:
+  // statue shot to the map framing where History begins. Narration (the current narrator's recording, key "o-intro") drives the scroll:
   // each paragraph is mapped to its stretch of the recording (data/narr/<lang>.json → opening.audio.<guide>.marks).
   // Without a recording the scroll runs on a reading timer.
   const CR = (OP && OP.crawl) || {};
@@ -70,7 +70,7 @@ export function createV16({ director, history, v7, params }) {
   let on = false, tok = 0, audio = null, raf = 0, t0 = 0, sp0 = 0, tl = null, frozen = null, camTw = null;
   const words = s => (s || '').split(/\s+/).filter(Boolean).length;
   const choice = () => (narr ? narr.choice : 'historian');
-  const paras = () => { const c = choice(); return (c === 'kids' ? CR.kids : c === 'daniel' ? CR.daniel : null) || CR.historian || []; };
+  const paras = () => { const c = choice(); return (CR[c] && CR[c].length ? CR[c] : null) || CR.historian || []; }; // v19b: every narrator (historian, daniel, nebuchadnezzar, kids, bible) has its own crawl text and recording
   const recFor = () => { const c = choice(); const A = OP && OP.audio && OP.audio[c]; if (!A || !narr || !narr.on || !narr.voFile) return null; let f = null; try { f = narr.voFile(A.key); } catch (e) { } return f ? { f, A } : null; };
   function build() {
     const P = paras(); const box = pl.querySelector('.pl-paras'); box.innerHTML = ''; P.forEach(t => { const p = document.createElement('p'); p.textContent = t; box.appendChild(p); });

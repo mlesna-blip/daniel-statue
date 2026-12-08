@@ -220,7 +220,7 @@
   }
  },
  "opening": {
-  "_audio": "v17: one crawl. Recorded for the Historian only (data/voices/<lang>/historian/o-intro.mp3, manifest key \"o-intro\"); other narrators scroll on a reading timer.",
+  "_audio": "v19b: one crawl, narrator-specific text for historian/daniel/nebuchadnezzar/kids/bible; every narrator has a recording (data/voices/<lang>/<guide>/o-intro.mp3, manifest key \"o-intro\") with word-aligned paragraph marks.",
   "eyebrow": "Before the Dream · Daniel 1–2",
   "skip": "Skip intro",
   "title": "The Secret Revealed",
@@ -242,8 +242,24 @@
    ],
    "kids": [
     "Long ago, in 605 BC, the king of Babylon took young people from Jerusalem far away to his city. One was a boy named Daniel.",
-    "One night the king had a dream that troubled him. He wanted his wise men to tell him the dream without him saying it! Nobody could.",
-    "Daniel and his three friends prayed, and that night God showed Daniel the secret."
+    "One night the king had a dream that troubled him, and he could not sleep.",
+    "He wanted his wise men to tell him the dream without him saying it! Nobody could. The king was so angry that he ordered all the wise men of Babylon to be put to death.",
+    "Daniel asked for a little time. Then he and his three friends prayed to the God of heaven. They asked God to show them the secret.",
+    "And that night, God did! Daniel said: There is a God in heaven who reveals secrets."
+   ],
+   "nebuchadnezzar": [
+    "I came against Jerusalem in the third year of Jehoiakim. I carried away the vessels of the house of their God, and young nobles of Judah, and I set the vessels in the treasure house of my god.",
+    "In my second year I dreamed dreams, and my spirit was troubled, and my sleep went from me.",
+    "I called my magicians, astrologers and Chaldeans. I said to them: tell me the dream and its meaning, or you shall be cut in pieces.",
+    "They answered: “There is not a man upon the earth that can shew the king’s matter.” In great anger and fury I commanded that all the wise men of Babylon be destroyed.",
+    "Then a young captive of Judah asked me for time. And he was the one who told me: There is a God in heaven that revealeth secrets."
+   ],
+   "bible": [
+    "In the third year of the reign of Jehoiakim king of Judah came Nebuchadnezzar king of Babylon unto Jerusalem, and besieged it.",
+    "And in the second year of the reign of Nebuchadnezzar Nebuchadnezzar dreamed dreams, wherewith his spirit was troubled, and his sleep brake from him.",
+    "The Chaldeans answered before the king, and said, There is not a man upon the earth that can shew the king’s matter. And the decree went forth that the wise men should be slain.",
+    "Then Daniel went in, and desired of the king that he would give him time. That they would desire mercies of the God of heaven concerning this secret.",
+    "Then was the secret revealed unto Daniel in a night vision. Then Daniel blessed the God of heaven. But there is a God in heaven that revealeth secrets."
    ]
   },
   "audio": {
@@ -256,6 +272,50 @@
      24.9,
      33.95,
      40.4
+    ]
+   },
+   "daniel": {
+    "key": "o-intro",
+    "dur": 48.26,
+    "marks": [
+     0.0,
+     12.72,
+     26.3,
+     34.24,
+     40.22
+    ]
+   },
+   "nebuchadnezzar": {
+    "key": "o-intro",
+    "dur": 58.73,
+    "marks": [
+     0.0,
+     15.56,
+     26.23,
+     35.66,
+     48.07
+    ]
+   },
+   "kids": {
+    "key": "o-intro",
+    "dur": 43.2,
+    "marks": [
+     0.0,
+     11.78,
+     16.32,
+     27.1,
+     36.18
+    ]
+   },
+   "bible": {
+    "key": "o-intro",
+    "dur": 48.65,
+    "marks": [
+     0.0,
+     5.9,
+     17.53,
+     28.58,
+     37.94
     ]
    }
   }

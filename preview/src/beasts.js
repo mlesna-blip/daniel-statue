@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite } from './textures.js?v=20261207v19';
+import { radialSprite } from './textures.js?v=20261207v19c';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
 export const BEASTS = [
-  { id: 'lion', file: 'lion', sec: 'head', pos: [-48, -26], len: 20.4, face: .35 },
-  { id: 'bear', file: 'bear', sec: 'chest', pos: [48, -26], len: 20.4, face: -.35 },
-  { id: 'leopard', file: 'leopard', sec: 'belly', pos: [-60, -58], len: 20.4, face: .55 },
-  { id: 'fourth', file: 'beast4', sec: 'legs', pos: [60, -58], len: 21.6, face: -.55 },
+  { id: 'lion', file: 'lion', sec: 'head', pos: [-48, -26], len: 20.4, face: .35, hYaw: 0 },
+  { id: 'bear', file: 'bear', sec: 'chest', pos: [48, -26], len: 20.4, face: -.35, hYaw: -Math.PI / 2 },
+  { id: 'leopard', file: 'leopard', sec: 'belly', pos: [-60, -58], len: 20.4, face: .55, hYaw: -Math.PI / 2 },
+  { id: 'fourth', file: 'beast4', sec: 'legs', pos: [60, -58], len: 21.6, face: -.55, hYaw: -Math.PI / 2 },
 ];
 export async function createBeasts({ world, statue, history }) {
   const q = new URLSearchParams(location.search); if (q.has('nobeasts')) return null;
@@ -104,7 +104,7 @@ export async function createBeasts({ world, statue, history }) {
       if (want) {
         const it = items[want];
         it.holder.position.set(H_REST.x, groundY(H_REST.x, H_REST.z) - 14, H_REST.z); // start buried
-        it.holder.rotation.y = FIXED_YAW - it.face; // v19: fixed yaw, never re-aimed at the camera
+        it.holder.rotation.y = FIXED_YAW - it.face + (it.hYaw || 0); // v19: fixed yaw, never re-aimed at the camera; v19b: hYaw turns each beast to face the same way as the lion (History only)
         it.holder.visible = true; it.grounded = false;
         slideTo(it, 0, hShown ? .35 : .15, 1); // rise in (sx 1→0)
         const d = mkDust(it); d.material.opacity = 0; d.scale.set(10, 4, 1);

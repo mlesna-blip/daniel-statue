@@ -25,7 +25,7 @@
    "Actium y la caída de Alejandría en 30 a. C. acabaron con el último reino helenístico. Egipto se convirtió en provincia personal de Augusto.",
    "Josefo, testigo presencial, describe el incendio del Templo en el año 70 d. C. El Arco de Tito en Roma aún muestra los despojos. Daniel 9 había dicho que el pueblo de un príncipe venidero destruiría la ciudad y el santuario.",
    "Después de la muerte de Teodosio en 395 d. C., el imperio nunca volvió a ser gobernado como uno solo. Los historiadores debaten cuán 'definitiva' fue la división.",
-   "En 476 d. C., Odoacro envió las insignias imperiales a Constantinopla. Sus contemporáneos apenas lo notaron; escritores posteriores lo consideraron el fin de Roma. Y, fiel a las palabras 'no se unirán el uno con el otro', ningún poder desde entonces, desde Carlomagno hasta Napoleón, ha logrado unir Occidente en un solo imperio duradero."
+   "En 476 d. C., Odoacro envió las insignias imperiales a Constantinopla. Sus contemporáneos apenas lo notaron; escritores posteriores lo consideraron el fin de Roma. Y, fiel a las palabras 'no se pegarán el uno con el otro', ningún poder desde entonces, desde Carlomagno hasta Napoleón, ha logrado unir Occidente en un solo imperio duradero."
   ],
   "daniel": [
    "Era joven cuando el rey de Babilonia vino contra Jerusalén, y fui llevado junto con los utensilios de la casa de Dios. Pero yo sabía esto: el Dios del cielo quita reyes y pone reyes.",
@@ -220,7 +220,7 @@
   }
  },
  "opening": {
-  "_audio": "v17: one crawl. Recorded for the Historian only (data/voices/<lang>/historian/o-intro.mp3, manifest key \"o-intro\"); other narrators scroll on a reading timer.",
+  "_audio": "v19b: one crawl, narrator-specific text for historian/daniel/nebuchadnezzar/kids/bible; every narrator has a recording (data/voices/<lang>/<guide>/o-intro.mp3, manifest key \"o-intro\") with word-aligned paragraph marks.",
   "eyebrow": "Antes del sueño · Daniel 1–2",
   "skip": "Saltar intro",
   "title": "El secreto revelado",
@@ -242,8 +242,24 @@
    ],
    "kids": [
     "Hace mucho tiempo, en el 605 a. C., el rey de Babilonia se llevó a unos jóvenes de Jerusalén a su lejana ciudad. Uno de ellos era un muchacho llamado Daniel.",
-    "Una noche el rey tuvo un sueño que lo inquietó. ¡Quería que sus sabios le contaran el sueño sin que él lo dijera! Nadie pudo.",
-    "Daniel y sus tres amigos oraron, y esa noche Dios le mostró a Daniel el secreto."
+    "Una noche el rey tuvo un sueño que lo inquietó, y no pudo dormir.",
+    "¡Quería que sus sabios le contaran el sueño sin que él lo dijera! Nadie pudo. El rey se enojó tanto que mandó matar a todos los sabios de Babilonia.",
+    "Daniel pidió un poco de tiempo. Luego él y sus tres amigos oraron al Dios del cielo. Le pidieron que les mostrara el secreto.",
+    "¡Y esa noche Dios se lo mostró! Daniel dijo: Hay un Dios en los cielos que revela los misterios."
+   ],
+   "nebuchadnezzar": [
+    "Vine contra Jerusalén en el tercer año de Joacim. Me llevé los vasos de la casa de su Dios y a jóvenes nobles de Judá, y puse los vasos en la casa del tesoro de mi dios.",
+    "En el segundo año de mi reinado soñé sueños, mi espíritu se perturbó, y mi sueño se huyó de mí.",
+    "Llamé a los magos, astrólogos y caldeos. Les dije: díganme el sueño y su declaración, o serán hechos pedazos.",
+    "Ellos respondieron: «No hay hombre sobre la tierra que pueda declarar el negocio del rey». Con ira y gran enojo mandé matar a todos los sabios de Babilonia.",
+    "Entonces un joven cautivo de Judá me pidió tiempo. Y fue él quien me dijo: Hay un Dios en los cielos, el cual revela los misterios."
+   ],
+   "bible": [
+    "En el año tercero del reinado de Joacim rey de Judá, vino Nabucodonosor rey de Babilonia á Jerusalem, y cercóla.",
+    "Y en el segundo año del reinado de Nabucodonosor, soñó Nabucodonosor sueños, y perturbóse su espíritu, y su sueño se huyó de él.",
+    "Los Caldeos respondieron delante del rey, y dijeron: No hay hombre sobre la tierra que pueda declarar el negocio del rey. Y publicóse el mandamiento, y los sabios eran llevados á la muerte.",
+    "Y Daniel entró, y pidió al rey que le diese tiempo. Para demandar misericordias del Dios del cielo sobre este misterio.",
+    "Entonces el arcano fué revelado á Daniel en visión de noche; por lo cual bendijo Daniel al Dios del cielo. Mas hay un Dios en los cielos, el cual revela los misterios."
    ]
   },
   "audio": {
@@ -256,6 +272,50 @@
      27.35,
      37.95,
      44.6
+    ]
+   },
+   "daniel": {
+    "key": "o-intro",
+    "dur": 55.46,
+    "marks": [
+     0.0,
+     18.03,
+     30.36,
+     39.94,
+     46.6
+    ]
+   },
+   "nebuchadnezzar": {
+    "key": "o-intro",
+    "dur": 51.7,
+    "marks": [
+     0.0,
+     12.99,
+     21.17,
+     30.68,
+     41.66
+    ]
+   },
+   "kids": {
+    "key": "o-intro",
+    "dur": 51.0,
+    "marks": [
+     0.0,
+     15.34,
+     20.96,
+     32.79,
+     42.96
+    ]
+   },
+   "bible": {
+    "key": "o-intro",
+    "dur": 55.56,
+    "marks": [
+     0.0,
+     9.77,
+     20.0,
+     33.62,
+     42.98
     ]
    }
   }
