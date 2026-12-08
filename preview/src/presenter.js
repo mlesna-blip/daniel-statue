@@ -144,7 +144,7 @@ export function createPresenter({ director, history, statue, v7 }) {
     auto = c !== 'off';
     q('.pr-narr').textContent = 'Narrator · ' + labelFor(c);
     q('.pr-narr').classList.toggle('on', auto);
-    q('.pr-narr').title = 'Narrator: ' + labelFor(c) + ' (N to cycle)';
+    q('.pr-narr').title = T('Narrator') + ': ' + labelFor(c) + ' (' + T('N to cycle') + ')';
   };
   function cycleNarr() {
     if (!narr) return;
@@ -199,7 +199,7 @@ export function createPresenter({ director, history, statue, v7 }) {
     if (s.extra) { extra.textContent = T(s.extra); extra.hidden = false; } else { extra.textContent = ''; extra.hidden = true; }
     if (s.ev !== undefined && events[s.ev]) {
       const ev = events[s.ev]; card.hidden = false;
-      card.innerHTML = `<div class="pr-cy">${fmtYear(ev.year) || ev.date || ''}</div><div class="pr-ct">${T(ev.title || ev.name || '')}</div><div class="pr-cb">${T((ev.blurb || ev.body || ev.text || '').toString().slice(0, 220))}</div>`;
+      card.innerHTML = `<div class="pr-cy">${fmtYear(ev.year) || ev.date || ''}</div><div class="pr-ct">${T(ev.title || ev.name || '')}</div><div class="pr-cb">${(() => { const f = T((ev.blurb || ev.body || ev.text || '').toString()); return f.length > 230 ? f.slice(0, 220).replace(/\s+\S*$/, '') + '…' : f; })()}</div>`;
     } else if (s.cleave) {
       const CI = (window.__V16 && window.__V16.cleaveItems) || []; card.hidden = false;
       card.innerHTML = `<ol class="pr-cl">${CI.map(() => '<li><b></b><span></span></li>').join('')}</ol>`;

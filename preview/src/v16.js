@@ -7,7 +7,7 @@
 //   callout, the focused feet panel, and the AD 476 History card (Presenter has its own slide).
 // - The Stone: Matthew 21:44 and Revelation 11:15 in the stone view and on the Stone panel.
 import { gsap } from 'gsap';
-import { STONE } from './data.js?v=20261207v20';
+import { STONE } from './data.js?v=20261207v21';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const T = s => (window.__tr ? window.__tr(s) : s);
 // v17: the divided kingdoms as the western Roman world broken into ten fragments (Dan 2:41–43); built by notes17/icon.py
@@ -203,11 +203,23 @@ export function createV16({ director, history, v7, params }) {
     if (want) start(forced ? Math.min(.999, Math.max(0, +params.get('prologue') || 0)) : 0);
   };
   history.exit = () => { abort(); exit0(); };
+  // v21: "Replay intro" in the History button row: reruns the crawl, the narration and the camera dolly from the distant shot
+  function replay() {
+    if (!history.active || window.__presenter) return;
+    try { closeCleave(); } catch (e) { }
+    if (on) abort();
+    history.goTo(0, true); history.st.intro = 0; start(0);
+  }
+  { const nav = document.querySelector('#hist .h-modes'); if (nav) {
+    const rb = document.createElement('button'); rb.type = 'button'; rb.dataset.a = 'replay'; rb.className = 'h-replay'; rb.title = 'Replay intro'; rb.setAttribute('aria-label', 'Replay intro');
+    rb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/></svg><span>Replay intro</span>';
+    rb.addEventListener('click', e => { e.stopPropagation(); replay(); }); nav.insertBefore(rb, nav.firstChild); } }
+  window.__replayIntro = replay;
 
   // ------------------------------------------------------------ per-frame
   function update() {
     const tl = director.tl; const showSv = director.state === 'stone' && tl && !window.__presenter && tl.time() >= 13.2;
     sv.classList.toggle('on', !!showSv);
   }
-  return { openCleave, closeCleave, startOpening: start, endOpening: end, update, get openingOn() { return on; }, get crawl() { return on && tl ? { total: tl.total, dur: tl.dur, rec: !!(tl.rec && audio), t: frozen != null ? frozen : (performance.now() - t0) / 1000, audioT: audio ? audio.currentTime : null } : null; } };
+  return { replay, openCleave, closeCleave, startOpening: start, endOpening: end, update, get openingOn() { return on; }, get crawl() { return on && tl ? { total: tl.total, dur: tl.dur, rec: !!(tl.rec && audio), t: frozen != null ? frozen : (performance.now() - t0) / 1000, audioT: audio ? audio.currentTime : null } : null; } };
 }

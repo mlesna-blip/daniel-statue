@@ -53,14 +53,24 @@ export function createV9({ director, history, v7, params }) {
   // the context is still suspended) does not count as a user activation, so the context stayed suspended until Mute/Unmute called resume().
   // Now: listen to every activating event (pointerup, touchend, mousedown, click, keydown), create/resume the context on each one and only
   // stop listening once the context is actually running (also resumed on statechange, e.g. after the tab was backgrounded).
-  const GEST = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'click', 'keydown'];
-  const unlock = () => {
+  // v21: Chrome/Safari/Firefox only let an AudioContext leave "suspended" after a user activation: mousedown, pointerdown (mouse), pointerup/touchend (touch), click, or a keydown (not Esc).
+  // wheel, scroll, mousemove and touchmove never count, so they only retry resume() (harmless; it succeeds if the browser grants autoplay, e.g. a site it already trusts).
+  // The context is created at load (suspended), the music voices are wired up, and the first real activation anywhere starts them. A small hint chip tells the visitor until then.
+  const GEST = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'click', 'keydown'], WEAK = ['wheel', 'scroll', 'touchstart', 'touchmove', 'pointermove', 'mousemove', 'keyup'];
+  let lastTry = 0;
+  const unlock = e => {
     if (!soundOn) return; if (!started) start(); if (!ctx) return;
+    if (e && WEAK.includes(e.type)) { const t = performance.now(); if (t - lastTry < 400) return; lastTry = t; }
     if (ctx.state !== 'running') ctx.resume().then(() => { if (ctx.state === 'running') drop(); }).catch(() => { });
     else drop();
   };
-  const drop = () => GEST.forEach(g => removeEventListener(g, unlock, true));
-  GEST.forEach(g => addEventListener(g, unlock, true));
+  const drop = () => { GEST.concat(WEAK).forEach(g => removeEventListener(g, unlock, true)); sndHint(false); };
+  GEST.concat(WEAK).forEach(g => addEventListener(g, unlock, { capture: true, passive: true }));
+  // hint chip (shown once the scene is ready, until the context is running)
+  const hintEl = $(`<div id="snd-hint" aria-live="polite"><span>♪</span> <b>Click, tap or press a key to start the music</b></div>`); document.body.appendChild(hintEl);
+  function sndHint(on) { hintEl.classList.toggle('on', !!on); }
+  const hintTick = setInterval(() => { if (!soundOn || (ctx && ctx.state === 'running')) { sndHint(false); if (ctx && ctx.state === 'running') clearInterval(hintTick); } else if (window.__ready && !window.__prologue) sndHint(true); }, 600);
+  if (soundOn) { try { start(); ctx.resume().then(() => { if (ctx.state === 'running') drop(); }).catch(() => { }); } catch (e) { } }
   addEventListener('visibilitychange', () => { if (!document.hidden && ctx && soundOn && ctx.state !== 'running') ctx.resume().catch(() => { }); });
   window.__v9unlock = unlock;
 
@@ -83,10 +93,10 @@ export function createV9({ director, history, v7, params }) {
   // ---------- credits in the ⋯ menu
   const pop = document.querySelector('#share .sh-pop');
   if (pop) {
-    const cb = $(`<button data-v9="credits" title="Audio credits"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Credits</span></button>`); pop.appendChild(cb);
+    const cb = $(`<button data-v9="credits" title="Credits"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Credits</span></button>`); pop.appendChild(cb);
     const sg = $(`<button id="snd-g" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wv" d="M16 8.5c1.6 1.9 1.6 5.1 0 7"/></svg><span>Sound</span></button>`); pop.appendChild(sg); sg.classList.toggle('on', soundOn);
     sg.onclick = e => { e.stopPropagation(); setSound(!soundOn); };
-    const cr = $(`<div id="credits"><div class="cr-in"><div class="cr-h">Audio credits</div><ul>
+    const cr = $(`<div id="credits"><div class="cr-in"><div class="cr-by"><img src="img/daystar-logo.png?v=20261207v21" alt="DayStar Media Labs" draggable="false"><div>Developed by <b>DayStar Media Labs</b></div><div class="cr-by2">Fascinated by how precisely Daniel’s prophecy met history.</div></div><div class="cr-h">Audio credits</div><ul>
       <li>“The story you're about to hear… (music)” by <a href="https://freesound.org/people/xkeril/sounds/639585/" target="_blank" rel="noopener">xkeril</a>, a remix of sounds by leonseptavaux and Owstu. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; looped and level-adjusted.</li>
       <li>“Haunted Temple Atmosphere – Horror Catacomb” by <a href="https://freesound.org/people/TommasoMotteran/sounds/855641/" target="_blank" rel="noopener">TommasoMotteran</a>. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; looped and level-adjusted.</li>
       <li>“Dark Ambience – Abandoned Fields” by <a href="https://freesound.org/people/Dredile/sounds/164272/" target="_blank" rel="noopener">Dredile</a> (CC0, with thanks).</li>
