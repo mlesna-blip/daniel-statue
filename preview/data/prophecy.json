@@ -132,7 +132,19 @@
    "ijLabel": {
     "on": "2,300 years → judgment",
     "off": "2,300 years"
-   }
+   },
+   "verses": [
+    {
+     "ref": "Daniel 8:13–14",
+     "text": "Then I heard one saint speaking, and another saint said unto that certain saint which spake, How long shall be the vision concerning the daily sacrifice, and the transgression of desolation, to give both the sanctuary and the host to be trodden under foot? And he said unto me, Unto two thousand and three hundred days; then shall the sanctuary be cleansed."
+    }
+   ],
+   "reading": [
+    "A heavenly being asks, “How long shall be the vision?” — how long the little horn would trample the sanctuary and the host. The answer is 2,300 “days” (literally “evenings-mornings,” the times of the daily sacrifices).",
+    "Daniel 8 gives no starting point; Gabriel returns in Daniel 9 to give Daniel “understanding” of “the vision” (9:21–23). This reading therefore starts the 2,300 years with the 70 weeks, in 457 BC, and ends them in 1844."
+   ],
+   "mathIdx": 2,
+   "goto": "y1844"
   },
   {
    "id": "p70",
@@ -141,7 +153,18 @@
    "h": 92,
    "color": "#a99cf0",
    "label": "70 weeks = 490 years",
-   "sub": "Daniel 9:24"
+   "sub": "Daniel 9:24",
+   "verses": [
+    {
+     "ref": "Daniel 9:24",
+     "text": "Seventy weeks are determined upon thy people and upon thy holy city, to finish the transgression, and to make an end of sins, and to make reconciliation for iniquity, and to bring in everlasting righteousness, and to seal up the vision and prophecy, and to anoint the most Holy."
+    }
+   ],
+   "reading": [
+    "Seventy weeks of years were “determined” (cut off) for Daniel’s people and Jerusalem. The six goals in 9:24 — to finish the transgression, make an end of sins, make reconciliation, bring in everlasting righteousness, seal up the vision and anoint the most Holy — are read as fulfilled in the life, death and priesthood of the Messiah."
+   ],
+   "mathIdx": 0,
+   "goto": "stephen"
   },
   {
    "id": "p69",
@@ -150,7 +173,18 @@
    "h": 58,
    "color": "#7fc48a",
    "label": "69 weeks · 483 years",
-   "sub": "Daniel 9:25"
+   "sub": "Daniel 9:25",
+   "verses": [
+    {
+     "ref": "Daniel 9:25",
+     "text": "Know therefore and understand, that from the going forth of the commandment to restore and to build Jerusalem unto the Messiah the Prince shall be seven weeks, and threescore and two weeks: the street shall be built again, and the wall, even in troublous times."
+    }
+   ],
+   "reading": [
+    "Seven weeks plus threescore and two weeks — 49 + 434 = 483 years — run “unto the Messiah the Prince.” From 457 BC they reach AD 27."
+   ],
+   "mathIdx": 1,
+   "goto": "baptism"
   },
   {
    "id": "p1",
@@ -160,7 +194,18 @@
    "color": "#e8705a",
    "label": "1 week",
    "sub": "Daniel 9:27",
-   "small": true
+   "small": true,
+   "verses": [
+    {
+     "ref": "Daniel 9:27",
+     "text": "And he shall confirm the covenant with many for one week: and in the midst of the week he shall cause the sacrifice and the oblation to cease, and for the overspreading of abominations he shall make it desolate, even until the consummation, and that determined shall be poured upon the desolate."
+    }
+   ],
+   "reading": [
+    "The 70th week, AD 27–34. “In the midst of the week” — spring AD 31 in this reckoning — the Messiah’s death makes the sacrifices cease."
+   ],
+   "mathIdx": null,
+   "goto": "cross"
   },
   {
    "id": "p1335",
@@ -169,7 +214,18 @@
    "h": 112,
    "color": "#d6a3d8",
    "label": "1,335",
-   "sub": "Daniel 12:12"
+   "sub": "Daniel 12:12",
+   "verses": [
+    {
+     "ref": "Daniel 12:12",
+     "text": "Blessed is he that waiteth, and cometh to the thousand three hundred and five and thirty days."
+    }
+   ],
+   "reading": [
+    "From the same start, 1,335 years reach 1843/44 — the years when the 2,300 also end and many were waiting for Christ."
+   ],
+   "mathIdx": 5,
+   "goto": "y1844"
   },
   {
    "id": "p1290",
@@ -178,7 +234,18 @@
    "h": 84,
    "color": "#9ec9e6",
    "label": "1,290",
-   "sub": "Daniel 12:11"
+   "sub": "Daniel 12:11",
+   "verses": [
+    {
+     "ref": "Daniel 12:11",
+     "text": "And from the time that the daily sacrifice shall be taken away, and the abomination that maketh desolate set up, there shall be a thousand two hundred and ninety days."
+    }
+   ],
+   "reading": [
+    "Counted from the taking away of “the daily” — dated AD 508 in the Adventist reckoning — 1,290 years reach 1798, the same end point as the 1,260."
+   ],
+   "mathIdx": 4,
+   "goto": "y1798"
   },
   {
    "id": "p1260",
@@ -187,7 +254,26 @@
    "h": 56,
    "color": "#6fc2b8",
    "label": "1,260 years",
-   "sub": "Daniel 7:25"
+   "sub": "Daniel 7:25",
+   "verses": [
+    {
+     "ref": "Daniel 7:25",
+     "text": "And he shall speak great words against the most High, and shall wear out the saints of the most High, and think to change times and laws: and they shall be given into his hand until a time and times and the dividing of time."
+    },
+    {
+     "ref": "Revelation 12:6",
+     "text": "And the woman fled into the wilderness, where she hath a place prepared of God, that they should feed her there a thousand two hundred and threescore days."
+    },
+    {
+     "ref": "Revelation 13:5",
+     "text": "And there was given unto him a mouth speaking great things and blasphemies; and power was given unto him to continue forty and two months."
+    }
+   ],
+   "reading": [
+    "The same span appears seven times in Daniel and Revelation, in three forms: “time, times and a half,” 42 months, and 1,260 days. Read as years, this reading dates it from AD 538 to 1798."
+   ],
+   "mathIdx": 3,
+   "goto": "papal"
   }
  ],
  "numbers": {
@@ -1110,7 +1196,8 @@
        "12:12",
        ""
       ]
-     ]
+     ],
+     "others": "Many Christians read Daniel 8:14 as fulfilled in 164 BC, when Judas Maccabeus cleansed and rededicated the temple after Antiochus IV defiled it — remembered at Hanukkah — and read the “2,300 evenings and mornings” as literal days. Others see the vision as still pointing to the end."
     }
    },
    "history": [

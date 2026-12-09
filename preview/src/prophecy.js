@@ -18,6 +18,7 @@ export async function createProphecy({ world, director, history, ui, params }) {
   const stops = D.stops, byId = Object.fromEntries(stops.map(s => [s.id, s]));
   const order = ['intro', ...stops.map(s => s.id)];
   const ICON = k => k && ['lion', 'bear', 'leopard', 'fourth', 'ram', 'goat'].includes(k) ? `data/beasts/line/${k}.png` : null;
+  const isP = id => D.periods.some(p => p.id === id);
   const yr = y => y < 0 ? `${-y} BC` : `AD ${y}`;
 
   // ---------- DOM
@@ -70,13 +71,11 @@ export async function createProphecy({ world, director, history, ui, params }) {
   function view(id) {
     if (id === 'intro') return { ...D.intro, date: 'Start here' };
     if (id === 'numbers') return { ...D.numbers, date: 'Key' };
-    if (id.startsWith('p')) { const p = D.periods.find(x => x.id === id); return periodView(p); }
+    if (isP(id)) { const p = D.periods.find(x => x.id === id); return periodView(p); }
     const s = byId[id]; if (!s) return null; const o = s.ij ? s.ij[st.ij ? 'on' : 'off'] : {}; return { ...s, ...o };
   }
   function periodView(p) {
-    const go = { p70: 'stephen', p69: 'baptism', p1: 'cross', p2300: 'y1844', p1260: 'papal', p1290: 'y1798', p1335: 'y1844' }[p.id];
-    const m = D.numbers.math.find(r => r[0].replace(/[^0-9]/g, '').startsWith(p.label.replace(/[^0-9]/g, '').slice(0, 2))) || null;
-    return { id: p.id, title: p.ijLabel ? p.ijLabel[st.ij ? 'on' : 'off'] : p.label, kicker: `${p.sub} · ${yr(p.from)} → ${yr(p.to)}`, date: 'Time period', reading: [`${p.label.replace(/ ·.*/, '')}: from ${yr(p.from)} to ${yr(p.to)}${p.from < 0 && p.to > 0 ? ' (there is no year zero)' : ''}.`], math: m ? [m] : null, goto: go };
+    return { id: p.id, title: p.ijLabel ? p.ijLabel[st.ij ? 'on' : 'off'] : p.label, kicker: `${p.sub} · ${yr(p.from)} → ${yr(p.to)}`, date: 'Time period', verses: p.verses, reading: p.reading, math: p.mathIdx != null ? [D.numbers.math[p.mathIdx]] : null, goto: p.goto };
   }
   function render() {
     const id = st.cur, d = view(id); if (!d) return;
@@ -98,10 +97,10 @@ export async function createProphecy({ world, director, history, ui, params }) {
     const k = order.indexOf(id); q('.pc-n').textContent = k >= 0 ? `${k} / ${order.length - 1}` : '—';
     q('.pc-prev').disabled = k <= 0; q('.pc-next').disabled = k < 0 || k >= order.length - 1;
     root.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('cur', b.dataset.go === id && !b.closest('.pr-card')));
-    root.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('cur', b.dataset.p === id || (!id.startsWith('p') && (s.period === b.dataset.p))));
+    root.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('cur', b.dataset.p === id || (!isP(id) && (s.period === b.dataset.p))));
     card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
     // statue: the stop's metal glows, the rest sinks back
-    const sec = id.startsWith('p') ? null : s.sec; hl(sec == null ? -1 : sec);
+    const sec = isP(id) ? null : s.sec; hl(sec == null ? -1 : sec);
   }
   function hl(idx) { director.list.forEach((sec, i) => gsap.to(sec.userData, { hl: i === idx ? 1 : 0, dim: idx >= 0 && idx < 5 && i !== idx ? .7 : 0, duration: .7, overwrite: 'auto' })); }
   function go(id) { if (!id) return; st.cur = id; render(); }
@@ -131,15 +130,15 @@ export async function createProphecy({ world, director, history, ui, params }) {
     const dist = +(params.get('pdist') || 275), ang = .3 * Math.sin((t - st.t0) * .04) + .08; // slow ±17° drift around the statue
     goalP.set(Math.sin(ang) * dist, 52, Math.cos(ang) * dist); goalT.set(0, 50, 0);
   }
-  function setOffset(k) { // shift the picture: statue left of the card, above the timeline
+  function setOffset(k, dt) { // shift the picture: statue left of the card, above the timeline
     const cam = world.camera, w = innerWidth, h = innerHeight, tl = q('.pr-tl').offsetHeight || 470;
-    const gx = w * .135, gy = Math.max(0, (tl - 60) * .5 - 20); off.x += (gx * k - off.x) * .08; off.y += (gy * k - off.y) * .08;
+    const gx = w * .135, gy = Math.max(0, (tl - 60) * .5 - 20); const a = 1 - Math.exp(-(dt || .016) * (k ? 1.6 : 4)); off.x += (gx * k - off.x) * a; off.y += (gy * k - off.y) * a;
     if (Math.abs(off.x) < .5 && Math.abs(off.y) < .5 && k === 0) { off.x = off.y = 0; cam.clearViewOffset(); return; }
     cam.setViewOffset(w, h, off.x, off.y, w, h);
   }
   function update(t, dt) {
-    if (!st.active) { if (off.x || off.y) setOffset(0); return; } frame(t); const a = 1 - Math.exp(-dt * (st.glide > 0 ? .9 : 2.2)); if (st.glide > 0) st.glide -= dt;
-    world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a); setOffset(1);
+    if (!st.active) { if (off.x || off.y) setOffset(0, dt); return; } frame(t); const a = 1 - Math.exp(-dt * (st.glide > 0 ? .9 : 2.2)); if (st.glide > 0) st.glide -= dt;
+    world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a); setOffset(1, dt);
   }
   function enter() {
     if (st.active) return; if (history.active) history.exit(); if (director.state === 'stone' || director.state === 'focus') director.reset(true);
@@ -150,7 +149,7 @@ export async function createProphecy({ world, director, history, ui, params }) {
     window.__clearHL && window.__clearHL(); setIJ(st.ij); go(st.cur || 'intro');
   }
   function exit(silent) {
-    if (!st.active) return; st.active = false; document.body.classList.remove('prophecy'); root.classList.remove('on'); root.setAttribute('aria-hidden', 'true'); btn.classList.remove('on');
+    if (!st.active) return; st.active = false; off.x = off.y = 0; world.camera.clearViewOffset(); document.body.classList.remove('prophecy'); root.classList.remove('on'); root.setAttribute('aria-hidden', 'true'); btn.classList.remove('on');
     const map = world.scene.getObjectByName('historyMap'); if (map && st.mapVis !== undefined) map.visible = st.mapVis;
     director.hold = false; world.controls.enabled = true; hl(-1); if (!silent) { director.assemble(); ui.setMode('assembled'); }
   }
