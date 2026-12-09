@@ -139,6 +139,8 @@ export function createV17({ world, director, history, params }) {
       land: new THREE.Vector3(Math.cos(a) * rnd(26, 70), rnd(6, 120), Math.sin(a) * rnd(20, 60) + 10), ls: rnd(55, 100), la: rnd(.6, 1),
       // Exploded: a light, still haze behind the pieces
       haze: new THREE.Vector3(rnd(-120, 120), rnd(20, 150), rnd(-150, -50)), hs: rnd(100, 170), ha: rnd(.35, .65),
+      // Prophecy (draft): the History-intro mood, but kept off the statue: a low ground bank, a wall behind, a bank to the right
+      pro: i % 3 === 0 ? new THREE.Vector3(rnd(-220, 220), rnd(0, 22), rnd(-20, 140)) : i % 3 === 1 ? new THREE.Vector3(rnd(-240, 240), rnd(30, 190), rnd(-200, -60)) : new THREE.Vector3(rnd(40, 240), rnd(10, 160), rnd(-80, 120)), ps: rnd(110, 200), pa: rnd(.45, .85),
       cur: new THREE.Vector3(Math.cos(a) * 60, 40, Math.sin(a) * 60), cs: 100, ca: 0,
       ph: rnd(0, 6.28), sp: rnd(.05, .12), dr: rnd(3, 9),
     });
@@ -164,6 +166,7 @@ export function createV17({ world, director, history, params }) {
   }
   function mode() {
     if (history.active) return 'history';
+    if (window.prophecy && window.prophecy.active) return 'prophecy';
     if (director.state === 'stone') return 'none';
     if (director.base === 'exploded' && (director.state === 'exploded' || director.state === 'focus')) return 'haze';
     return 'land';
@@ -186,10 +189,11 @@ export function createV17({ world, director, history, params }) {
       gA = landing ? .9 - .55 * k : .32;
       if (landing && since > 9) landing = false;
     } else if (m === 'haze') { gA = .72; }
+    else if (m === 'prophecy') { gA = .85; }
     lastActive = history.active;
     if (off()) gA = 0;
     op += (gA - op) * Math.min(1, dt * 1.4); L.mesh.material.uniforms.uOp.value = op;
-    { const want = m === 'history' ? k : m === 'haze' ? .6 : k * .5; settle += (want - settle) * Math.min(1, dt * 1.2); // v17c: 0 = opening look, 1 = settled (softer) fog
+    { const want = m === 'history' ? k : m === 'haze' ? .6 : m === 'prophecy' ? .35 : k * .5; settle += (want - settle) * Math.min(1, dt * 1.2); // v17c: 0 = opening look, 1 = settled (softer) fog
       L.mesh.material.uniforms.uSettle.value = S.mesh.material.uniforms.uSettle.value = settle; }
     const rate = Math.min(1, dt * (m === 'history' ? 1.1 : .8));
     for (let i = 0; i < N; i++) {
@@ -197,6 +201,7 @@ export function createV17({ world, director, history, params }) {
       if (m === 'history') { T.lerpVectors(p.thick, p.edge, k); s = p.ts + (p.es - p.ts) * k; a = p.ta + (p.ea - p.ta) * k; }
       else if (m === 'land') { T.lerpVectors(p.land, p.edge, k); s = p.ls + (p.es - p.ls) * k; a = p.la + (p.ea - p.la) * k; }
       else if (m === 'haze') { T.copy(p.haze); s = p.hs; a = p.ha; }
+      else if (m === 'prophecy') { T.copy(p.pro); s = p.ps; a = p.pa; }
       else { T.copy(p.cur); s = p.cs; a = 0; }
       if (!reduce) { const w = m === 'haze' ? .25 : 1; T.x += Math.sin(t * p.sp + p.ph) * p.dr * w; T.y += Math.sin(t * p.sp * .7 + p.ph * 2) * p.dr * .25 * w; T.z += Math.cos(t * p.sp * .8 + p.ph) * p.dr * w; }
       p.cur.lerp(T, rate); p.cs += (s - p.cs) * rate; p.ca += (a - p.ca) * rate;

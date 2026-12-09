@@ -374,13 +374,21 @@
      "Daniel 2",
      "head of gold",
      "2:32, 38",
-     "gold"
+     "gold",
+     {
+      "ref": "Daniel 2:38",
+      "text": "And wheresoever the children of men dwell, the beasts of the field and the fowls of the heaven hath he given into thine hand, and hath made thee ruler over them all. Thou art this head of gold."
+     }
     ],
     [
      "Daniel 7",
      "lion with eagle’s wings",
      "7:4",
-     "lion"
+     "lion",
+     {
+      "ref": "Daniel 7:4",
+      "text": "The first was like a lion, and had eagle’s wings: I beheld till the wings thereof were plucked, and it was lifted up from the earth, and made stand upon the feet as a man, and a man’s heart was given to it."
+     }
     ]
    ],
    "history": [
@@ -431,25 +439,41 @@
      "Daniel 2",
      "silver chest and arms",
      "2:32, 39",
-     "silver"
+     "silver",
+     {
+      "ref": "Daniel 2:39",
+      "text": "And after thee shall arise another kingdom inferior to thee, and another third kingdom of brass, which shall bear rule over all the earth."
+     }
     ],
     [
      "Daniel 7",
      "bear with three ribs",
      "7:5",
-     "bear"
+     "bear",
+     {
+      "ref": "Daniel 7:5",
+      "text": "And behold another beast, a second, like to a bear, and it raised up itself on one side, and it had three ribs in the mouth of it between the teeth of it: and they said thus unto it, Arise, devour much flesh."
+     }
     ],
     [
      "Daniel 8",
      "ram with two horns",
      "8:3–4, 20",
-     "ram"
+     "ram",
+     {
+      "ref": "Daniel 8:3–4",
+      "text": "Then I lifted up mine eyes, and saw, and, behold, there stood before the river a ram which had two horns: and the two horns were high; but one was higher than the other, and the higher came up last. I saw the ram pushing westward, and northward, and southward; so that no beasts might stand before him, neither was there any that could deliver out of his hand; but he did according to his will, and became great."
+     }
     ],
     [
      "Daniel 11",
      "four Persian kings",
      "11:2",
-     ""
+     "",
+     {
+      "ref": "Daniel 11:2",
+      "text": "And now will I shew thee the truth. Behold, there shall stand up yet three kings in Persia; and the fourth shall be far richer than they all: and by his strength through his riches he shall stir up all against the realm of Grecia."
+     }
     ]
    ],
    "history": [
@@ -501,13 +525,21 @@
      "Daniel 9",
      "commandment to restore",
      "9:25",
-     ""
+     "",
+     {
+      "ref": "Daniel 9:25",
+      "text": "Know therefore and understand, that from the going forth of the commandment to restore and to build Jerusalem unto the Messiah the Prince shall be seven weeks, and threescore and two weeks: the street shall be built again, and the wall, even in troublous times."
+     }
     ],
     [
      "Daniel 8",
      "2,300 days begin",
      "8:14",
-     ""
+     "",
+     {
+      "ref": "Daniel 8:14",
+      "text": "And he said unto me, Unto two thousand and three hundred days; then shall the sanctuary be cleansed."
+     }
     ]
    ],
    "history": [
@@ -552,25 +584,41 @@
      "Daniel 2",
      "bronze belly and thighs",
      "2:32, 39",
-     "bronze"
+     "bronze",
+     {
+      "ref": "Daniel 2:39",
+      "text": "And after thee shall arise another kingdom inferior to thee, and another third kingdom of brass, which shall bear rule over all the earth."
+     }
     ],
     [
      "Daniel 7",
      "leopard, four wings, four heads",
      "7:6",
-     "leopard"
+     "leopard",
+     {
+      "ref": "Daniel 7:6",
+      "text": "After this I beheld, and lo another, like a leopard, which had upon the back of it four wings of a fowl; the beast had also four heads; and dominion was given to it."
+     }
     ],
     [
      "Daniel 8",
      "goat with a notable horn, then four",
      "8:5–8, 21–22",
-     "goat"
+     "goat",
+     {
+      "ref": "Daniel 8:5–6",
+      "text": "And as I was considering, behold, an he goat came from the west on the face of the whole earth, and touched not the ground: and the goat had a notable horn between his eyes. And he came to the ram that had two horns, which I had seen standing before the river, and ran unto him in the fury of his power."
+     }
     ],
     [
      "Daniel 11",
      "a mighty king, divided to four winds",
      "11:3–4",
-     ""
+     "",
+     {
+      "ref": "Daniel 11:3–4",
+      "text": "And a mighty king shall stand up, that shall rule with great dominion, and do according to his will. And when he shall stand up, his kingdom shall be broken, and shall be divided toward the four winds of heaven; and not to his posterity, nor according to his dominion which he ruled: for his kingdom shall be plucked up, even for others beside those."
+     }
     ]
    ],
    "history": [
@@ -631,31 +679,51 @@
      "Daniel 2",
      "legs of iron",
      "2:33, 40",
-     "iron"
+     "iron",
+     {
+      "ref": "Daniel 2:40",
+      "text": "And the fourth kingdom shall be strong as iron: forasmuch as iron breaketh in pieces and subdueth all things: and as iron that breaketh all these, shall it break in pieces and bruise."
+     }
     ],
     [
      "Daniel 7",
      "dreadful fourth beast",
      "7:7, 19, 23",
-     "fourth"
+     "fourth",
+     {
+      "ref": "Daniel 7:7",
+      "text": "After this I saw in the night visions, and behold a fourth beast, dreadful and terrible, and strong exceedingly; and it had great iron teeth: it devoured and brake in pieces, and stamped the residue with the feet of it: and it was diverse from all the beasts that were before it; and it had ten horns."
+     }
     ],
     [
      "Daniel 8",
      "little horn, exceeding great",
      "8:9–12, 23–25",
-     ""
+     "",
+     {
+      "ref": "Daniel 8:9–10",
+      "text": "And out of one of them came forth a little horn, which waxed exceeding great, toward the south, and toward the east, and toward the pleasant land. And it waxed great, even to the host of heaven; and it cast down some of the host and of the stars to the ground, and stamped upon them."
+     }
     ],
     [
      "Daniel 11",
      "raiser of taxes; prince of the covenant",
      "11:20–22",
-     ""
+     "",
+     {
+      "ref": "Daniel 11:20–22",
+      "text": "Then shall stand up in his estate a raiser of taxes in the glory of the kingdom: but within few days he shall be destroyed, neither in anger, nor in battle. And in his estate shall stand up a vile person, to whom they shall not give the honour of the kingdom: but he shall come in peaceably, and obtain the kingdom by flatteries. And with the arms of a flood shall they be overflown from before him, and shall be broken; yea, also the prince of the covenant."
+     }
     ],
     [
      "Revelation 12",
      "the dragon that waits to devour the child",
      "12:3–4",
-     ""
+     "",
+     {
+      "ref": "Revelation 12:3–4",
+      "text": "And there appeared another wonder in heaven; and behold a great red dragon, having seven heads and ten horns, and seven crowns upon his heads. And his tail drew the third part of the stars of heaven, and did cast them to the earth: and the dragon stood before the woman which was ready to be delivered, for to devour her child as soon as it was born."
+     }
     ]
    ],
    "history": [
@@ -716,13 +784,21 @@
      "Daniel 9",
      "unto the Messiah the Prince",
      "9:25",
-     ""
+     "",
+     {
+      "ref": "Daniel 9:25",
+      "text": "Know therefore and understand, that from the going forth of the commandment to restore and to build Jerusalem unto the Messiah the Prince shall be seven weeks, and threescore and two weeks: the street shall be built again, and the wall, even in troublous times."
+     }
     ],
     [
      "Galatians",
      "“when the fulness of the time was come”",
      "4:4",
-     ""
+     "",
+     {
+      "ref": "Galatians 4:4",
+      "text": "But when the fulness of the time was come, God sent forth his Son, made of a woman, made under the law,"
+     }
     ]
    ],
    "history": [
@@ -767,19 +843,31 @@
      "Daniel 9",
      "Messiah cut off, sacrifice to cease",
      "9:26–27",
-     ""
+     "",
+     {
+      "ref": "Daniel 9:26–27",
+      "text": "And after threescore and two weeks shall Messiah be cut off, but not for himself: and the people of the prince that shall come shall destroy the city and the sanctuary; and the end thereof shall be with a flood, and unto the end of the war desolations are determined. And he shall confirm the covenant with many for one week: and in the midst of the week he shall cause the sacrifice and the oblation to cease, and for the overspreading of abominations he shall make it desolate, even until the consummation, and that determined shall be poured upon the desolate."
+     }
     ],
     [
      "Daniel 8",
      "he magnified himself even to the prince of the host",
      "8:11, 25",
-     ""
+     "",
+     {
+      "ref": "Daniel 8:11",
+      "text": "Yea, he magnified himself even to the prince of the host, and by him the daily sacrifice was taken away, and the place of his sanctuary was cast down."
+     }
     ],
     [
      "Daniel 11",
      "the prince of the covenant broken",
      "11:22",
-     ""
+     "",
+     {
+      "ref": "Daniel 11:22",
+      "text": "And with the arms of a flood shall they be overflown from before him, and shall be broken; yea, also the prince of the covenant."
+     }
     ]
    ],
    "history": [
@@ -825,7 +913,11 @@
      "Daniel 9",
      "seventy weeks determined upon thy people",
      "9:24",
-     ""
+     "",
+     {
+      "ref": "Daniel 9:24",
+      "text": "Seventy weeks are determined upon thy people and upon thy holy city, to finish the transgression, and to make an end of sins, and to make reconciliation for iniquity, and to bring in everlasting righteousness, and to seal up the vision and prophecy, and to anoint the most Holy."
+     }
     ]
    ],
    "history": [
@@ -869,13 +961,21 @@
      "Daniel 9",
      "destroy the city and the sanctuary",
      "9:26",
-     ""
+     "",
+     {
+      "ref": "Daniel 9:26",
+      "text": "And after threescore and two weeks shall Messiah be cut off, but not for himself: and the people of the prince that shall come shall destroy the city and the sanctuary; and the end thereof shall be with a flood, and unto the end of the war desolations are determined."
+     }
     ],
     [
      "Matthew 24",
      "abomination of desolation",
      "24:15",
-     ""
+     "",
+     {
+      "ref": "Matthew 24:15",
+      "text": "When ye therefore shall see the abomination of desolation, spoken of by Daniel the prophet, stand in the holy place, (whoso readeth, let him understand:)"
+     }
     ]
    ],
    "history": [
@@ -917,13 +1017,21 @@
      "Daniel 2",
      "feet and toes of iron and clay",
      "2:41–43",
-     "clay"
+     "clay",
+     {
+      "ref": "Daniel 2:41–43",
+      "text": "And whereas thou sawest the feet and toes, part of potters’ clay, and part of iron, the kingdom shall be divided; but there shall be in it of the strength of the iron, forasmuch as thou sawest the iron mixed with miry clay. And as the toes of the feet were part of iron, and part of clay, so the kingdom shall be partly strong, and partly broken. And whereas thou sawest iron mixed with miry clay, they shall mingle themselves with the seed of men: but they shall not cleave one to another, even as iron is not mixed with clay."
+     }
     ],
     [
      "Daniel 7",
      "ten horns",
      "7:7, 24",
-     "fourth"
+     "fourth",
+     {
+      "ref": "Daniel 7:7",
+      "text": "After this I saw in the night visions, and behold a fourth beast, dreadful and terrible, and strong exceedingly; and it had great iron teeth: it devoured and brake in pieces, and stamped the residue with the feet of it: and it was diverse from all the beasts that were before it; and it had ten horns."
+     }
     ]
    ],
    "history": [
@@ -975,31 +1083,51 @@
      "Daniel 7",
      "little horn, a mouth speaking great things",
      "7:8, 20–25",
-     "fourth"
+     "fourth",
+     {
+      "ref": "Daniel 7:8",
+      "text": "I considered the horns, and, behold, there came up among them another little horn, before whom there were three of the first horns plucked up by the roots: and, behold, in this horn were eyes like the eyes of man, and a mouth speaking great things."
+     }
     ],
     [
      "Daniel 8",
      "the daily taken away, truth cast down",
      "8:11–12",
-     ""
+     "",
+     {
+      "ref": "Daniel 8:11–12",
+      "text": "Yea, he magnified himself even to the prince of the host, and by him the daily sacrifice was taken away, and the place of his sanctuary was cast down. And an host was given him against the daily sacrifice by reason of transgression, and it cast down the truth to the ground; and it practised, and prospered."
+     }
     ],
     [
      "Daniel 11",
      "the abomination that maketh desolate",
      "11:31–36",
-     ""
+     "",
+     {
+      "ref": "Daniel 11:31–32",
+      "text": "And arms shall stand on his part, and they shall pollute the sanctuary of strength, and shall take away the daily sacrifice, and they shall place the abomination that maketh desolate. And such as do wickedly against the covenant shall he corrupt by flatteries: but the people that do know their God shall be strong, and do exploits."
+     }
     ],
     [
      "Revelation 13",
      "sea beast — leopard, bear, lion",
      "13:1–5",
-     "leopard"
+     "leopard",
+     {
+      "ref": "Revelation 13:1–2",
+      "text": "And I stood upon the sand of the sea, and saw a beast rise up out of the sea, having seven heads and ten horns, and upon his horns ten crowns, and upon his heads the name of blasphemy. And the beast which I saw was like unto a leopard, and his feet were as the feet of a bear, and his mouth as the mouth of a lion: and the dragon gave him his power, and his seat, and great authority."
+     }
     ],
     [
      "Revelation 12",
      "the woman in the wilderness 1,260 days",
      "12:6, 14",
-     ""
+     "",
+     {
+      "ref": "Revelation 12:6",
+      "text": "And the woman fled into the wilderness, where she hath a place prepared of God, that they should feed her there a thousand two hundred and threescore days."
+     }
     ]
    ],
    "history": [
@@ -1051,25 +1179,41 @@
      "Daniel 7",
      "until a time and times and the dividing of time",
      "7:25",
-     ""
+     "",
+     {
+      "ref": "Daniel 7:25",
+      "text": "And he shall speak great words against the most High, and shall wear out the saints of the most High, and think to change times and laws: and they shall be given into his hand until a time and times and the dividing of time."
+     }
     ],
     [
      "Daniel 12",
      "sealed till the time of the end; 1,290 days",
      "12:4, 9, 11",
-     ""
+     "",
+     {
+      "ref": "Daniel 12:4",
+      "text": "But thou, O Daniel, shut up the words, and seal the book, even to the time of the end: many shall run to and fro, and knowledge shall be increased."
+     }
     ],
     [
      "Daniel 11",
      "at the time of the end",
      "11:40",
-     ""
+     "",
+     {
+      "ref": "Daniel 11:40",
+      "text": "And at the time of the end shall the king of the south push at him: and the king of the north shall come against him like a whirlwind, with chariots, and with horsemen, and with many ships; and he shall enter into the countries, and shall overflow and pass over."
+     }
     ],
     [
      "Revelation 13",
      "one of his heads as it were wounded to death",
      "13:3",
-     ""
+     "",
+     {
+      "ref": "Revelation 13:3",
+      "text": "And I saw one of his heads as it were wounded to death; and his deadly wound was healed: and all the world wondered after the beast."
+     }
     ]
    ],
    "history": [
@@ -1128,37 +1272,61 @@
        "Daniel 8",
        "then shall the sanctuary be cleansed",
        "8:14",
-       ""
+       "",
+       {
+        "ref": "Daniel 8:14",
+        "text": "And he said unto me, Unto two thousand and three hundred days; then shall the sanctuary be cleansed."
+       }
       ],
       [
        "Daniel 7",
        "the judgment was set, the books were opened",
        "7:9–10, 22, 26",
-       ""
+       "",
+       {
+        "ref": "Daniel 7:9–10",
+        "text": "I beheld till the thrones were cast down, and the Ancient of days did sit, whose garment was white as snow, and the hair of his head like the pure wool: his throne was like the fiery flame, and his wheels as burning fire. A fiery stream issued and came forth from before him: thousand thousands ministered unto him, and ten thousand times ten thousand stood before him: the judgment was set, and the books were opened."
+       }
       ],
       [
        "Daniel 12",
        "blessed is he that waiteth … 1,335 days",
        "12:12",
-       ""
+       "",
+       {
+        "ref": "Daniel 12:12",
+        "text": "Blessed is he that waiteth, and cometh to the thousand three hundred and five and thirty days."
+       }
       ],
       [
        "Leviticus 16",
        "Day of Atonement",
        "16:16, 30",
-       ""
+       "",
+       {
+        "ref": "Leviticus 16:16",
+        "text": "And he shall make an atonement for the holy place, because of the uncleanness of the children of Israel, and because of their transgressions in all their sins: and so shall he do for the tabernacle of the congregation, that remaineth among them in the midst of their uncleanness."
+       }
       ],
       [
        "Revelation 14",
        "the hour of his judgment is come",
        "14:6–7",
-       ""
+       "",
+       {
+        "ref": "Revelation 14:6–7",
+        "text": "And I saw another angel fly in the midst of heaven, having the everlasting gospel to preach unto them that dwell on the earth, and to every nation, and kindred, and tongue, and people, Saying with a loud voice, Fear God, and give glory to him; for the hour of his judgment is come: and worship him that made heaven, and earth, and the sea, and the fountains of waters."
+       }
       ],
       [
        "Revelation 11",
        "the temple of God opened in heaven",
        "11:19",
-       ""
+       "",
+       {
+        "ref": "Revelation 11:19",
+        "text": "And the temple of God was opened in heaven, and there was seen in his temple the ark of his testament: and there were lightnings, and voices, and thunderings, and an earthquake, and great hail."
+       }
       ]
      ]
     },
@@ -1188,13 +1356,21 @@
        "Daniel 8",
        "then shall the sanctuary be cleansed",
        "8:14",
-       ""
+       "",
+       {
+        "ref": "Daniel 8:14",
+        "text": "And he said unto me, Unto two thousand and three hundred days; then shall the sanctuary be cleansed."
+       }
       ],
       [
        "Daniel 12",
        "blessed is he that waiteth … 1,335 days",
        "12:12",
-       ""
+       "",
+       {
+        "ref": "Daniel 12:12",
+        "text": "Blessed is he that waiteth, and cometh to the thousand three hundred and five and thirty days."
+       }
       ]
      ],
      "others": "Many Christians read Daniel 8:14 as fulfilled in 164 BC, when Judas Maccabeus cleansed and rededicated the temple after Antiochus IV defiled it — remembered at Hanukkah — and read the “2,300 evenings and mornings” as literal days. Others see the vision as still pointing to the end."
@@ -1258,31 +1434,51 @@
      "Daniel 2",
      "stone becomes a great mountain",
      "2:34–35, 44–45",
-     "stone"
+     "stone",
+     {
+      "ref": "Daniel 2:44–45",
+      "text": "And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed: and the kingdom shall not be left to other people, but it shall break in pieces and consume all these kingdoms, and it shall stand for ever. Forasmuch as thou sawest that the stone was cut out of the mountain without hands, and that it brake in pieces the iron, the brass, the clay, the silver, and the gold; the great God hath made known to the king what shall come to pass hereafter: and the dream is certain, and the interpretation thereof sure."
+     }
     ],
     [
      "Daniel 7",
      "Son of man receives the kingdom",
      "7:13–14, 27",
-     ""
+     "",
+     {
+      "ref": "Daniel 7:13–14",
+      "text": "I saw in the night visions, and, behold, one like the Son of man came with the clouds of heaven, and came to the Ancient of days, and they brought him near before him. And there was given him dominion, and glory, and a kingdom, that all people, nations, and languages, should serve him: his dominion is an everlasting dominion, which shall not pass away, and his kingdom that which shall not be destroyed."
+     }
     ],
     [
      "Daniel 8",
      "broken without hand",
      "8:25",
-     ""
+     "",
+     {
+      "ref": "Daniel 8:25",
+      "text": "And through his policy also he shall cause craft to prosper in his hand; and he shall magnify himself in his heart, and by peace shall destroy many: he shall also stand up against the Prince of princes; but he shall be broken without hand."
+     }
     ],
     [
      "Daniel 12",
      "Michael stands up; many shall awake",
      "12:1–3",
-     ""
+     "",
+     {
+      "ref": "Daniel 12:1–3",
+      "text": "And at that time shall Michael stand up, the great prince which standeth for the children of thy people: and there shall be a time of trouble, such as never was since there was a nation even to that same time: and at that time thy people shall be delivered, every one that shall be found written in the book. And many of them that sleep in the dust of the earth shall awake, some to everlasting life, and some to shame and everlasting contempt. And they that be wise shall shine as the brightness of the firmament; and they that turn many to righteousness as the stars for ever and ever."
+     }
     ],
     [
      "Revelation 1",
      "every eye shall see him",
      "1:7",
-     ""
+     "",
+     {
+      "ref": "Revelation 1:7",
+      "text": "Behold, he cometh with clouds; and every eye shall see him, and they also which pierced him: and all kindreds of the earth shall wail because of him. Even so, Amen."
+     }
     ]
    ],
    "history": [],

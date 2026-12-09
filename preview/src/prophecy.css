@@ -11,14 +11,6 @@ body.prophecy #ui .modes button.pr-mode.on { background: rgba(232, 194, 122, .16
 #proph .pr-head .eyebrow { font-family: Cinzel; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
 #proph .pr-head h1 { font-family: Cinzel; font-weight: 400; font-size: 34px; letter-spacing: .12em; margin: 6px 0 2px; color: #f6ead2; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
 #proph .pr-head .sub { font-style: italic; color: var(--dim); font-size: 18px; }
-/* draft switch */
-#proph .pr-draft { position: absolute; left: 34px; top: 136px; pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 8px; border: 1px dashed rgba(240, 160, 90, .7); background: rgba(30, 16, 8, .72); border-radius: 4px; font-size: 15px; color: var(--ink); backdrop-filter: blur(6px); }
-#proph .pr-draft .tag { font-family: Cinzel; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; background: #c8743a; color: #1b0f07; padding: 3px 6px; border-radius: 2px; font-weight: 700; }
-#proph .pr-draft .sw { width: 38px; height: 20px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.08); position: relative; padding: 0; }
-#proph .pr-draft .sw i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--dim); transition: .25s; }
-#proph .pr-draft.on .sw { background: rgba(232, 194, 122, .35); border-color: var(--gold); }
-#proph .pr-draft.on .sw i { left: 20px; background: var(--gold); }
-#proph .pr-draft .state { font-family: Cinzel; font-size: 11px; letter-spacing: .16em; color: var(--gold); min-width: 24px; }
 /* card */
 #proph .pr-card { position: absolute; right: 30px; top: 78px; bottom: calc(var(--tlh) + 18px); width: min(560px, 34vw); pointer-events: auto; display: flex; flex-direction: column;
   background: linear-gradient(180deg, rgba(28, 19, 12, .9), rgba(14, 10, 7, .86)); border: 1px solid var(--line); backdrop-filter: blur(10px); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
@@ -107,3 +99,129 @@ body.prophecy #ui .modes button.pr-mode.on { background: rgba(232, 194, 122, .16
 #proph .pr-cell.cur[class*=" m-"] { box-shadow: 0 0 0 2px var(--gold), 0 0 12px rgba(232,194,122,.6); }
 /* smaller desktops */
 @media (max-height: 940px) { #proph { --arc: 120px; } #proph .pr-lane, #proph .ln-name { height: 26px; } #proph .pr-head h1 { font-size: 28px; } #proph .pr-draft { top: 120px; } #proph .pc-v p { font-size: 17.5px; } #proph .pc-scroll > p { font-size: 17px; } }
+
+/* ---------------- round 2 ---------------- */
+#proph .lay { display: none; } #proph .lay-timeline { display: none; }
+#proph[data-layout=timeline] .lay-timeline { display: flex; } #proph[data-layout=timeline] .pr-tl.lay-timeline { display: block; }
+#proph[data-layout=journey] .lay-journey, #proph[data-layout=visions] .lay-visions, #proph[data-layout=numbers] .lay-numbers { display: block; }
+/* tray: layout versions + the IJ switch, tucked under the title */
+#proph .pr-tray { position: absolute; left: 34px; top: 128px; display: flex; align-items: center; gap: 12px; pointer-events: auto; opacity: .5; transition: opacity .3s; }
+#proph .pr-tray:hover { opacity: 1; }
+#proph .pr-lays { display: flex; gap: 3px; }
+#proph .pr-lays button { display: flex; align-items: center; gap: 0; height: 24px; padding: 0 7px; border: 1px solid rgba(232,194,122,.22); background: rgba(12,8,6,.4); color: var(--dim); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; border-radius: 12px; transition: .25s; }
+#proph .pr-lays button i { font-style: normal; font-size: 10px; } #proph .pr-lays button span { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .35s, margin .35s; }
+#proph .pr-lays button.on, #proph .pr-lays:hover button span { color: #fff3dc; } #proph .pr-lays button.on { border-color: var(--gold); background: rgba(232,194,122,.14); }
+#proph .pr-lays button.on span, #proph .pr-lays:hover button span { max-width: 90px; margin-left: 6px; }
+#proph .pr-ij { width: 28px; height: 15px; border-radius: 8px; border: 1px solid rgba(232,194,122,.3); background: rgba(255,255,255,.06); position: relative; padding: 0; }
+#proph .pr-ij i { position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--dim); transition: .25s; }
+#proph .pr-ij.on { border-color: var(--gold); background: rgba(232,194,122,.25); } #proph .pr-ij.on i { left: 15px; background: var(--gold); }
+/* deep drawer (Journey, Visions, Numbers) */
+#proph .pr-deep { position: absolute; top: 0; right: 0; bottom: 0; width: min(620px, 38vw); z-index: 3; pointer-events: auto; display: flex; flex-direction: column; transform: translateX(104%); transition: transform .6s cubic-bezier(.2,.8,.2,1);
+  background: linear-gradient(180deg, rgba(24,16,10,.96), rgba(12,8,6,.97)); border-left: 1px solid var(--line); box-shadow: -30px 0 80px rgba(0,0,0,.55); }
+#proph .pr-deep.on { transform: none; } #proph .pr-deep .pc-scroll { padding: 64px 36px 30px; }
+#proph .pd-x { position: absolute; top: 18px; right: 20px; width: 34px; height: 34px; font-size: 22px; line-height: 1; color: var(--gold); background: transparent; border: 1px solid var(--line); border-radius: 50%; }
+/* shared entrance */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes glow { 0%,100% { filter: drop-shadow(0 0 10px rgba(232,194,122,.35)); } 50% { filter: drop-shadow(0 0 22px rgba(232,194,122,.7)); } }
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* ===== JOURNEY ===== */
+#proph .lay-journey { position: absolute; inset: 0; pointer-events: none; }
+#proph .jr-glyph { position: absolute; right: 4vw; top: 50%; width: 38vw; height: 60vh; transform: translateY(-55%); opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+#proph .jr-glyph.on { opacity: .13; } #proph .jr-glyph img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: screen; filter: blur(.5px); }
+#proph .jr-stage { position: absolute; left: 47vw; right: 6vw; top: 50%; transform: translateY(-54%); pointer-events: auto; }
+#proph .lay-journey.in .jr-stage > * { animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+#proph .lay-journey.in .jr-stage > :nth-child(2) { animation-delay: .05s; } #proph .lay-journey.in .jr-stage > :nth-child(4) { animation-delay: .15s; } #proph .lay-journey.in .jr-stage > :nth-child(5) { animation-delay: .3s; } #proph .lay-journey.in .jr-stage > :nth-child(6) { animation-delay: .5s; } #proph .lay-journey.in .jr-stage > :nth-child(7) { animation-delay: .65s; }
+#proph .jr-kick { font-family: Cinzel; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+#proph .jr-year { margin: 6px 0 0; line-height: 1; } #proph .jr-year .n { font-family: Cinzel; font-weight: 400; font-size: clamp(64px, 6.4vw, 118px); letter-spacing: .02em; background: linear-gradient(180deg, #fff4d6 10%, #e8c27a 55%, #9b6f2c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 24px rgba(232,170,80,.35)); }
+#proph .jr-year.small .n { font-size: clamp(34px, 3vw, 52px); }
+#proph .jr-gap { height: 22px; font-style: italic; font-size: 20px; color: #d9b77a; opacity: 0; transition: opacity .6s .4s; } #proph .jr-gap.on { opacity: .9; }
+#proph .jr-title { font-family: Cinzel; font-weight: 400; font-size: clamp(28px, 2.3vw, 42px); letter-spacing: .08em; margin: 8px 0 18px; color: #fff3dc; }
+#proph .jr-verse { margin: 0; padding: 0 0 0 22px; border-left: 2px solid rgba(232,194,122,.6); max-width: 820px; }
+#proph .jr-verse p { margin: 0; font-size: clamp(22px, 1.75vw, 31px); line-height: 1.38; color: #f8ecd6; font-style: italic; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+#proph .jr-verse.long p { font-size: clamp(19px, 1.45vw, 26px); }
+#proph .jr-verse cite { display: block; margin-top: 10px; font-style: normal; font-family: Cinzel; font-size: 12px; letter-spacing: .2em; color: var(--gold); }
+#proph .jr-line { max-width: 760px; margin: 20px 0 0; font-size: clamp(18px, 1.25vw, 22px); line-height: 1.5; color: rgba(243,230,204,.85); }
+#proph .jr-acts { margin-top: 26px; display: flex; gap: 10px; align-items: center; }
+#proph .jr-acts button { height: 40px; padding: 0 18px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; border: 1px solid var(--line); background: rgba(14,9,6,.55); color: var(--gold); backdrop-filter: blur(6px); }
+#proph .jr-acts .jr-next { background: linear-gradient(180deg, #f0d08e, #c99a4e); color: #1d120a; border: 0; } #proph .jr-acts .jr-prev { width: 40px; padding: 0; font-size: 20px; }
+#proph .jr-acts button:disabled { opacity: .3; }
+#proph .jr-thread { position: absolute; left: 6vw; right: 6vw; bottom: 46px; height: 46px; pointer-events: auto; display: flex; justify-content: space-between; }
+#proph .jt-line { position: absolute; left: 0; right: 0; top: 9px; height: 1px; background: rgba(232,194,122,.2); pointer-events: none; } #proph .jt-line i { position: absolute; left: 0; top: -1px; height: 3px; background: linear-gradient(90deg, rgba(232,194,122,.2), #e8c27a); box-shadow: 0 0 12px rgba(232,194,122,.7); transition: width 1.2s cubic-bezier(.3,.8,.2,1); }
+#proph .jt { position: relative; z-index: 1; width: 20px; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; }
+#proph .jt .d { width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: rgba(243,230,204,.25); border: 1px solid rgba(243,230,204,.4); transition: .4s; }
+#proph .jt.past .d { background: #e8c27a; border-color: #e8c27a; } #proph .jt.cur .d { width: 15px; height: 15px; margin-top: 2px; background: #fff3dc; box-shadow: 0 0 0 4px rgba(232,194,122,.25), 0 0 18px 4px rgba(232,194,122,.8); }
+#proph .jt .l { margin-top: 8px; white-space: nowrap; font-size: 13px; color: rgba(243,230,204,.45); transition: .3s; } #proph .jt:hover .l, #proph .jt.cur .l { color: #fff3dc; }
+#proph .jr-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-style: italic; font-size: 14px; color: rgba(243,230,204,.4); }
+
+/* ===== VISIONS ===== */
+#proph .lay-visions { position: absolute; inset: 0; pointer-events: none; }
+#proph .vs-top { position: absolute; left: 44vw; right: 4vw; top: 92px; pointer-events: auto; }
+#proph .vs-l { font-style: italic; font-size: 16px; color: var(--dim); margin-bottom: 10px; }
+#proph .vs-eras { display: flex; gap: 10px; }
+#proph .coin { display: flex; flex-direction: column; align-items: center; gap: 7px; background: none; border: 0; padding: 0; width: 92px; }
+#proph .coin span { width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 -4px 8px rgba(0,0,0,.4), inset 0 3px 6px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.5); transition: transform .35s, box-shadow .35s; opacity: .7; }
+#proph .coin b { font-family: Cinzel; font-weight: 400; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); text-align: center; line-height: 1.25; }
+#proph .coin:hover span { transform: translateY(-3px); opacity: 1; } #proph .coin.on span { transform: scale(1.18); opacity: 1; box-shadow: inset 0 -4px 8px rgba(0,0,0,.4), inset 0 3px 6px rgba(255,255,255,.35), 0 0 0 2px rgba(255,243,220,.7), 0 0 26px 6px rgba(232,194,122,.55); } #proph .coin.on b { color: #fff3dc; }
+#proph .vs-head { position: absolute; left: 44vw; right: 4vw; top: 222px; pointer-events: auto; }
+#proph .vs-dates { font-family: Cinzel; font-size: 12px; letter-spacing: .28em; color: var(--gold); text-transform: uppercase; }
+#proph .vs-head h2 { font-family: Cinzel; font-weight: 400; font-size: clamp(34px, 3vw, 54px); letter-spacing: .08em; margin: 4px 0 8px; color: #fff3dc; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+#proph .vs-sum { max-width: 900px; margin: 0; font-size: 19px; line-height: 1.45; color: rgba(243,230,204,.85); }
+#proph .vs-cards { position: absolute; left: 44vw; right: 4vw; top: 395px; bottom: 96px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 16px; pointer-events: auto; align-content: start; }
+#proph .vs-cards[data-n="2"], #proph .vs-cards[data-n="4"] { grid-template-columns: repeat(2, 1fr); }
+#proph .vc { position: relative; overflow: hidden; padding: 16px 18px 14px; border: 1px solid rgba(232,194,122,.22); border-radius: 6px; cursor: pointer; background: radial-gradient(120% 90% at 50% 0%, rgba(232,194,122,.13), rgba(20,13,8,.72) 60%); backdrop-filter: blur(8px); transition: border-color .3s, transform .35s, box-shadow .35s; min-height: 0; display: flex; flex-direction: column; }
+#proph .lay-visions.in .vc { animation: rise .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); }
+#proph .vc:hover { border-color: var(--line); transform: translateY(-3px); box-shadow: 0 14px 40px rgba(0,0,0,.4); }
+#proph .vc-sym { height: 92px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+#proph .vc-sym img { height: 92px; width: auto; max-width: 100%; object-fit: contain; mix-blend-mode: screen; animation: glow 4s ease-in-out infinite, floaty 6s ease-in-out infinite; }
+#proph .vc-sym .disc { width: 66px; height: 66px; border-radius: 50%; box-shadow: inset 0 -6px 12px rgba(0,0,0,.45), inset 0 4px 8px rgba(255,255,255,.4), 0 0 30px rgba(232,194,122,.35); animation: floaty 6s ease-in-out infinite; }
+#proph .vc-sym .num { font-family: Cinzel; font-size: 52px; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(232,194,122,.8); text-shadow: 0 0 24px rgba(232,194,122,.35); }
+#proph .vc-ch { font-family: Cinzel; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); text-align: center; }
+#proph .vc h3 { margin: 4px 0 8px; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 21px; line-height: 1.2; color: #fff3dc; text-align: center; text-transform: none; letter-spacing: 0; }
+#proph .vc blockquote { margin: 0; overflow: hidden; } #proph .vc blockquote p { margin: 0; font-style: italic; font-size: 16.5px; line-height: 1.4; color: rgba(243,230,204,.82); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#proph .vc blockquote cite, #proph .vc-ref { display: block; margin-top: 6px; font-style: normal; font-family: Cinzel; font-size: 10.5px; letter-spacing: .16em; color: var(--gold); text-align: center; }
+#proph .vc.open { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(232,194,122,.4), 0 18px 50px rgba(0,0,0,.5); } #proph .vc.open blockquote p { -webkit-line-clamp: 12; }
+#proph .vs-acts { position: absolute; left: 44vw; bottom: 40px; display: flex; gap: 18px; align-items: center; pointer-events: auto; }
+#proph .vs-acts button { height: 40px; padding: 0 18px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #1d120a; background: linear-gradient(180deg, #f0d08e, #c99a4e); border: 0; }
+#proph .vs-note { font-style: italic; font-size: 15px; color: var(--dim); }
+
+/* ===== NUMBERS ===== */
+#proph .lay-numbers { position: absolute; inset: 0; pointer-events: none; }
+#proph .nm-tabs { position: absolute; left: 38vw; top: 92px; display: flex; gap: 6px; pointer-events: auto; }
+#proph .nm-tabs button { height: 34px; padding: 0 16px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); background: rgba(12,8,6,.45); border: 1px solid rgba(232,194,122,.2); border-radius: 17px; }
+#proph .nm-tabs button.on { color: #1d120a; background: linear-gradient(180deg, #f0d08e, #c99a4e); border-color: transparent; }
+#proph .nm-stage { position: absolute; left: 34vw; top: 150px; width: min(34vw, 74vh); aspect-ratio: 1; pointer-events: auto; }
+#proph .nm-dial { width: 100%; height: 100%; overflow: visible; touch-action: none; cursor: grab; }
+#proph .nm-dial .halo { fill: none; stroke: rgba(232,194,122,.12); stroke-width: 1; } #proph .nm-dial .inner { fill: rgba(10,7,4,.55); stroke: rgba(232,194,122,.18); }
+#proph .nm-dial .tile { fill: rgba(243,230,204,.07); stroke: rgba(232,194,122,.18); stroke-width: .6; transition: fill .25s; }
+#proph .nm-dial .tile.part { fill: rgba(232,194,122, calc(.1 + var(--f) * .6)); }
+#proph .nm-dial .tile.lit { fill: #b98a46; filter: drop-shadow(0 0 4px rgba(232,194,122,.6)); } #proph .nm-dial .tile.g7.lit { fill: #f6dca0; filter: drop-shadow(0 0 7px rgba(255,220,150,.9)); } #proph .nm-dial .tile.g1.lit { fill: #e8705a; filter: drop-shadow(0 0 6px rgba(232,112,90,.8)); }
+#proph .nm-dial .tile.cut { stroke: rgba(169,156,240,.6); } #proph .nm-dial .tile.cut.lit { fill: #a99cf0; filter: drop-shadow(0 0 6px rgba(169,156,240,.8)); }
+#proph .nm-dial .mtick { stroke: #fff3dc; stroke-width: 2; opacity: .6; }
+#proph .nm-dial .knob { fill: #fff3dc; stroke: rgba(232,194,122,.6); stroke-width: 6; filter: drop-shadow(0 0 10px rgba(255,220,150,.9)); cursor: grab; }
+#proph .nm-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; width: 56%; }
+#proph .nm-y { font-family: Cinzel; font-size: clamp(40px, 3.6vw, 66px); line-height: 1; background: linear-gradient(180deg, #fff4d6, #e8c27a 60%, #9b6f2c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#proph .nm-c { margin-top: 10px; font-family: Cinzel; font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: #f3d9a4; } #proph .nm-k { margin-top: 6px; font-style: italic; font-size: 16px; color: var(--dim); }
+#proph .nm-times { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 18px; }
+#proph .lay-numbers[data-piece=t1260] .nm-times { display: flex; } #proph .lay-numbers[data-piece=t1260] .nm-dial { display: none; } #proph .lay-numbers[data-piece=t1260] .nm-center { top: 14%; }
+#proph .tm { display: flex; flex-direction: column; align-items: center; gap: 8px; } #proph .tm .disc { width: 7.2vw; height: 7.2vw; border-radius: 50%; position: relative; border: 1px solid rgba(232,194,122,.35); background: rgba(243,230,204,.05); overflow: hidden; }
+#proph .tm .disc i { position: absolute; inset: 0; background: conic-gradient(#e8c27a calc(var(--f, 0) * 360deg), transparent 0); opacity: .9; }
+#proph .tm.half .disc { width: 3.6vw; border-radius: 7.2vw 0 0 7.2vw; } #proph .tm.lit .disc { box-shadow: 0 0 24px rgba(232,194,122,.55); }
+#proph .tm b { font-family: Cinzel; font-weight: 400; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #f3d9a4; min-height: 14px; } #proph .tm span { font-size: 14px; color: var(--dim); }
+#proph .nm-side { position: absolute; right: 4vw; top: 92px; bottom: 50px; width: min(30vw, 520px); pointer-events: auto; display: flex; flex-direction: column; }
+#proph .nm-ref { font-family: Cinzel; font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); } #proph .nm-side h2 { font-family: Cinzel; font-weight: 400; font-size: clamp(26px, 2.1vw, 38px); letter-spacing: .06em; margin: 6px 0 18px; color: #fff3dc; }
+#proph .nm-ms { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 18px 20px; border: 1px solid rgba(232,194,122,.2); background: rgba(16,10,7,.62); backdrop-filter: blur(8px); border-radius: 6px; }
+#proph .nm-ms.in > * { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+#proph .nm-mt { font-family: Cinzel; font-size: 15px; letter-spacing: .12em; color: #fff3dc; margin-bottom: 10px; }
+#proph .nm-ms blockquote { margin: 0 0 10px; padding-left: 14px; border-left: 2px solid rgba(232,194,122,.55); } #proph .nm-ms blockquote p { margin: 0; font-style: italic; font-size: 19px; line-height: 1.4; color: #f8ecd6; } #proph .nm-ms cite { display: block; margin-top: 6px; font-style: normal; font-family: Cinzel; font-size: 11px; letter-spacing: .16em; color: var(--gold); }
+#proph .nm-md { margin: 0 0 10px; font-size: 17.5px; line-height: 1.45; color: rgba(243,230,204,.85); }
+#proph .nm-open { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); background: transparent; border: 1px solid var(--line); padding: 7px 12px; }
+#proph .nm-ctl { display: flex; align-items: center; gap: 12px; margin-top: 14px; } #proph .nm-play { height: 36px; padding: 0 16px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #1d120a; background: linear-gradient(180deg, #f0d08e, #c99a4e); border: 0; }
+#proph .nm-ctl input { flex: 1; accent-color: #e8c27a; pointer-events: auto; } #proph .nm-hint { font-style: italic; font-size: 13px; color: var(--dim); white-space: nowrap; }
+#proph .nm-key { margin-top: 12px; font-size: 16px; line-height: 1.45; color: rgba(243,230,204,.82); } #proph .nm-key summary { cursor: pointer; font-family: Cinzel; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #b9c8d8; }
+@media (max-height: 940px) { #proph .vs-cards { top: 360px; } #proph .vs-head { top: 205px; } #proph .vc-sym, #proph .vc-sym img { height: 70px; } #proph .vs-sum { font-size: 17px; } #proph .pr-tray { top: 112px; } }
+#proph .jt .d[class*=m-] { border-radius: 50%; } #proph .jt.cur .d { background: #fff3dc !important; }
+#proph .coin span[class*=m-] { display: block; }
+#proph .jt:nth-of-type(even) .l { margin-top: 26px; } #proph .jr-thread { height: 64px; bottom: 34px; } #proph .jr-hint { bottom: 8px; }
+@media (max-height: 940px) { #proph .vc-sym, #proph .vc-sym img { height: 54px; } #proph .vc-sym .disc { width: 50px; height: 50px; } #proph .vc-sym .num { font-size: 40px; } #proph .vc h3 { font-size: 18px; margin: 2px 0 6px; } #proph .vc blockquote p { font-size: 15px; -webkit-line-clamp: 2; } #proph .vc { padding: 12px 14px 10px; } }
+#proph .pr-deep { visibility: hidden; transition: transform .6s cubic-bezier(.2,.8,.2,1), visibility 0s .6s; } #proph .pr-deep.on { visibility: visible; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
