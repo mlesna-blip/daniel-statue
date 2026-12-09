@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261207v22';
-import { createPlume, createFire } from './fire.js?v=20261207v22';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261207v23';
+import { createPlume, createFire } from './fire.js?v=20261207v23';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -214,14 +214,19 @@ export function createWorld(container) {
   scene.add(rays);
 
   // drifting particles: half glowing embers, half dark ash
-  const mk = (col, blend, size, op, DN) => {
+  const mk = (col, blend, size, op, DN, fog = true) => {
     const pos = new Float32Array(DN * 3); for (let i = 0; i < DN; i++) { pos[i * 3] = (rnd() - .5) * 320; pos[i * 3 + 1] = rnd() * 150; pos[i * 3 + 2] = -100 + rnd() * 200; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: radialSprite(col, 32), transparent: true, opacity: op, depthWrite: false, blending: blend, color: 0xffffff })); scene.add(p); return p;
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: radialSprite(col, 32), transparent: true, opacity: op, depthWrite: false, blending: blend, color: 0xffffff, fog })); scene.add(p); return p;
   };
-  // v15c: light embers restored (no dark ash). Count 150 like pre-v14; a bit dimmer than v14 (.5/.3)
-  const embers = mk('rgba(255,190,120,1)', THREE.AdditiveBlending, .48, .28, 150);
-  const ash = null; // dark ash stays off
+  // v23: embers a bit more visible (.48/.28 -> .62/.4) plus a modest share of dark ash (about 1 in 4)
+  const embers = mk('rgba(255,190,120,1)', THREE.AdditiveBlending, .62, .4, 150);
+  const ash = mk('rgba(18,12,9,1)', THREE.NormalBlending, .8, .55, 50);
+  // v23: History flies over the map, far from the statue's particle box, so a second set (light + dark) follows the camera target there.
+  // Sizes are larger because the History camera sits 150-300 units away; no fog, so the era fog can't wash them out.
+  const hEmbers = mk('rgba(255,196,128,1)', THREE.AdditiveBlending, 1.5, .5, 170, false), hAsh = mk('rgba(16,11,8,1)', THREE.NormalBlending, 1.8, .6, 60, false);
+  for (const p of [hEmbers, hAsh]) { const a = p.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] = (rnd() - .5) * 360; a[i + 1] = rnd() * 110; a[i + 2] = (rnd() - .5) * 300; } p.visible = false; p.frustumCulled = false; p.renderOrder = 3; }
+  const hOrigin = new THREE.Vector3();
 
   // post
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
@@ -237,7 +242,17 @@ export function createWorld(container) {
     rays.children.forEach(p => { if (p.userData.base) p.material.opacity = p.userData.base * (.85 + .15 * Math.sin(t * p.userData.sp * .4 + p.userData.ph)); });
     fires.forEach(f => f.userData.tick(t)); wisps.userData.tick(t); nearWisps.userData.tick(t);
     brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 125 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
-    for (const [p, sp] of [[embers, 1]].filter(x => x[0])) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + .25) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
+    for (const [p, sp] of [[embers, 1], [ash, .7]].filter(x => x[0])) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + .25) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
+    { const hist = document.body.classList.contains('history'); if (hist && !hEmbers.visible) hOrigin.set(1e9, 0, 0); hEmbers.visible = hAsh.visible = hist;
+      if (hist) { const c = controls.target, jump = hOrigin.distanceTo(c) > 600; hOrigin.copy(c);
+        for (const [p, sp] of [[hEmbers, 1], [hAsh, .6]]) { const a = p.geometry.attributes.position.array, DN = a.length / 3;
+          for (let i = 0; i < DN; i++) { const k = i * 3;
+            if (jump) { a[k] = c.x + (rnd() - .5) * 360; a[k + 1] = rnd() * 110; a[k + 2] = c.z + (rnd() - .5) * 300; }
+            a[k] += dt * (2.2 + (i % 7) * .6) * sp; a[k + 1] += (Math.sin(t * .5 + i) * .5 + .3) * dt; a[k + 2] += Math.sin(t * .3 + i * 1.7) * .4 * dt;
+            if (a[k] - c.x > 180) a[k] -= 360; else if (a[k] - c.x < -180) a[k] += 360;
+            if (a[k + 2] - c.z > 150) a[k + 2] -= 300; else if (a[k + 2] - c.z < -150) a[k + 2] += 300;
+            if (a[k + 1] > 110) a[k + 1] = 0; else if (a[k + 1] < 0) a[k + 1] = 110; }
+          p.geometry.attributes.position.needsUpdate = true; } } }
   };
   return world;
 }

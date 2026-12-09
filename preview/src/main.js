@@ -1,35 +1,35 @@
-import { createPresenter } from './presenter.js?v=20261207v22';
+import { createPresenter } from './presenter.js?v=20261207v23';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261207v22';
-import { makeMaterials } from './statue.js?v=20261207v22';
-import { loadStatue } from './statueGLB.js?v=20261207v22';
-import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261207v22';
-import { createCallouts } from './callouts.js?v=20261207v22';
-import { createGlyphs } from './glyphs.js?v=20261207v22';
-import { createV7 } from './v7.js?v=20261207v22';
-import { createBeasts } from './beasts.js?v=20261207v22';
-import { createV8 } from './v8.js?v=20261207v22';
-import { createV9 } from './v9.js?v=20261207v22';
-import { createV10 } from './v10.js?v=20261207v22';
-import { createV11, resumeAfterSwap } from './v11.js?v=20261207v22';
-import { pickLang, installI18n } from './i18n.js?v=20261207v22';
-import { createLoader } from './loader.js?v=20261207v22';
+import { createWorld } from './scene.js?v=20261207v23';
+import { makeMaterials } from './statue.js?v=20261207v23';
+import { loadStatue } from './statueGLB.js?v=20261207v23';
+import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261207v23';
+import { createCallouts } from './callouts.js?v=20261207v23';
+import { createGlyphs } from './glyphs.js?v=20261207v23';
+import { createV7 } from './v7.js?v=20261207v23';
+import { createBeasts } from './beasts.js?v=20261207v23';
+import { createV8 } from './v8.js?v=20261207v23';
+import { createV9 } from './v9.js?v=20261207v23';
+import { createV10 } from './v10.js?v=20261207v23';
+import { createV11, resumeAfterSwap } from './v11.js?v=20261207v23';
+import { pickLang, installI18n } from './i18n.js?v=20261207v23';
+import { createLoader } from './loader.js?v=20261207v23';
 let beasts = null;
 let v7 = null;
-import { Director } from './transitions.js?v=20261207v22';
-import { createUI } from './ui.js?v=20261207v22';
-import { STATUE_FX } from './statueGLB.js?v=20261207v22'; window.STATUE_FX = STATUE_FX;
-import { createHistory } from './history/history.js?v=20261207v22';
-import { createV16 } from './v16.js?v=20261207v22';
-import { createV17 } from './v17.js?v=20261207v22';
-import { createV18 } from './v18.js?v=20261207v22';
+import { Director } from './transitions.js?v=20261207v23';
+import { createUI } from './ui.js?v=20261207v23';
+import { STATUE_FX } from './statueGLB.js?v=20261207v23'; window.STATUE_FX = STATUE_FX;
+import { createHistory } from './history/history.js?v=20261207v23';
+import { createV16 } from './v16.js?v=20261207v23';
+import { createV17 } from './v17.js?v=20261207v23';
+import { createV18 } from './v18.js?v=20261207v23';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
 const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
-window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261207v22`).then(r => r.json()).catch(() => null);
-if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261207v22`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
-window.__V16 = await fetch('data/v16.json?v=20261207v22').then(r => r.json()).catch(() => ({}));
+window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261207v23`).then(r => r.json()).catch(() => null);
+if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261207v23`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
+window.__V16 = await fetch('data/v16.json?v=20261207v23').then(r => r.json()).catch(() => ({}));
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
@@ -116,10 +116,11 @@ world.renderer.setAnimationLoop(() => {
   const show = {}, opts = {}; let active = null;
   if (!history.active && director.state === 'exploded') { director.list.forEach(sec => (show[sec.name] = { sec, desc: true })); opts.succ = statue.sections; active = hovered && hovered.name; }
   else if (!history.active && director.state === 'assembled') { if (hovered) { show[hovered.name] = { sec: hovered, desc: true }; active = hovered.name; } }
-  else if (history.active) { active = history.metal; if (history.calloutSection && history.calloutAlpha > .01) show[history.calloutSection.name] = { sec: history.calloutSection, alpha: history.calloutAlpha }; }
+  else if (history.active) { active = history.metal; opts.center = innerWidth > 600 && innerHeight > 450 && !window.__presenter; /* v23: desktop History centres the empire lockup over the statue, above the beast */ if (history.calloutSection && history.calloutAlpha > .01) show[history.calloutSection.name] = { sec: history.calloutSection, alpha: history.calloutAlpha }; }
   else if (director.state === 'focus' && director.focused) active = director.focused.name;
   if (window.__hoverBeast && !history.active) active = beasts.secOf(window.__hoverBeast);
   if (v7 && v7.beastOpenSec) active = v7.beastOpenSec;
+  if (opts.center && beasts) opts.centerBottom = beasts.screenTop(world.camera);
   callouts.update(world.camera, show, dt, opts);
   beasts && beasts.update(t, dt, active);
   director.preRender(); world.composer.render(); director.postRender();

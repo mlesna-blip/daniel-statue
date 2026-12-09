@@ -159,7 +159,7 @@ export function createPresenter({ director, history, statue, v7 }) {
     if (auto) speakSlide(steps[i]); else narr.stop();
   };
   // v20: event card button (top-left of the bottom container) opens the History event card (+ "Well attested" / sources) on the map slides
-  const evb = q('.pr-evbtn'); const LG = window.__LANG || 'en'; evb.querySelector('b').textContent = { ru: 'Событие', es: 'Evento' }[LG] || 'Event card';
+  const evb = q('.pr-evbtn'); const LG = window.__LANG || 'en'; evb.querySelector('b').textContent = { ru: 'Событие', es: 'Evento', pt: 'Evento' }[LG] || 'Event card';
   const histCard = () => document.querySelector('#hist .card');
   const setTop = () => document.documentElement.style.setProperty('--pr-top', Math.max(120, Math.round(q('.pr-text').getBoundingClientRect().top)) + 'px');
   function closeEv() { document.body.classList.remove('pr-card-open'); evb.setAttribute('aria-pressed', 'false'); const c = histCard(); if (c) c.classList.remove('on', 'sheet-on'); const x = document.querySelector('#hist [data-a=evclose]'); if (x && document.querySelector('#hist .evidence.on')) x.click(); }

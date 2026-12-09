@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite } from './textures.js?v=20261207v22';
+import { radialSprite } from './textures.js?v=20261207v23';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
@@ -20,6 +20,10 @@ export async function createBeasts({ world, statue, history }) {
   const plinthGeo = new THREE.BoxGeometry(1, 1, 1);
   const light = new THREE.SpotLight(0xffb070, 0, 70, THREE.MathUtils.degToRad(24), .8, 1.4); light.position.set(0, 40, 30); group.add(light, light.target);
   const glowMat = new THREE.MeshBasicMaterial({ map: radialSprite('rgba(255,150,70,1)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false });
+  // v23: History shadow for the risen beast: a tight dark contact pool plus a longer, softer cast shadow thrown back from the spotlight (the map's own shader takes no shadow maps)
+  const shTex = radialSprite('rgba(0,0,0,1)', 64), shGeo = new THREE.PlaneGeometry(1, 1); shGeo.rotateX(-Math.PI / 2);
+  const mkSh = op => { const m = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ map: shTex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, toneMapped: false, fog: false })); m.userData.op = op; m.renderOrder = -1; m.visible = false; group.add(m); return m; };
+  const hContact = mkSh(.72), hCast = mkSh(.42);
   const items = {}; const pickables = [];
   for (const b of BEASTS) {
     const holder = new THREE.Group(); holder.position.set(b.pos[0], top, b.pos[1]); group.add(holder);
@@ -69,7 +73,7 @@ export async function createBeasts({ world, statue, history }) {
     if (!it.model) return;
     it.holder.updateMatrixWorld(true);
     _bbox.setFromObject(it.model);
-    if (!_bbox.isEmpty()) it.holder.position.y += surfaceY - _bbox.min.y;
+    if (!_bbox.isEmpty()) { it.holder.position.y += surfaceY - _bbox.min.y; it.feetY = surfaceY; it.fx = _bbox.max.x - _bbox.min.x; it.fz = _bbox.max.z - _bbox.min.z; }
     it.grounded = true;
   }
   function slideTo(it, goal, delay = 0, from) {
@@ -146,6 +150,10 @@ export async function createBeasts({ world, statue, history }) {
   return {
     group, items, _hist: histUpdate,
     secOf: id => items[id] && items[id].sec,
+    // v23: screen-space y (px) of the top of the shown beast, so the centred empire lockup can sit just above it
+    screenTop(cam) { const it = cur && items[cur]; if (!it || !it.holder.visible) return null; const bb = new THREE.Box3().setFromObject(it.holder); if (bb.isEmpty()) return null; let top = 1e9;
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(x, y, z).project(cam); if (v.z < 1) top = Math.min(top, (1 - v.y) / 2 * innerHeight); }
+      return top < 1e8 ? top : null; },
     pick(e) { const h = this.pickHit(e); return h ? h.id : null; },
     // v17: nearest visible beast hit with its distance, so a statue piece in front wins the click
     pickHit(e) { if (!pickables.length) return null; ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera);
@@ -163,14 +171,28 @@ export async function createBeasts({ world, statue, history }) {
       const it = cur && items[cur]; const k = it ? it.k : 0;
       if (it) {
         const p = it.holder.position;
-        // Soft spotlight only (pre-v14 levels) — seating kept
-        light.position.set(p.x * .7, p.y + 34, p.z + 26);
-        light.target.position.set(p.x, p.y + 5, p.z);
-        light.target.updateMatrixWorld();
-        light.distance = 70;
-        light.angle = THREE.MathUtils.degToRad(24);
+        if (hist) {
+          // v23: History beasts are 1.65x, so the old 24° / 70-unit cone lit only part of them. Wider, softer cone from a little higher and
+          // further back, aimed at the body's middle; intensity scaled for the longer throw (decay 1.4), so the look stays soft.
+          const hy = (it.feetY ?? p.y) + 9;
+          light.position.set(p.x * .7, hy + 44, p.z + 36); light.target.position.set(p.x, hy, p.z - 2); light.target.updateMatrixWorld();
+          light.distance = 150; light.angle = THREE.MathUtils.degToRad(38); light.penumbra = .95;
+        } else {
+          // Soft spotlight only (pre-v14 levels) — seating kept
+          light.position.set(p.x * .7, p.y + 34, p.z + 26);
+          light.target.position.set(p.x, p.y + 5, p.z);
+          light.target.updateMatrixWorld();
+          light.distance = 70;
+          light.angle = THREE.MathUtils.degToRad(24); light.penumbra = .8;
+        }
       }
-      light.intensity = k * 2600;
+      light.intensity = k * (hist ? 3600 : 2600);
+      // v23: History shadow under the shown beast
+      const sh = hist && it && it.holder.visible && it.feetY != null ? it : null; const shK = sh ? Math.max(0, 1 - sh.sx * 1.4) : 0;
+      for (const m of [hContact, hCast]) { m.visible = shK > .01; m.material.opacity = m.userData.op * shK; }
+      if (sh && shK > .01) { const p = sh.holder.position, L = Math.max(sh.fx || 20, sh.fz || 20);
+        hContact.position.set(p.x, sh.feetY + .35, p.z); hContact.scale.set((sh.fx || 20) * 1.05, 1, (sh.fz || 20) * 1.05);
+        hCast.position.set(p.x - .5, sh.feetY + .3, p.z - L * .42); hCast.scale.set((sh.fx || 20) * 1.25, 1, L * 1.35); }
     },
   };
 }

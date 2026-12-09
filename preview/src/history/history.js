@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261207v22';
-import { createDrone } from './audio.js?v=20261207v22';
+import { createMap } from './map.js?v=20261207v23';
+import { createDrone } from './audio.js?v=20261207v23';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261207v22').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261207v23').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -41,6 +41,7 @@ export async function createHistory({ world, statue, director, params }) {
       <input type="range" min="0" max="${N - 1}" step="0.001" value="0" aria-label="History timeline"></footer>
     </div>`);
   document.body.appendChild(root);
+  let api_sync = () => { };
   const sheetBtn = document.createElement('button'); sheetBtn.id = 'ev-sheet-btn'; sheetBtn.className = 'clay-btn'; sheetBtn.innerHTML = '<svg viewBox="0 0 24 24" class="qi" aria-hidden="true"><path d="M7 3.5h8.5c1.2 0 2.2 1 2.2 2.2v12.6c0 1.2-1 2.2-2.2 2.2H7c-1.2 0-2.2-1-2.2-2.2V5.7C4.8 4.5 5.8 3.5 7 3.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h5"/></svg><b>Event</b>'; sheetBtn.title = 'Open event card'; sheetBtn.type = 'button'; sheetBtn.setAttribute('aria-label', 'Open event card');
   const strip = document.createElement('div'); strip.className = 'ev-strip'; strip.id = 'ev-strip';
   document.body.appendChild(sheetBtn); document.body.appendChild(strip);
@@ -61,6 +62,11 @@ export async function createHistory({ world, statue, director, params }) {
       closeCard();
     });
   }
+  // v23: desktop has no stack Event button, so a dismissed card leaves a small clay tab on the left, where the card was; it brings the card back
+  const cardBtn = document.createElement('button'); cardBtn.id = 'ev-card-btn'; cardBtn.className = 'clay-btn'; cardBtn.type = 'button'; cardBtn.title = 'Open event card'; cardBtn.setAttribute('aria-label', 'Open event card');
+  cardBtn.innerHTML = sheetBtn.querySelector('svg').outerHTML + '<b>Event card</b>'; document.body.appendChild(cardBtn);
+  { const c = root.querySelector('.card'); const sync = () => { try { cardBtn.classList.toggle('show', !c.classList.contains('on') && !c.classList.contains('swap') && curEv >= 0); } catch (e) { } }; new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['class'] }); api_sync = sync; }
+  cardBtn.addEventListener('click', e => { e.stopPropagation(); window.__sheetClosed = false; const c = q('.card'); c.classList.add('on'); cardBtn.classList.remove('show'); });
   sheetBtn.addEventListener('click', () => { window.__sheetClosed = false; const c = q('.card'); c.classList.add('sheet-on'); c.classList.add('on'); });
   // swipe/close: tap outside or Esc already handled; add a close on second tap of strip area
   root.addEventListener('click', e => { if (e.target.classList.contains('card') || e.target.closest('.card .c-in')) return; if (matchMedia('(max-width:600px)').matches) { q('.card').classList.remove('sheet-on'); window.__sheetClosed = true; } });
@@ -70,7 +76,9 @@ export async function createHistory({ world, statue, director, params }) {
     const bands = document.createElement('div'); bands.className = 'bands';
     spans.forEach((sp, k) => { const a = k ? (yearPos(sp.a) + yearPos(sp.a - 1)) / 2 : -1.5, b = k < spans.length - 1 ? (yearPos(sp.b) + yearPos(sp.b + 1)) / 2 : 101.5;
       const d = document.createElement('div'); d.className = 'band b-' + sp.m; d.dataset.m = sp.m; d.style.left = a + '%'; d.style.width = (b - a) + '%'; d.innerHTML = '<span></span>'; d.querySelector('span').textContent = NAMES[sp.m]; bands.appendChild(d); });
-    q('.h-timeline').prepend(bands); }
+    q('.h-timeline').prepend(bands);
+    // v23: a soft pool of light behind the current empire (line, diamonds, beast icon and name); it slides between empires
+    const glow = document.createElement('div'); glow.className = 'tl-glow'; glow.innerHTML = '<i class="w"></i><i class="c"></i><i class="k"></i>'; q('.h-timeline').prepend(glow); }
   const labels = {}; for (const id in map.pois) { const el = document.createElement('div'); el.className = 'poi-l ' + map.pois[id].type + (map.pois[id].major ? ' major' : ''); el.textContent = map.pois[id].name; q('.labels').appendChild(el); labels[id] = el; }
 
   const yIdx = params.has('year') ? events.reduce((bi, e, i) => Math.abs(e.year - +params.get('year')) < Math.abs(events[bi].year - +params.get('year')) ? i : bi, 0) : null;
@@ -196,6 +204,7 @@ export async function createHistory({ world, statue, director, params }) {
       requestSpeak(idx, st.intro < 1 ? 900 : 700);
     }
     root.querySelectorAll('.band').forEach(b => b.classList.toggle('cur', b.dataset.m === e.metal));
+    { const b = root.querySelector('.band.cur'), g = root.querySelector('.tl-glow'); if (b && g) { const l = parseFloat(b.style.left), w = parseFloat(b.style.width), gw = Math.max(w + 10, 17); g.style.left = (l + w / 2 - gw / 2) + '%'; g.style.width = gw + '%'; g.dataset.m = e.metal; g.classList.add('on'); } }
     // v6: tight spotlight on the active section
     const sec = statue.sections[e.metal]; activeSec = sec;
     const cy = (sec.userData.home.y) * statue.root.scale.y + statue.root.position.y;

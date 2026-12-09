@@ -53,7 +53,7 @@ export function createCallouts(onBeast) {
     const lys = {}; for (const id of order) { const B = boxes[id]; let ly = Math.max(150, Math.min(h - 150, B.cy)); for (const o of placed) if (Math.abs(o - ly) < 118) ly = o + 118; placed.push(ly); lys[id] = ly; }
     for (const id in items) {
       const it = items[id], s = show[id], B = boxes[id]; const goal = s && !B.behind ? (s.alpha ?? 1) : 0; it.a += (goal - it.a) * Math.min(1, dt * 5);
-      const vis = it.a > .01; it.g.style.opacity = vis ? it.a : 0; it.el.style.opacity = vis ? it.a : 0; it.de.style.opacity = vis && s && s.desc ? it.a * .92 : 0;
+      if (s) it.cen = !!opts.center; const vis = it.a > .01, cen = !!(opts.center && it.cen); /* v23: a centred lockup stays centred (and line-free) while it fades out */ it.el.classList.toggle('co-center', cen); it.g.style.opacity = vis && !cen ? it.a : 0; it.el.style.opacity = vis ? it.a : 0; it.de.style.opacity = vis && s && s.desc ? it.a * .92 : 0;
       it.el.style.pointerEvents = it.a > .5 ? 'auto' : 'none'; it.el.classList.toggle('co-off', it.a <= .5); // v17: its buttons too (they forced pointer-events on while invisible)
       if (!s || !B) continue;
       // anchor: on the section's right silhouette at its own height
@@ -62,6 +62,9 @@ export function createCallouts(onBeast) {
       const bx = ax + Math.max(14, run);
       it.line.setAttribute('points', Math.abs(ly - ay) < 2 ? `${ax},${ay} ${lx},${ly}` : `${ax},${ay} ${bx},${ly} ${lx},${ly}`);
       it.dot.setAttribute('cx', ax); it.dot.setAttribute('cy', ay); it.ring.setAttribute('cx', lx); it.ring.setAttribute('cy', ly);
+      if (cen) { // v23: centred lockup (desktop History): no connector, larger, rises in slightly as it fades in at each empire change
+        const tb = opts.centerBottom, want = tb != null ? Math.max(h * .3, Math.min(h * .62, tb - 10)) : h * .5; const nw = performance.now(), wdt = Math.min(.5, (nw - (it.cyT || nw)) / 1000); it.cyT = nw; it.cy = it.cy == null ? want : it.cy + (want - it.cy) * Math.min(1, wdt * 5); /* wall-clock easing, so a slow frame can't leave it stuck on the beast */ // sits just above the beast, easing as the camera moves
+        it.el.style.transform = `translate(${w / 2}px, ${it.cy}px) translate(-50%, -100%) translateY(${(1 - it.a) * 10}px) scale(${.96 + .04 * it.a})`; it.de.style.opacity = 0; continue; }
       it.el.style.transform = `translate(${col + 6}px, ${ly}px) translateY(-62%)`;
       it.de.style.transform = `translate(${dcol}px, ${ly}px) translate(-100%, -50%)`;
     }
