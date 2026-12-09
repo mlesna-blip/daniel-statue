@@ -1,35 +1,36 @@
-import { createPresenter } from './presenter.js?v=20261207v23';
+import { createPresenter } from './presenter.js?v=20261208v24';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261207v23';
-import { makeMaterials } from './statue.js?v=20261207v23';
-import { loadStatue } from './statueGLB.js?v=20261207v23';
-import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261207v23';
-import { createCallouts } from './callouts.js?v=20261207v23';
-import { createGlyphs } from './glyphs.js?v=20261207v23';
-import { createV7 } from './v7.js?v=20261207v23';
-import { createBeasts } from './beasts.js?v=20261207v23';
-import { createV8 } from './v8.js?v=20261207v23';
-import { createV9 } from './v9.js?v=20261207v23';
-import { createV10 } from './v10.js?v=20261207v23';
-import { createV11, resumeAfterSwap } from './v11.js?v=20261207v23';
-import { pickLang, installI18n } from './i18n.js?v=20261207v23';
-import { createLoader } from './loader.js?v=20261207v23';
+import { createWorld } from './scene.js?v=20261208v24';
+import { makeMaterials } from './statue.js?v=20261208v24';
+import { loadStatue } from './statueGLB.js?v=20261208v24';
+import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261208v24';
+import { createCallouts } from './callouts.js?v=20261208v24';
+import { createGlyphs } from './glyphs.js?v=20261208v24';
+import { createV7 } from './v7.js?v=20261208v24';
+import { createBeasts } from './beasts.js?v=20261208v24';
+import { createV8 } from './v8.js?v=20261208v24';
+import { createV9 } from './v9.js?v=20261208v24';
+import { createV10 } from './v10.js?v=20261208v24';
+import { createV11, resumeAfterSwap } from './v11.js?v=20261208v24';
+import { pickLang, installI18n } from './i18n.js?v=20261208v24';
+import { createLoader } from './loader.js?v=20261208v24';
 let beasts = null;
 let v7 = null;
-import { Director } from './transitions.js?v=20261207v23';
-import { createUI } from './ui.js?v=20261207v23';
-import { STATUE_FX } from './statueGLB.js?v=20261207v23'; window.STATUE_FX = STATUE_FX;
-import { createHistory } from './history/history.js?v=20261207v23';
-import { createV16 } from './v16.js?v=20261207v23';
-import { createV17 } from './v17.js?v=20261207v23';
-import { createV18 } from './v18.js?v=20261207v23';
+import { Director } from './transitions.js?v=20261208v24';
+import { createUI } from './ui.js?v=20261208v24';
+import { STATUE_FX } from './statueGLB.js?v=20261208v24'; window.STATUE_FX = STATUE_FX;
+import { createHistory } from './history/history.js?v=20261208v24';
+import { createV16 } from './v16.js?v=20261208v24';
+import { createV17 } from './v17.js?v=20261208v24';
+import { createV18 } from './v18.js?v=20261208v24';
+import { createV24 } from './v24.js?v=20261208v24';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
 const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
-window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261207v23`).then(r => r.json()).catch(() => null);
-if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261207v23`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
-window.__V16 = await fetch('data/v16.json?v=20261207v23').then(r => r.json()).catch(() => ({}));
+window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261208v24`).then(r => r.json()).catch(() => null);
+if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261208v24`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
+window.__V16 = await fetch('data/v16.json?v=20261208v24').then(r => r.json()).catch(() => ({}));
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
@@ -55,11 +56,20 @@ const presenter = createPresenter({ director, history, statue, v7 }); window.pre
 const v16 = createV16({ director, history, v7, params }); window.v16 = v16;
 const v17 = createV17({ world, director, history, params }); window.v17 = v17;
 createV18({ history });
+createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('back', () => director.unfocus());
 ui.on('toes', () => director.toggleToes());
-ui.on('scrub', i => { if (director.state !== 'stone') director.highlight(i); });
+// v24: a highlighted kingdom (from the timeline) can be cleared again: tap the same mark, tap empty space, or the small "Show all" chip.
+let hlIdx = -1; const showAll = document.createElement('button'); showAll.id = 'show-all'; showAll.type = 'button'; showAll.innerHTML = '<span>◎</span> <b></b>'; document.body.appendChild(showAll);
+const syncShowAll = () => { showAll.querySelector('b').textContent = window.__tr ? window.__tr('Show all') : 'Show all'; showAll.classList.toggle('on', hlIdx >= 0 && !history.active && director.state !== 'stone' && !window.__presenter); };
+function clearHL() { if (hlIdx < 0) return; hlIdx = -1; director.highlight(99); director.ui.setScrub(0, true); if (director.state !== "focus") ui.hidePanel(); syncShowAll(); }
+window.__clearHL = clearHL;
+showAll.addEventListener('click', e => { e.stopPropagation(); clearHL(); });
+ui.on('mark', i => { if (i === hlIdx && i < 5 && director.state !== 'stone') { clearHL(); return false; } });
+ui.on('scrub', i => { if (director.state !== 'stone') { director.highlight(i); hlIdx = i < 5 ? i : -1; syncShowAll(); } });
+setInterval(() => { if (hlIdx >= 0 && (history.active || director.state === 'stone')) hlIdx = -1; syncShowAll(); }, 500);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !history.active) { if (director.state === 'focus') director.unfocus(); else if (director.state === 'stone') director.reset(); else ui.hidePanel(); } });
 
 // picking
@@ -91,7 +101,7 @@ addEventListener('pointerup', e => {
   if (!sh && v10.click(e)) return;
   if (history.active) return;
   if (director.state === 'stone') return; const s = sh ? sh.sec : null;
-  if (s && s !== director.focused) director.focus(s); else if (!s && director.focused) director.unfocus();
+  if (s && s !== director.focused) director.focus(s); else if (!s && director.focused) director.unfocus(); else if (!s && hlIdx >= 0) clearHL();
 });
 canvas.addEventListener('wheel', () => { director.userActive = true; clearTimeout(director._wt); director._wt = setTimeout(() => (director.userActive = false), 2500); });
 
@@ -114,7 +124,7 @@ world.renderer.setAnimationLoop(() => {
   world.controls.update(); director.update(t, dt); history.update(t, dt); world.update(t, dt); v7 && v7.update(t); v9.update(t, dt); v10.update(t, dt); v16.update(t, dt); v17.update(t, dt);
   glyphs.update(t, dt, world.camera, director.state !== 'stone');
   const show = {}, opts = {}; let active = null;
-  if (!history.active && director.state === 'exploded') { director.list.forEach(sec => (show[sec.name] = { sec, desc: true })); opts.succ = statue.sections; active = hovered && hovered.name; }
+  if (!history.active && director.state === 'exploded') { director.list.forEach(sec => (show[sec.name] = { sec, desc: true })); opts.succ = statue.sections; active = hovered && hovered.name; if (innerWidth <= 600) { opts.mobileX = true; opts.succ = null; } }
   else if (!history.active && director.state === 'assembled') { if (hovered) { show[hovered.name] = { sec: hovered, desc: true }; active = hovered.name; } }
   else if (history.active) { active = history.metal; opts.center = innerWidth > 600 && innerHeight > 450 && !window.__presenter; /* v23: desktop History centres the empire lockup over the statue, above the beast */ if (history.calloutSection && history.calloutAlpha > .01) show[history.calloutSection.name] = { sec: history.calloutSection, alpha: history.calloutAlpha }; }
   else if (director.state === 'focus' && director.focused) active = director.focused.name;

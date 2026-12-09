@@ -1524,7 +1524,7 @@ body.presenting.pr-card-open #hist .card:not(.on) { display: none !important; }
 #credits .cr-by b { color: #e8c27a; font-weight: 600; letter-spacing: .04em; }
 #credits .cr-by2 { font: italic 13px 'Cormorant Garamond', serif; opacity: .7; }
 /* music hint chip (until the browser lets audio start) */
-#snd-hint { position: fixed; left: 50%; top: 64px; transform: translate(-50%, -6px); z-index: 20; padding: 6px 14px; border-radius: 999px; background: rgba(14,9,6,.78); border: 1px solid rgba(232,194,122,.35); color: #e8c27a; font: 600 10px Cinzel, serif; letter-spacing: .14em; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .6s, transform .6s; white-space: nowrap; max-width: calc(100vw - 24px); }
+#snd-hint { display: none !important; position: fixed; left: 50%; top: 64px; transform: translate(-50%, -6px); z-index: 20; padding: 6px 14px; border-radius: 999px; background: rgba(14,9,6,.78); border: 1px solid rgba(232,194,122,.35); color: #e8c27a; font: 600 10px Cinzel, serif; letter-spacing: .14em; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .6s, transform .6s; white-space: nowrap; max-width: calc(100vw - 24px); }
 #snd-hint b { font-weight: 600; }
 #snd-hint.on { opacity: .95; transform: translate(-50%, 0); animation: sndhint 2.2s ease-in-out infinite; }
 @keyframes sndhint { 50% { opacity: .55; } }
@@ -1576,3 +1576,117 @@ body.prologue #hist .h-modes .h-replay { opacity: .55; }
 /* v23: soft dark pool behind the centred lockup so the icon and subtitle stay readable over the statue's legs and the map */
 #callouts .co-lbl.co-center::before { content: ''; position: absolute; inset: -34px -70px -26px; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(10,6,4,.62), rgba(10,6,4,.34) 55%, transparent 100%); filter: blur(6px); }
+
+/* v24: loading screen (matches Victor's reference capture): plain dark warm ground; the Babylonian wall relief fills a wide window whose
+   edges all feather into the dark; the relief pans from its left end to its right end as the page loads (--p 0..1), with a warm glow on
+   the upper wall that drifts along and a gentle brightness swell (--b). The old wall background, frieze bands, star and tablet bar are gone. */
+#loadscr { background: radial-gradient(ellipse at 50% 48%, #120c08 0%, #070504 60%, #030202 100%); }
+#loadscr .ls-wall, #loadscr .ls-band, #loadscr .ls-orn, #loadscr .ls-tab { display: none; }
+#loadscr .ls-in { gap: 14px; }
+#loadscr .ls-strip { position: relative; width: min(920px, 94vw); aspect-ratio: 1.64; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%); mask-composite: intersect; }
+#loadscr .ls-strip i { position: absolute; inset: 0; display: block; background: url(img/loading-wall.jpg?v=20261208v24) no-repeat; background-size: auto 104%;
+  background-position: calc(var(--p, 0) * 100%) 50%; filter: brightness(var(--b, .9)) saturate(1.05) contrast(1.04); }
+#loadscr .ls-strip::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(ellipse 38% 46% at calc(30% + var(--p, 0) * 40%) 8%, rgba(255,196,120,.42), rgba(255,160,80,.12) 55%, transparent 80%); }
+#loadscr .ls-strip::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 90px 44px rgba(4,3,2,.95); }
+#loadscr.mini .ls-strip { width: 200px; }
+#loadscr.mini .ls-strip::after { box-shadow: inset 0 0 20px 10px #030202; }
+
+/* v24: "Show all" chip — appears just above the Assembled timeline while one kingdom is highlighted */
+#show-all { position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 6px); z-index: 12; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s;
+  padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(230,196,142,.45); background: rgba(16,10,6,.72); color: #e6c48e; font: 600 10.5px Cinzel, serif; letter-spacing: .2em; text-transform: uppercase; cursor: pointer; }
+#show-all span { font-size: 12px; opacity: .8; } #show-all b { font-weight: 600; }
+#show-all.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+#show-all:hover { border-color: #e6c48e; background: rgba(40,24,12,.85); }
+@media (max-width: 600px) { #show-all { bottom: 84px; } }
+
+/* v24: one close control — a single ✕ in the panel's top-left corner, everywhere (desktop + mobile); no Esc hints */
+:is(#quiz, #codex, #credits, #hist, #srcpan, #tale, #cleave, #btab, #dtab, #ui) button.x24, :is(#quiz, #codex, #credits, #hist, #srcpan, #tale, #cleave, #btab, #dtab, #ui) .ghost.x24 { position: absolute !important; top: 10px !important; left: 10px !important; right: auto !important; bottom: auto !important; transform: none !important;
+  width: 34px !important; height: 34px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; display: flex !important; align-items: center; justify-content: center;
+  border-radius: 50% !important; border: 1px solid rgba(232,194,122,.45) !important; background: rgba(12,8,5,.72) !important; color: #f0d6a4 !important;
+  font: 400 15px/1 system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; opacity: 1 !important; visibility: visible !important; z-index: 6 !important; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+:is(#quiz, #codex, #credits, #hist, #srcpan, #tale, #cleave, #btab, #dtab, #ui) button.x24:hover { border-color: #e8c27a !important; color: #fff !important; background: rgba(40,24,12,.9) !important; }
+button.x24 kbd { display: none !important; }
+@media (pointer: coarse) { :is(#quiz, #codex, #credits, #hist, #srcpan, #tale, #cleave, #btab, #dtab, #ui) button.x24 { width: 40px !important; height: 40px !important; font-size: 17px !important; } }
+/* panels whose eyebrow sat in that corner get room for it */
+#hist .evidence, #srcpan, #cleave, #credits .cr-in, #ui .panel { padding-top: 54px !important; }
+#credits .cr-in, #codex .cx-tab, #btab .bt-tab { position: relative; }
+#ui .panel { position: absolute; }
+#ui .panel .p-actions .back.x24 { position: absolute !important; }
+#presenter .pr-hint:empty { display: none; }
+
+/* v24: "The Great Image" title block only in Assembled view; it fades out quickly elsewhere */
+#ui .title { transition: opacity .35s ease; }
+body.no-title #ui .title { opacity: 0 !important; pointer-events: none !important; }
+
+/* v24: phones, Exploded — kingdom labels level with their slices (positioned by callouts.js), right-aligned left of the statue, no connectors */
+@media (max-width: 600px) {
+  body:has(#ui[data-mode=exploded]) #callouts { padding-top: 0 !important; }
+  #callouts .co-lbl.m24 { position: absolute !important; left: 0 !important; top: 0 !important; margin: 0 !important; display: flex !important; flex-direction: column !important;
+    align-items: flex-end !important; text-align: right !important; max-width: 46vw !important; padding: 0 !important; }
+  #callouts .co-lbl.m24 .co-icon { width: 30px !important; height: 22px !important; margin: 0 0 1px !important; }
+  #callouts .co-lbl.m24 .co-icon img { object-position: right bottom !important; }
+  #callouts .co-lbl.m24 .co-name { font-size: 11.5px !important; letter-spacing: .08em !important; white-space: normal !important; max-width: 112px; text-align: right; line-height: 1.15 !important; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+  #callouts .co-lbl.m24 .co-date { display: none !important; }
+  body:has(#ui[data-mode=exploded]) #callouts .co-g, body:has(#ui[data-mode=exploded]) .co-succ { opacity: 0 !important; }
+}
+
+/* v24: phones — the orbit hint no longer sits on the title: it rests just above the bottom controls, and fades like on desktop */
+@media (max-width: 600px) {
+  #ui .hint, #ui .hint.v9 { top: auto !important; bottom: 78px !important; left: 0 !important; right: 0 !important; text-align: center; font-size: 8.5px !important; letter-spacing: .16em !important; }
+  #ui .hint.v9.gone { opacity: 0 !important; }
+}
+
+/* v24: phones, Presenter — no progress line; the slide counter moves to the top-left (clear of the narrator button);
+   the year chip grows to fit so years never wrap (all languages) */
+@media (max-width: 600px) {
+  #presenter .pr-progress { display: none !important; }
+  #presenter .pr-n { position: fixed !important; left: 12px !important; top: 14px !important; margin: 0 !important; font-size: 11px !important; letter-spacing: .16em !important; z-index: 3; text-shadow: 0 1px 4px #000; }
+  #presenter .pr-years { white-space: nowrap !important; width: auto !important; max-width: none !important; min-width: 0 !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+    padding-left: 12px !important; padding-right: 12px !important; font-size: 15px !important; letter-spacing: .1em !important; top: 52px !important; }
+}
+
+/* v24: History intro crawl — a longer, darker fade at the top so the lines dissolve well before the page title and the top buttons */
+#prologue .pl-view { -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 15%, rgba(0,0,0,.35) 24%, #000 38%, #000 74%, transparent 94%) !important;
+  mask-image: linear-gradient(180deg, transparent 0, transparent 15%, rgba(0,0,0,.35) 24%, #000 38%, #000 74%, transparent 94%) !important; }
+
+/* v24: Divided Kingdoms timeline icon (same broken-map mark as the Exploded feet callout), styled like the beast line icons */
+#hist .band-ic.band-ic-feet { display: block; }
+#hist .band-ic.band-ic-feet svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(201,130,98,.4)); opacity: .95; }
+#hist .h-timeline .band.cur .band-ic.band-ic-feet svg { filter: drop-shadow(0 0 7px rgba(255,180,90,.85)) brightness(1.25); }
+
+/* v24: phones — History card: the Evidence/Sources row is pinned to the bottom of the sheet (never clipped); Evidence replaces the card
+   while it is open (it used to open behind it) */
+@media (max-width: 600px), (max-height: 450px) and (orientation: landscape) {
+  #hist .card .c-actions { position: sticky; bottom: -14px; z-index: 2; margin: 0 -2px; padding: 10px 2px 12px; background: linear-gradient(180deg, rgba(22,14,9,0), rgba(22,14,9,.97) 32%); }
+  #hist .card .c-in { padding-bottom: 14px !important; }
+  body:has(#hist .evidence.on) #hist .card { opacity: 0 !important; pointer-events: none !important; }
+  body:has(#hist .evidence.on) #ev-sheet-btn { opacity: 0 !important; pointer-events: none !important; }
+  #hist .evidence.on { z-index: 14 !important; }
+}
+/* v24: phones — the statue switcher and the ⋯ menu (Credits, Sound) are reachable again, at the end of the right-hand tool column */
+@media (max-width: 600px) {
+  #tools #statue-btn { display: flex !important; order: 5; margin: 0 !important; }
+  #tools #share { display: block !important; order: 6; margin: 0 !important; align-self: center; }
+  #tools #share .more { width: 40px !important; height: 40px !important; opacity: .8 !important; }
+  #tools #share .sh-pop { bottom: auto !important; top: 0 !important; right: 48px !important; }
+  body.history #tools #statue-btn { display: none !important; }
+}
+
+/* v24: phones — Tales open as a lower sheet so the 3D tale scene stays visible above it */
+@media (max-width: 600px) {
+  #tale { left: 8px !important; right: 8px !important; width: auto !important; top: auto !important; bottom: 76px !important; max-height: 46vh !important; overflow-y: auto !important; transform: translateY(24px) !important; }
+  #tale.on { transform: none !important; }
+  #tale .tl-img { max-height: 84px !important; width: 100% !important; object-fit: cover !important; }
+}
+
+/* v24: phones — statue menu opens as a sheet under the top bar (it used to open off the top of the screen); evidence clears the icon column */
+@media (max-width: 600px) {
+  #statue-menu { left: 8px !important; right: 8px !important; width: auto !important; top: 58px !important; bottom: auto !important; max-height: calc(100vh - 150px); overflow-y: auto; }
+  #hist .evidence { right: 58px !important; }
+}
+/* v24: loading — on wide screens the tall relief window can reach the bottom credit block; keep them apart */
+@media (min-width: 601px) and (max-height: 1000px) { #loadscr:not(.mini) .ls-by { bottom: max(10px, 2.2vh); gap: 2px; } #loadscr:not(.mini) .ls-in { gap: 2px; } }
+/* v24: the ✕ of a closed panel must not float over the scene and eat clicks (x24's display/visibility !important overrode the closed panel) */
+#ui .panel:not(.open) .back.x24 { display: none !important; pointer-events: none !important; }

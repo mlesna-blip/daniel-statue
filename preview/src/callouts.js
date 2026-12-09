@@ -51,11 +51,18 @@ export function createCallouts(onBeast) {
     const placed = [];
     const order = Object.keys(items).filter(id => boxes[id]).sort((a, b) => boxes[a].cy - boxes[b].cy);
     const lys = {}; for (const id of order) { const B = boxes[id]; let ly = Math.max(150, Math.min(h - 150, B.cy)); for (const o of placed) if (Math.abs(o - ly) < 118) ly = o + 118; placed.push(ly); lys[id] = ly; }
+    // v24 phones/Exploded: one label column just left of the narrowest slice edge; labels at their slice's height, nudged apart if they touch
+    const mys = {}; if (opts.mobileX === true) { let x = 1e9; for (const id in boxes) x = Math.min(x, boxes[id].x0); opts.mobileX = Math.max(124, Math.min(w * .5, x - 6)); /* 124px: 'DIVIDED KINGDOMS' fits */
+      const ord = Object.keys(boxes).sort((a, b) => boxes[a].cy - boxes[b].cy); let last = -1e9; for (const id of ord) { let y = Math.max(boxes[id].cy, last + 40); y = Math.max(150, Math.min(h - 110, y)); mys[id] = y; last = y; } }
     for (const id in items) {
       const it = items[id], s = show[id], B = boxes[id]; const goal = s && !B.behind ? (s.alpha ?? 1) : 0; it.a += (goal - it.a) * Math.min(1, dt * 5);
       if (s) it.cen = !!opts.center; const vis = it.a > .01, cen = !!(opts.center && it.cen); /* v23: a centred lockup stays centred (and line-free) while it fades out */ it.el.classList.toggle('co-center', cen); it.g.style.opacity = vis && !cen ? it.a : 0; it.el.style.opacity = vis ? it.a : 0; it.de.style.opacity = vis && s && s.desc ? it.a * .92 : 0;
       it.el.style.pointerEvents = it.a > .5 ? 'auto' : 'none'; it.el.classList.toggle('co-off', it.a <= .5); // v17: its buttons too (they forced pointer-events on while invisible)
       if (!s || !B) continue;
+      // v24: phones, Exploded: each kingdom label sits level with its own slice, right-aligned just left of the statue, no connector lines
+      if (opts.mobileX) { it.el.classList.add('m24'); it.g.style.opacity = 0; it.de.style.opacity = 0;
+        it.el.style.setProperty('transform', `translate(${opts.mobileX}px, ${mys[id] ?? B.cy}px) translate(-100%, -50%)`, 'important'); it.m24 = true; continue; }
+      if (it.m24) { it.m24 = false; it.el.classList.remove('m24'); it.el.style.removeProperty('transform'); }
       // anchor: on the section's right silhouette at its own height
       const ax = B.x1 * .82 + B.cx * .18, ay = B.cy, ly = lys[id], lx = col - 10;
       const run = Math.min(Math.abs(ly - ay) * .9, lx - ax - 20);

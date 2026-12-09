@@ -930,7 +930,6 @@
  "Replay intro": "Повторить вступление",
  "Daniel foretold it. History confirmed it.": "Даниил предсказал это. История подтвердила.",
  "Crafted by": "Создано студией",
- "Click, tap or press a key to start the music": "Нажмите, коснитесь или нажмите клавишу — и зазвучит музыка",
  "Developed by DayStar Media Labs": "Разработано DayStar Media Labs",
  "Developed by": "Разработано",
  "Fascinated by how precisely Daniel’s prophecy met history.": "Нас поражает, насколько точно пророчество Даниила встретилось с историей.",
@@ -985,5 +984,9 @@
  "Catch every number in the Codex to unlock": "Поймайте все числа кодекса, чтобы открыть",
  "Find all ten hidden wedge-signs to unlock": "Найдите все десять скрытых клинописных знаков, чтобы открыть",
  "All statues unlocked": "Все статуи открыты",
- "Statues locked again": "Статуи снова закрыты"
+ "Statues locked again": "Статуи снова закрыты",
+ "Show all": "Показать все",
+ "Exit": "Выход",
+ "← → to step": "← → листать",
+ "Drag to orbit · Pinch to zoom · Tap a section": "Вращайте пальцем · Сведите пальцы для масштаба · Коснитесь части"
 }

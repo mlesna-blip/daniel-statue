@@ -926,7 +926,6 @@
  "Replay intro": "Repetir introdução",
  "Daniel foretold it. History confirmed it.": "Daniel previu. A história confirmou.",
  "Crafted by": "Produzido por",
- "Click, tap or press a key to start the music": "Clique, toque ou pressione uma tecla para iniciar a música",
  "Developed by DayStar Media Labs": "Desenvolvido por DayStar Media Labs",
  "Developed by": "Desenvolvido por",
  "Fascinated by how precisely Daniel’s prophecy met history.": "Fascinados por quão precisamente a profecia de Daniel se cumpriu na história.",
@@ -981,5 +980,9 @@
  "Catch every number in the Codex to unlock": "Capture todos os números do Códice para desbloquear",
  "Find all ten hidden wedge-signs to unlock": "Encontre os dez sinais cuneiformes ocultos para desbloquear",
  "All statues unlocked": "Todas as estátuas desbloqueadas",
- "Statues locked again": "Estátuas bloqueadas novamente"
+ "Statues locked again": "Estátuas bloqueadas novamente",
+ "Show all": "Mostrar tudo",
+ "Exit": "Sair",
+ "← → to step": "← → para avançar",
+ "Drag to orbit · Pinch to zoom · Tap a section": "Arraste para girar · Pince para ampliar · Toque numa seção"
 }

@@ -6,14 +6,17 @@ const WEDGES = (() => { let s = ''; for (let r = 0; r < 3; r++) for (let i = 0; 
 const TABLET = `<svg class="lt-svg" viewBox="0 0 200 58" preserveAspectRatio="none"><defs><clipPath id="ltc"><rect class="lt-clip" x="0" y="0" width="0" height="58"/></clipPath></defs>
 <rect x="1" y="1" width="198" height="56" rx="9" class="lt-body"/><g class="lt-w">${WEDGES}</g><g clip-path="url(#ltc)"><rect x="1" y="1" width="198" height="56" rx="9" class="lt-fired"/><g class="lt-wf">${WEDGES}</g></g>
 <rect x="1" y="1" width="198" height="56" rx="9" class="lt-edge"/></svg>`;
+// v24: the progress is a Babylonian wall relief (lions and guards) that scrolls past inside a feathered window;
+// --p (0..1) slides it by one full tile, so the wall's walk is the loading progress.
+const STRIP = `<div class="ls-strip" aria-hidden="true"><i style="--p:0"></i></div>`;
 export function createLoader() {
   const T = s => (window.__tr ? window.__tr(s) : s);
   let mini = false; try { mini = !!sessionStorage.getItem('dan2-resume'); } catch (e) { }
   const el = document.createElement('div'); el.id = 'loadscr'; if (mini) el.className = 'mini';
-  el.innerHTML = `<div class="ls-wall"></div><div class="ls-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>  <div class="ls-in"><div class="ls-orn">✦</div><div class="ls-t">${T('Raising the image')}</div><div class="ls-tab">${TABLET}</div><div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-a">${T('Daniel foretold it. History confirmed it.')}</div><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo.png?v=20261207v23" alt="DayStar Media Labs" draggable="false"></div>`;
+  el.innerHTML = `<div class="ls-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>  <div class="ls-in"><div class="ls-t">${T('Raising the image')}</div>${STRIP}<div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-a">${T('Daniel foretold it. History confirmed it.')}</div><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo.png?v=20261208v24" alt="DayStar Media Labs" draggable="false"></div>`;
   document.body.appendChild(el);
-  const clip = el.querySelector('.lt-clip'), pct = el.querySelector('.ls-p'); let shown = 0, goal = 0, raf = 0;
-  const tick = () => { shown += (goal - shown) * .18; if (Math.abs(goal - shown) < .002) shown = goal; clip.setAttribute('width', (200 * shown).toFixed(1)); pct.textContent = Math.round(shown * 100) + '%'; raf = shown < goal ? requestAnimationFrame(tick) : 0; };
+  const strip = el.querySelector('.ls-strip i'), pct = el.querySelector('.ls-p'); let shown = 0, goal = 0, raf = 0;
+  const tick = () => { shown += (goal - shown) * .18; if (Math.abs(goal - shown) < .002) shown = goal; strip.style.setProperty('--p', shown.toFixed(4)); strip.style.setProperty('--b', (.86 + .26 * Math.sin(Math.PI * Math.min(1, shown * 1.05))).toFixed(3)); pct.textContent = Math.round(shown * 100) + '%'; raf = shown < goal ? requestAnimationFrame(tick) : 0; };
   const set = f => { goal = Math.max(goal, Math.min(1, f)); if (!raf) raf = requestAnimationFrame(tick); };
   const hold = new URLSearchParams(location.search).get('holdload'); // test hook: ?holdload=0.6 freezes the screen at 60%
   if (hold) { const h = +hold; return { set: () => {}, done: () => { goal = h; shown = h * .999; tick(); return new Promise(() => {}); }, mini }; }
@@ -33,6 +36,6 @@ export function createLoader() {
 window.__loadMini = name => {
   const T = s => (window.__tr ? window.__tr(s) : s);
   const el = document.createElement('div'); el.id = 'loadscr'; el.className = 'mini pre';
-  el.innerHTML = `<div class="ls-in"><div class="ls-t">${T(name || 'Raising the image')}</div><div class="ls-tab">${TABLET}</div><div class="ls-p"></div></div>`;
-  document.body.appendChild(el); const clip = el.querySelector('.lt-clip'); let w = 0; const go = () => { w = Math.min(60, w + 1.2); clip.setAttribute('width', w); if (el.isConnected) requestAnimationFrame(go); }; go();
+  el.innerHTML = `<div class="ls-in"><div class="ls-t">${T(name || 'Raising the image')}</div>${STRIP}<div class="ls-p"></div></div>`;
+  document.body.appendChild(el); const strip = el.querySelector('.ls-strip i'); let w = 0; const go = () => { w = Math.min(.6, w + .006); strip.style.setProperty('--p', w); if (el.isConnected) requestAnimationFrame(go); }; go();
 };

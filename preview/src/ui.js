@@ -16,7 +16,7 @@ export function createUI() {
   document.body.appendChild(root);
   const q = (s) => root.querySelector(s), handlers = {};
   const emit = (n, ...a) => handlers[n] && handlers[n](...a);
-  root.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) emit(b.dataset.act); const m = e.target.closest('.mark'); if (m) { setScrub(+m.dataset.i); emit('scrub', +m.dataset.i); } });
+  root.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) emit(b.dataset.act); const m = e.target.closest('.mark'); if (m) { if (emit('mark', +m.dataset.i) === false) return; setScrub(+m.dataset.i); emit('scrub', +m.dataset.i); } });
   const range = q('input[type=range]');
   range.addEventListener('input', () => { const v = +range.value; q('.fill').style.width = v * 20 + '%'; emit('scrub', Math.round(v)); });
   range.addEventListener('change', () => setScrub(Math.round(+range.value)));

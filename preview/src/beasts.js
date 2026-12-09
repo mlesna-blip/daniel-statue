@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite } from './textures.js?v=20261207v23';
+import { radialSprite, pavingMaps } from './textures.js?v=20261208v24';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
@@ -16,7 +16,10 @@ export async function createBeasts({ world, statue, history }) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const group = new THREE.Group(); group.name = 'beasts'; world.scene.add(group);
   const top = world.PLAT_TOP;
-  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x2a211b, roughness: .95, envMap: world.envMap, envMapIntensity: .08 });
+  // v24: the plinths read washed-out/foggy next to the carved steps: a flat, untextured light-brown box that caught the beast spotlight and the
+  // sky env. Now the same dressed-stone paving as the ziggurat steps, darker, matte and with almost no env reflection, so they sit in the scene.
+  const plinthMat = new THREE.MeshStandardMaterial({ ...pavingMaps(), color: 0x2b2119, roughness: 1, metalness: 0, envMap: world.envMap, envMapIntensity: .02 });
+  [plinthMat.map, plinthMat.normalMap, plinthMat.roughnessMap].forEach(t => { if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.2, .6); } });
   const plinthGeo = new THREE.BoxGeometry(1, 1, 1);
   const light = new THREE.SpotLight(0xffb070, 0, 70, THREE.MathUtils.degToRad(24), .8, 1.4); light.position.set(0, 40, 30); group.add(light, light.target);
   const glowMat = new THREE.MeshBasicMaterial({ map: radialSprite('rgba(255,150,70,1)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false });
@@ -166,7 +169,7 @@ export async function createBeasts({ world, statue, history }) {
         const it = items[id], goal = want === id ? 1 : 0; it.k += (goal - it.k) * Math.min(1, dt * 2.2);
         const base = .2 + it.k * .8; it.mats.forEach(m => { m.color.copy(m.userData.c0).multiplyScalar(base); m.emissiveIntensity = it.k * (hist ? .38 : .12); m.envMapIntensity = .3 + it.k * .6; });
         it.glow.visible = !hist;
-        it.glow.material.opacity = hist ? 0 : it.k * .22;
+        it.glow.material.opacity = hist ? 0 : it.k * .07; // v24: was .22, the additive pool washed the plinth top out
       }
       const it = cur && items[cur]; const k = it ? it.k : 0;
       if (it) {

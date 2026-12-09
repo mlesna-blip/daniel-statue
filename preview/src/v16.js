@@ -7,7 +7,7 @@
 //   callout, the focused feet panel, and the AD 476 History card (Presenter has its own slide).
 // - The Stone: Matthew 21:44 and Revelation 11:15 in the stone view and on the Stone panel.
 import { gsap } from 'gsap';
-import { STONE } from './data.js?v=20261207v23';
+import { STONE } from './data.js?v=20261208v24';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const T = s => (window.__tr ? window.__tr(s) : s);
 // v17: the divided kingdoms as the western Roman world broken into ten fragments (Dan 2:41–43); built by notes17/icon.py
@@ -43,6 +43,8 @@ export function createV16({ director, history, v7, params }) {
   // the exploded / hover callout for the feet gets the timeline icon in place of a beast
   const coFeet = document.querySelector('#callouts .co-feet .co-icon.none');
   if (coFeet) { const b = $(`<button class="co-icon co-cleave" type="button" data-cleave="1" title="${C.btnTitle || ''}">${CLEAVE_SVG}</button>`); coFeet.replaceWith(b); }
+  // v24: the Divided Kingdoms band on the History timeline gets the same broken-map icon (it was the only empire without one)
+  { const bf = document.querySelector('#hist .h-timeline .band.b-feet .band-ic.none'); if (bf) { const ic = $(`<i class="band-ic band-ic-feet" aria-hidden="true">${CLEAVE_SVG}</i>`); bf.replaceWith(ic); } }
   // AD 476 (feet) History card: a chip beside Evidence / Sources
   const fill0 = history.onCardFill;
   history.onCardFill = (idx, card, e) => {
