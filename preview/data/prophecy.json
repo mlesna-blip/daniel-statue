@@ -1,0 +1,1478 @@
+{
+ "_note": "Prophecy draft data. Verses: KJV via bible-api.com. Outline: Victor's Daniel chart + 70-weeks chart (amazingfacts.org). No Ellen White quotes.",
+ "eras": [
+  {
+   "id": "babylon",
+   "from": -605,
+   "to": -539,
+   "name": "Babylon",
+   "dates": "605–539 BC",
+   "metal": "gold"
+  },
+  {
+   "id": "persia",
+   "from": -539,
+   "to": -331,
+   "name": "Medo-Persia",
+   "dates": "539–331 BC",
+   "metal": "silver"
+  },
+  {
+   "id": "greece",
+   "from": -331,
+   "to": -168,
+   "name": "Greece",
+   "dates": "331–168 BC",
+   "metal": "bronze"
+  },
+  {
+   "id": "rome",
+   "from": -168,
+   "to": 476,
+   "name": "Rome",
+   "dates": "168 BC – AD 476",
+   "metal": "iron"
+  },
+  {
+   "id": "divided",
+   "from": 476,
+   "to": 2050,
+   "name": "Divided kingdoms · Papal Rome",
+   "dates": "AD 476 →",
+   "metal": "clay"
+  },
+  {
+   "id": "kingdom",
+   "from": 2050,
+   "to": 2200,
+   "name": "Kingdom",
+   "dates": "",
+   "metal": "stone"
+  }
+ ],
+ "scale": [
+  [
+   -625,
+   0
+  ],
+  [
+   -605,
+   0.02
+  ],
+  [
+   -539,
+   0.085
+  ],
+  [
+   -457,
+   0.145
+  ],
+  [
+   -331,
+   0.215
+  ],
+  [
+   -168,
+   0.28
+  ],
+  [
+   27,
+   0.36
+  ],
+  [
+   31,
+   0.397
+  ],
+  [
+   34,
+   0.432
+  ],
+  [
+   70,
+   0.468
+  ],
+  [
+   476,
+   0.54
+  ],
+  [
+   508,
+   0.56
+  ],
+  [
+   538,
+   0.58
+  ],
+  [
+   1798,
+   0.78
+  ],
+  [
+   1844,
+   0.85
+  ],
+  [
+   2050,
+   0.935
+  ],
+  [
+   2200,
+   1
+  ]
+ ],
+ "periods": [
+  {
+   "id": "p2300",
+   "from": -457,
+   "to": 1844,
+   "h": 138,
+   "color": "#e8c27a",
+   "label": "2,300 days = 2,300 years",
+   "sub": "Daniel 8:14",
+   "ijLabel": {
+    "on": "2,300 years → judgment",
+    "off": "2,300 years"
+   }
+  },
+  {
+   "id": "p70",
+   "from": -457,
+   "to": 34,
+   "h": 92,
+   "color": "#a99cf0",
+   "label": "70 weeks = 490 years",
+   "sub": "Daniel 9:24"
+  },
+  {
+   "id": "p69",
+   "from": -457,
+   "to": 27,
+   "h": 58,
+   "color": "#7fc48a",
+   "label": "69 weeks · 483 years",
+   "sub": "Daniel 9:25"
+  },
+  {
+   "id": "p1",
+   "from": 27,
+   "to": 34,
+   "h": 30,
+   "color": "#e8705a",
+   "label": "1 week",
+   "sub": "Daniel 9:27",
+   "small": true
+  },
+  {
+   "id": "p1335",
+   "from": 508,
+   "to": 1844,
+   "h": 112,
+   "color": "#d6a3d8",
+   "label": "1,335",
+   "sub": "Daniel 12:12"
+  },
+  {
+   "id": "p1290",
+   "from": 508,
+   "to": 1798,
+   "h": 84,
+   "color": "#9ec9e6",
+   "label": "1,290",
+   "sub": "Daniel 12:11"
+  },
+  {
+   "id": "p1260",
+   "from": 538,
+   "to": 1798,
+   "h": 56,
+   "color": "#6fc2b8",
+   "label": "1,260 years",
+   "sub": "Daniel 7:25"
+  }
+ ],
+ "numbers": {
+  "id": "numbers",
+  "title": "How the numbers work",
+  "kicker": "The day-for-a-year key",
+  "verses": [
+   {
+    "ref": "Numbers 14:34",
+    "text": "After the number of the days in which ye searched the land, even forty days, each day for a year, shall ye bear your iniquities, even forty years, and ye shall know my breach of promise."
+   },
+   {
+    "ref": "Ezekiel 4:6",
+    "text": "And when thou hast accomplished them, lie again on thy right side, and thou shalt bear the iniquity of the house of Judah forty days: I have appointed thee each day for a year."
+   }
+  ],
+  "reading": [
+   "Daniel’s time prophecies come inside symbolic visions — beasts, horns, a statue — so this reading treats their time spans as symbolic too: one prophetic day stands for one year. The pattern is taken from Numbers 14:34 and Ezekiel 4:6.",
+   "A “time” is a year (Nebuchadnezzar’s “seven times”, Daniel 4:16), so “a time and times and the dividing of time” is 3½ years. Counted at 360 days a year that is 1,260 days — the same span Revelation calls 1,260 days and 42 months.",
+   "There is no year zero between 1 BC and AD 1, so a count that starts in a BC year ends one year later than simple subtraction gives."
+  ],
+  "math": [
+   [
+    "70 weeks",
+    "70 × 7 = 490 days → 490 years",
+    "457 BC → AD 34"
+   ],
+   [
+    "69 weeks",
+    "(7 + 62) × 7 = 483 years",
+    "457 BC → AD 27"
+   ],
+   [
+    "2,300 days",
+    "2,300 years",
+    "457 BC → AD 1844"
+   ],
+   [
+    "Time, times, half",
+    "3½ × 360 = 1,260 years",
+    "AD 538 → 1798"
+   ],
+   [
+    "1,290 days",
+    "1,290 years",
+    "AD 508 → 1798"
+   ],
+   [
+    "1,335 days",
+    "1,335 years",
+    "AD 508 → 1843/44"
+   ]
+  ],
+  "others": "Historicism — reading Daniel as one unbroken line of history up to the end — was the main Protestant approach for centuries, and Seventh-day Adventists still hold it. Many Christians today read the numbers differently: as literal days fulfilled under Antiochus IV in the 160s BC (common in academic study), or as an end-time period still to come (common among evangelicals)."
+ },
+ "intro": {
+  "id": "intro",
+  "title": "Beyond the statue",
+  "kicker": "How one Christian tradition reads Daniel’s timeline",
+  "reading": [
+   "Daniel 2 gives the outline: four metals, then a stone. Daniel 7, 8, 9, 11 and 12 come back to the same stretch of history again and again, each time adding detail — beasts, horns, and exact spans of time.",
+   "This page follows that outline the way Seventh-day Adventists read it: as one line of history running from Babylon, through the life of Jesus, to the return of Christ. Every stop shows the Bible text first, then the reading, then the history it is matched to.",
+   "It is one interpretation among several. Where other Christians read a passage differently, the stop says so."
+  ],
+  "howto": [
+   "Click any stop, arc or lane on the timeline.",
+   "Use ← → (or the arrows) to walk through in order.",
+   "The lanes show where each chapter covers the same ground."
+  ]
+ },
+ "stops": [
+  {
+   "id": "babylon",
+   "short": "Babylon",
+   "year": -605,
+   "date": "605–539 BC",
+   "title": "Babylon",
+   "kicker": "Head of gold",
+   "sec": 0,
+   "era": "babylon",
+   "row": 0,
+   "verses": [
+    {
+     "ref": "Daniel 2:37–38",
+     "text": "Thou, O king, art a king of kings: for the God of heaven hath given thee a kingdom, power, and strength, and glory. And wheresoever the children of men dwell, the beasts of the field and the fowls of the heaven hath he given into thine hand, and hath made thee ruler over them all. Thou art this head of gold."
+    },
+    {
+     "ref": "Daniel 7:4",
+     "text": "The first was like a lion, and had eagle’s wings: I beheld till the wings thereof were plucked, and it was lifted up from the earth, and made stand upon the feet as a man, and a man’s heart was given to it."
+    }
+   ],
+   "reading": [
+    "The interpretation names the first kingdom outright: “Thou art this head of gold.” Daniel 7 shows the same empire as a lion with eagle’s wings — fast in conquest — whose wings are later plucked as it stops expanding and grows weak.",
+    "Because Daniel 2 names Babylon and Daniel 8 names Medo-Persia and Greece (8:20–21), this reading treats the visions as one connected sequence of empires."
+   ],
+   "parallels": [
+    [
+     "Daniel 2",
+     "head of gold",
+     "2:32, 38",
+     "gold"
+    ],
+    [
+     "Daniel 7",
+     "lion with eagle’s wings",
+     "7:4",
+     "lion"
+    ]
+   ],
+   "history": [
+    [
+     "605 BC",
+     "Nebuchadnezzar defeats Pharaoh Necho at Carchemish (Babylonian Chronicle).",
+     0
+    ],
+    [
+     "586 BC",
+     "Jerusalem and the temple are destroyed.",
+     1
+    ]
+   ],
+   "note": "The chart dates Babylon 606–538 BC, the older Adventist dating. This site uses 605 BC (Carchemish) and 539 BC (fall of Babylon), the dates most historians give today."
+  },
+  {
+   "id": "persia",
+   "short": "Medo-Persia",
+   "year": -539,
+   "date": "539–331 BC",
+   "title": "Medo-Persia",
+   "kicker": "Breast and arms of silver",
+   "sec": 1,
+   "era": "persia",
+   "row": 1,
+   "verses": [
+    {
+     "ref": "Daniel 2:39",
+     "text": "And after thee shall arise another kingdom inferior to thee, and another third kingdom of brass, which shall bear rule over all the earth."
+    },
+    {
+     "ref": "Daniel 7:5",
+     "text": "And behold another beast, a second, like to a bear, and it raised up itself on one side, and it had three ribs in the mouth of it between the teeth of it: and they said thus unto it, Arise, devour much flesh."
+    },
+    {
+     "ref": "Daniel 8:20",
+     "text": "The ram which thou sawest having two horns are the kings of Media and Persia."
+    }
+   ],
+   "reading": [
+    "Daniel 8 names the ram: “the kings of Media and Persia.” Its two horns, with the higher one coming up last, fit a joint empire in which Persia rose later but became the stronger partner. The bear “raised up itself on one side” makes the same point.",
+    "The three ribs in the bear’s mouth are read as the three main conquests — Lydia, Babylon and Egypt. The ram pushes west, north and south (8:4); at its height the empire ruled 127 provinces from India to Ethiopia (Esther 1:1).",
+    "Daniel 11:2 adds detail: three more Persian kings, then a fourth, far richer, who would “stir up all against the realm of Grecia” — matched to Cambyses, (Smerdis), Darius I, and Xerxes, who invaded Greece in 480 BC."
+   ],
+   "parallels": [
+    [
+     "Daniel 2",
+     "silver chest and arms",
+     "2:32, 39",
+     "silver"
+    ],
+    [
+     "Daniel 7",
+     "bear with three ribs",
+     "7:5",
+     "bear"
+    ],
+    [
+     "Daniel 8",
+     "ram with two horns",
+     "8:3–4, 20",
+     "ram"
+    ],
+    [
+     "Daniel 11",
+     "four Persian kings",
+     "11:2",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "539 BC",
+     "Cyrus’ army takes Babylon without a siege (Nabonidus Chronicle; Herodotus 1.191).",
+     2
+    ],
+    [
+     "480 BC",
+     "Xerxes invades Greece (Herodotus).",
+     null
+    ]
+   ],
+   "note": "The chart dates Medo-Persia 538–331 BC; most historians date the fall of Babylon to October 539 BC."
+  },
+  {
+   "id": "decree",
+   "short": "Decree",
+   "year": -457,
+   "date": "457 BC",
+   "title": "Decree to rebuild Jerusalem",
+   "kicker": "The 70 weeks and the 2,300 days begin",
+   "sec": 1,
+   "era": "persia",
+   "row": 0,
+   "period": "p70",
+   "verses": [
+    {
+     "ref": "Daniel 9:25",
+     "text": "Know therefore and understand, that from the going forth of the commandment to restore and to build Jerusalem unto the Messiah the Prince shall be seven weeks, and threescore and two weeks: the street shall be built again, and the wall, even in troublous times."
+    },
+    {
+     "ref": "Ezra 7:11–13",
+     "text": "Now this is the copy of the letter that the king Artaxerxes gave unto Ezra the priest, the scribe, even a scribe of the words of the commandments of the LORD, and of his statutes to Israel. Artaxerxes, king of kings, unto Ezra the priest, a scribe of the law of the God of heaven, perfect peace, and at such a time. I make a decree, that all they of the people of Israel, and of his priests and Levites, in my realm, which are minded of their own freewill to go up to Jerusalem, go with thee."
+    },
+    {
+     "ref": "Ezra 6:14",
+     "text": "And the elders of the Jews builded, and they prospered through the prophesying of Haggai the prophet and Zechariah the son of Iddo. And they builded, and finished it, according to the commandment of the God of Israel, and according to the commandment of Cyrus, and Darius, and Artaxerxes king of Persia."
+    }
+   ],
+   "reading": [
+    "Gabriel tells Daniel when to start counting: “from the going forth of the commandment to restore and to build Jerusalem.” Three Persian kings issued decrees (Ezra 6:14); this reading takes the third and fullest one — Artaxerxes’ decree to Ezra, which restored self-government under God’s law — as the starting point.",
+    "Ezra came to Jerusalem “in the seventh year of Artaxerxes the king” (Ezra 7:7–8). Daniel 9 is presented as the explanation of the vision in Daniel 8, so the same date starts both the 70 weeks and the 2,300 days. The word translated “determined” (9:24) literally means “cut off” — the 490 years are cut off from the longer 2,300.",
+    "The first 7 weeks (49 years) cover the rebuilding of the city “in troublous times” (9:25)."
+   ],
+   "parallels": [
+    [
+     "Daniel 9",
+     "commandment to restore",
+     "9:25",
+     ""
+    ],
+    [
+     "Daniel 8",
+     "2,300 days begin",
+     "8:14",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "458/457 BC",
+     "Seventh year of Artaxerxes I (Ezra 7:7–8).",
+     null
+    ]
+   ],
+   "note": "Most chronologies put Artaxerxes I’s seventh year in 458/457 BC. Adventist reckoning dates the decree to autumn 457 BC by counting the year from autumn to autumn, as the Jewish civil calendar did."
+  },
+  {
+   "id": "greece",
+   "short": "Greece",
+   "year": -331,
+   "date": "331–168 BC",
+   "title": "Greece",
+   "kicker": "Belly and thighs of bronze",
+   "sec": 2,
+   "era": "greece",
+   "row": 1,
+   "verses": [
+    {
+     "ref": "Daniel 8:21–22",
+     "text": "And the rough goat is the king of Grecia: and the great horn that is between his eyes is the first king. Now that being broken, whereas four stood up for it, four kingdoms shall stand up out of the nation, but not in his power."
+    },
+    {
+     "ref": "Daniel 7:6",
+     "text": "After this I beheld, and lo another, like a leopard, which had upon the back of it four wings of a fowl; the beast had also four heads; and dominion was given to it."
+    },
+    {
+     "ref": "Daniel 11:3–4",
+     "text": "And a mighty king shall stand up, that shall rule with great dominion, and do according to his will. And when he shall stand up, his kingdom shall be broken, and shall be divided toward the four winds of heaven; and not to his posterity, nor according to his dominion which he ruled: for his kingdom shall be plucked up, even for others beside those."
+    }
+   ],
+   "reading": [
+    "Daniel 8 names the goat: “the king of Grecia,” and its great horn is “the first king.” The goat crosses the earth without touching the ground and the leopard has four wings — both pictures of speed. Alexander conquered from Greece to India in about eleven years.",
+    "The great horn breaks at the height of its strength, and four horns come up “toward the four winds of heaven”; the leopard has four heads; Daniel 11:4 says the kingdom would be “divided toward the four winds of heaven; and not to his posterity.” Alexander died at 32, and after 301 BC his empire was split among four of his generals."
+   ],
+   "parallels": [
+    [
+     "Daniel 2",
+     "bronze belly and thighs",
+     "2:32, 39",
+     "bronze"
+    ],
+    [
+     "Daniel 7",
+     "leopard, four wings, four heads",
+     "7:6",
+     "leopard"
+    ],
+    [
+     "Daniel 8",
+     "goat with a notable horn, then four",
+     "8:5–8, 21–22",
+     "goat"
+    ],
+    [
+     "Daniel 11",
+     "a mighty king, divided to four winds",
+     "11:3–4",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "334 BC",
+     "Alexander defeats the Persians at the Granicus (Arrian).",
+     3
+    ],
+    [
+     "331 BC",
+     "Gaugamela (Arbela): the Persian Empire falls (Arrian).",
+     5
+    ],
+    [
+     "323 BC",
+     "Alexander dies in Babylon.",
+     6
+    ],
+    [
+     "301 BC",
+     "After Ipsus: Cassander (Greece), Lysimachus (Thrace and Asia Minor), Seleucus (Syria and the East), Ptolemy (Egypt).",
+     null
+    ]
+   ],
+   "note": null
+  },
+  {
+   "id": "rome",
+   "short": "Rome",
+   "year": -168,
+   "date": "168 BC – AD 476",
+   "title": "Rome",
+   "kicker": "Legs of iron",
+   "sec": 3,
+   "era": "rome",
+   "row": 0,
+   "verses": [
+    {
+     "ref": "Daniel 2:40",
+     "text": "And the fourth kingdom shall be strong as iron: forasmuch as iron breaketh in pieces and subdueth all things: and as iron that breaketh all these, shall it break in pieces and bruise."
+    },
+    {
+     "ref": "Daniel 7:23",
+     "text": "Thus he said, The fourth beast shall be the fourth kingdom upon earth, which shall be diverse from all kingdoms, and shall devour the whole earth, and shall tread it down, and break it in pieces."
+    },
+    {
+     "ref": "Daniel 8:9–12",
+     "text": "And out of one of them came forth a little horn, which waxed exceeding great, toward the south, and toward the east, and toward the pleasant land. And it waxed great, even to the host of heaven; and it cast down some of the host and of the stars to the ground, and stamped upon them. Yea, he magnified himself even to the prince of the host, and by him the daily sacrifice was taken away, and the place of his sanctuary was cast down. And an host was given him against the daily sacrifice by reason of transgression, and it cast down the truth to the ground; and it practised, and prospered."
+    }
+   ],
+   "reading": [
+    "The fourth kingdom is “strong as iron” and “diverse from all kingdoms”; the fourth beast has iron teeth and no animal name. In this reading it is Rome, which took Macedonia (168 BC), Syria (65 BC), Judea (63 BC) and Egypt (30 BC).",
+    "Daniel 8’s little horn grows “exceeding great, toward the south, and toward the east, and toward the pleasant land” and magnifies itself “even to the prince of the host.” Adventists read it as Rome in two phases — the empire, which put Jesus to death, and later the papal power that followed it.",
+    "In Daniel 11, “a raiser of taxes in the glory of the kingdom” (11:20) is matched to Caesar Augustus, whose decree sent Joseph and Mary to Bethlehem (Luke 2:1), and “the prince of the covenant” who is broken (11:22) to Christ, crucified under Tiberius."
+   ],
+   "parallels": [
+    [
+     "Daniel 2",
+     "legs of iron",
+     "2:33, 40",
+     "iron"
+    ],
+    [
+     "Daniel 7",
+     "dreadful fourth beast",
+     "7:7, 19, 23",
+     "fourth"
+    ],
+    [
+     "Daniel 8",
+     "little horn, exceeding great",
+     "8:9–12, 23–25",
+     ""
+    ],
+    [
+     "Daniel 11",
+     "raiser of taxes; prince of the covenant",
+     "11:20–22",
+     ""
+    ],
+    [
+     "Revelation 12",
+     "the dragon that waits to devour the child",
+     "12:3–4",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "168 BC",
+     "Pydna: Rome defeats Perseus of Macedon (Livy; Plutarch).",
+     7
+    ],
+    [
+     "63 BC",
+     "Pompey takes Jerusalem (Josephus).",
+     8
+    ],
+    [
+     "30 BC",
+     "Egypt becomes a Roman province.",
+     9
+    ],
+    [
+     "c. 5 BC",
+     "Augustus’ census (Luke 2:1).",
+     null
+    ]
+   ],
+   "note": null,
+   "others": "Many scholars and some Christians read Daniel 8’s little horn as Antiochus IV Epiphanes, the Greek king who desecrated the temple in 167 BC. The Adventist reading points to its greater size (“exceeding great”) and its attack on “the prince of the host” as pointing past him to Rome."
+  },
+  {
+   "id": "baptism",
+   "short": "Baptism",
+   "year": 27,
+   "date": "AD 27",
+   "title": "Jesus is baptized",
+   "kicker": "“Unto the Messiah the Prince” · 69 weeks",
+   "era": "rome",
+   "row": 0,
+   "period": "p69",
+   "verses": [
+    {
+     "ref": "Daniel 9:25",
+     "text": "Know therefore and understand, that from the going forth of the commandment to restore and to build Jerusalem unto the Messiah the Prince shall be seven weeks, and threescore and two weeks: the street shall be built again, and the wall, even in troublous times."
+    },
+    {
+     "ref": "Luke 3:21–22",
+     "text": "Now when all the people were baptized, it came to pass, that Jesus also being baptized, and praying, the heaven was opened, And the Holy Ghost descended in a bodily shape like a dove upon him, and a voice came from heaven, which said, Thou art my beloved Son; in thee I am well pleased."
+    },
+    {
+     "ref": "Mark 1:14–15",
+     "text": "Now after that John was put in prison, Jesus came into Galilee, preaching the gospel of the kingdom of God, And saying, The time is fulfilled, and the kingdom of God is at hand: repent ye, and believe the gospel."
+    }
+   ],
+   "reading": [
+    "Sixty-nine weeks — 483 years — from 457 BC reach AD 27. “Messiah” means “anointed one”; Jesus was anointed with the Holy Spirit at his baptism (Acts 10:38) and began preaching, “The time is fulfilled.”",
+    "For this reading the match is one of the strongest evidences for the whole day-for-a-year method: a date fixed five centuries ahead lands on the start of Jesus’ ministry."
+   ],
+   "parallels": [
+    [
+     "Daniel 9",
+     "unto the Messiah the Prince",
+     "9:25",
+     ""
+    ],
+    [
+     "Galatians",
+     "“when the fulness of the time was come”",
+     "4:4",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "AD 26–29",
+     "Luke dates John’s preaching to “the fifteenth year of the reign of Tiberius Caesar” (Luke 3:1).",
+     null
+    ]
+   ],
+   "note": "Tiberius’ 15th year is usually counted as AD 28/29 from his accession in AD 14. Adventist reckoning counts from his co-rule with Augustus (about AD 12), giving AD 27. The chart uses AD 27."
+  },
+  {
+   "id": "cross",
+   "short": "Cross",
+   "year": 31,
+   "date": "AD 31",
+   "title": "The crucifixion",
+   "kicker": "“In the midst of the week”",
+   "era": "rome",
+   "row": 1,
+   "period": "p1",
+   "verses": [
+    {
+     "ref": "Daniel 9:26",
+     "text": "And after threescore and two weeks shall Messiah be cut off, but not for himself: and the people of the prince that shall come shall destroy the city and the sanctuary; and the end thereof shall be with a flood, and unto the end of the war desolations are determined."
+    },
+    {
+     "ref": "Daniel 9:27",
+     "text": "And he shall confirm the covenant with many for one week: and in the midst of the week he shall cause the sacrifice and the oblation to cease, and for the overspreading of abominations he shall make it desolate, even until the consummation, and that determined shall be poured upon the desolate."
+    },
+    {
+     "ref": "Matthew 27:50–51",
+     "text": "Jesus, when he had cried again with a loud voice, yielded up the ghost. And, behold, the veil of the temple was rent in twain from the top to the bottom; and the earth did quake, and the rocks rent;"
+    }
+   ],
+   "reading": [
+    "“After threescore and two weeks shall Messiah be cut off, but not for himself.” The last week runs AD 27–34; in its middle, after 3½ years of ministry, Jesus dies — and the sacrifices lose their meaning: the temple veil tears from top to bottom.",
+    "Daniel 9:24 lists what the 70 weeks would bring: an end of sins, “reconciliation for iniquity,” “everlasting righteousness.” This reading sees all of it fulfilled at the cross. It also reads “he shall confirm the covenant with many for one week” as Christ, not a future antichrist."
+   ],
+   "parallels": [
+    [
+     "Daniel 9",
+     "Messiah cut off, sacrifice to cease",
+     "9:26–27",
+     ""
+    ],
+    [
+     "Daniel 8",
+     "he magnified himself even to the prince of the host",
+     "8:11, 25",
+     ""
+    ],
+    [
+     "Daniel 11",
+     "the prince of the covenant broken",
+     "11:22",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "Spring",
+     "Crucified at Passover under Pontius Pilate, governor of Judea AD 26–36.",
+     null
+    ]
+   ],
+   "note": "Historians most often date the crucifixion to AD 30 or 33. AD 31 follows from the 3½-year ministry in this reckoning; the chart uses AD 31.",
+   "others": "Many evangelicals read the “he” of Daniel 9:27 as a future antichrist and place the 70th week at the end of time, after a gap. The Adventist reading keeps the 70 weeks continuous."
+  },
+  {
+   "id": "stephen",
+   "short": "Stephen",
+   "year": 34,
+   "date": "AD 34",
+   "title": "Stephen is stoned",
+   "kicker": "The 70 weeks end",
+   "era": "rome",
+   "row": 0,
+   "period": "p70",
+   "verses": [
+    {
+     "ref": "Daniel 9:24",
+     "text": "Seventy weeks are determined upon thy people and upon thy holy city, to finish the transgression, and to make an end of sins, and to make reconciliation for iniquity, and to bring in everlasting righteousness, and to seal up the vision and prophecy, and to anoint the most Holy."
+    },
+    {
+     "ref": "Acts 7:59–60",
+     "text": "And they stoned Stephen, calling upon God, and saying, Lord Jesus, receive my spirit. And he kneeled down, and cried with a loud voice, Lord, lay not this sin to their charge. And when he had said this, he fell asleep."
+    },
+    {
+     "ref": "Acts 8:4",
+     "text": "Therefore they that were scattered abroad went every where preaching the word."
+    }
+   ],
+   "reading": [
+    "The 70 weeks were “determined upon thy people and upon thy holy city.” They run out in AD 34. In this reading the stoning of Stephen, the first Christian martyr, marks the end of that period; persecution scatters the believers and the gospel goes to Samaria and then to the Gentiles (Acts 8–10). Saul, who watched Stephen die, becomes Paul, the apostle to the nations.",
+    "The rest of the 2,300 years — 1,810 years — continues from here to 1844."
+   ],
+   "parallels": [
+    [
+     "Daniel 9",
+     "seventy weeks determined upon thy people",
+     "9:24",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "c. AD 34",
+     "Stephen’s death; the church scatters (Acts 8:1).",
+     null
+    ]
+   ],
+   "note": "Acts gives no year. AD 34 is the date this reckoning requires, and it fits the usual dating of Paul’s conversion in the early-to-mid 30s."
+  },
+  {
+   "id": "temple",
+   "short": "Temple falls",
+   "year": 70,
+   "date": "AD 70",
+   "title": "The temple burns",
+   "kicker": "“The city and the sanctuary”",
+   "era": "rome",
+   "row": 1,
+   "verses": [
+    {
+     "ref": "Daniel 9:26",
+     "text": "And after threescore and two weeks shall Messiah be cut off, but not for himself: and the people of the prince that shall come shall destroy the city and the sanctuary; and the end thereof shall be with a flood, and unto the end of the war desolations are determined."
+    },
+    {
+     "ref": "Matthew 24:15–16",
+     "text": "When ye therefore shall see the abomination of desolation, spoken of by Daniel the prophet, stand in the holy place, (whoso readeth, let him understand:) Then let them which be in Judaea flee into the mountains:"
+    },
+    {
+     "ref": "Luke 21:20",
+     "text": "And when ye shall see Jerusalem compassed with armies, then know that the desolation thereof is nigh."
+    }
+   ],
+   "reading": [
+    "Daniel 9:26 goes on: “the people of the prince that shall come shall destroy the city and the sanctuary.” Jesus pointed to Daniel when he warned of the city’s fall, and told his followers to flee when they saw Jerusalem surrounded by armies.",
+    "It is the second destruction of Jerusalem in the story — the first, by Babylon in 586 BC, is where Daniel’s book begins."
+   ],
+   "parallels": [
+    [
+     "Daniel 9",
+     "destroy the city and the sanctuary",
+     "9:26",
+     ""
+    ],
+    [
+     "Matthew 24",
+     "abomination of desolation",
+     "24:15",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "AD 70",
+     "Titus takes Jerusalem; the temple is burned (Josephus, Jewish War).",
+     10
+    ]
+   ],
+   "note": null
+  },
+  {
+   "id": "divided",
+   "short": "Kingdoms divide",
+   "year": 476,
+   "date": "AD 476",
+   "title": "The kingdoms divide",
+   "kicker": "Feet of iron and clay · ten horns",
+   "sec": 4,
+   "era": "divided",
+   "row": 0,
+   "action": "cleave",
+   "verses": [
+    {
+     "ref": "Daniel 2:41–43",
+     "text": "And whereas thou sawest the feet and toes, part of potters’ clay, and part of iron, the kingdom shall be divided; but there shall be in it of the strength of the iron, forasmuch as thou sawest the iron mixed with miry clay. And as the toes of the feet were part of iron, and part of clay, so the kingdom shall be partly strong, and partly broken. And whereas thou sawest iron mixed with miry clay, they shall mingle themselves with the seed of men: but they shall not cleave one to another, even as iron is not mixed with clay."
+    },
+    {
+     "ref": "Daniel 7:24",
+     "text": "And the ten horns out of this kingdom are ten kings that shall arise: and another shall rise after them; and he shall be diverse from the first, and he shall subdue three kings."
+    }
+   ],
+   "reading": [
+    "The western empire breaks into kingdoms that “shall not cleave one to another.” Daniel 7’s ten horns are “ten kings that shall arise” out of the fourth kingdom.",
+    "The chart lists ten peoples that settled the old empire between AD 356 and 483: Huns, Ostrogoths, Visigoths, Franks, Vandals, Suevi, Burgundians, Heruli, Anglo-Saxons and Lombards. Royal marriages tried to unite Europe again and again, “but they shall not cleave.”"
+   ],
+   "parallels": [
+    [
+     "Daniel 2",
+     "feet and toes of iron and clay",
+     "2:41–43",
+     "clay"
+    ],
+    [
+     "Daniel 7",
+     "ten horns",
+     "7:7, 24",
+     "fourth"
+    ]
+   ],
+   "history": [
+    [
+     "AD 395",
+     "The empire is split between East and West.",
+     11
+    ],
+    [
+     "AD 476",
+     "Odoacer deposes the last western emperor.",
+     12
+    ]
+   ],
+   "note": "Lists of the ten kingdoms differ from writer to writer; this is the chart’s list."
+  },
+  {
+   "id": "papal",
+   "short": "Little horn",
+   "year": 538,
+   "date": "AD 538",
+   "title": "The little horn rules",
+   "kicker": "“A time and times and the dividing of time” · 1,260 years",
+   "sec": 4,
+   "era": "divided",
+   "row": 1,
+   "period": "p1260",
+   "verses": [
+    {
+     "ref": "Daniel 7:8",
+     "text": "I considered the horns, and, behold, there came up among them another little horn, before whom there were three of the first horns plucked up by the roots: and, behold, in this horn were eyes like the eyes of man, and a mouth speaking great things."
+    },
+    {
+     "ref": "Daniel 7:25",
+     "text": "And he shall speak great words against the most High, and shall wear out the saints of the most High, and think to change times and laws: and they shall be given into his hand until a time and times and the dividing of time."
+    },
+    {
+     "ref": "Revelation 13:5",
+     "text": "And there was given unto him a mouth speaking great things and blasphemies; and power was given unto him to continue forty and two months."
+    }
+   ],
+   "reading": [
+    "A little horn rises among the ten, uproots three, has “eyes like the eyes of man, and a mouth speaking great things,” and rules for “a time and times and the dividing of time” — 1,260 years. From the Reformation on, historicist Protestants (Isaac Newton among them) identified it with the papacy as a political-religious power; Adventists keep that reading.",
+    "The three uprooted horns are matched to the Heruli (493), Vandals (534) and Ostrogoths (538) — peoples who opposed the bishop of Rome’s authority. In 533 Emperor Justinian recognized the bishop of Rome as head of all the churches; in 538 the Ostrogoths gave up their siege of Rome, and that year starts the 1,260.",
+    "“Think to change times and laws” is read as changes to God’s law, including the move from the seventh-day Sabbath to Sunday. Revelation repeats the span three ways: 1,260 days (12:6), “a time, and times, and half a time” (12:14), and 42 months (13:5)."
+   ],
+   "parallels": [
+    [
+     "Daniel 7",
+     "little horn, a mouth speaking great things",
+     "7:8, 20–25",
+     "fourth"
+    ],
+    [
+     "Daniel 8",
+     "the daily taken away, truth cast down",
+     "8:11–12",
+     ""
+    ],
+    [
+     "Daniel 11",
+     "the abomination that maketh desolate",
+     "11:31–36",
+     ""
+    ],
+    [
+     "Revelation 13",
+     "sea beast — leopard, bear, lion",
+     "13:1–5",
+     "leopard"
+    ],
+    [
+     "Revelation 12",
+     "the woman in the wilderness 1,260 days",
+     "12:6, 14",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "AD 533",
+     "Justinian’s letter names the bishop of Rome head of all the holy churches (Codex Justinianus 1.1.8).",
+     null
+    ],
+    [
+     "AD 538",
+     "The Ostrogoths abandon the siege of Rome (Procopius, Wars).",
+     null
+    ]
+   ],
+   "note": "The chart also counts the 1,290 and 1,335 days of Daniel 12 from AD 508. That date is part of the Adventist reckoning; the chart does not give its historical basis, so this draft only shows it on the arcs.",
+   "others": "This identification is about a system of power in history, not a judgement on Catholic believers. Most Christians today do not read the little horn this way."
+  },
+  {
+   "id": "y1798",
+   "short": "Time of the end",
+   "year": 1798,
+   "date": "AD 1798",
+   "title": "The time of the end",
+   "kicker": "The 1,260 years close",
+   "sec": 4,
+   "era": "divided",
+   "row": 0,
+   "period": "p1260",
+   "verses": [
+    {
+     "ref": "Daniel 12:4",
+     "text": "But thou, O Daniel, shut up the words, and seal the book, even to the time of the end: many shall run to and fro, and knowledge shall be increased."
+    },
+    {
+     "ref": "Daniel 12:7",
+     "text": "And I heard the man clothed in linen, which was upon the waters of the river, when he held up his right hand and his left hand unto heaven, and sware by him that liveth for ever that it shall be for a time, times, and an half; and when he shall have accomplished to scatter the power of the holy people, all these things shall be finished."
+    },
+    {
+     "ref": "Revelation 13:3",
+     "text": "And I saw one of his heads as it were wounded to death; and his deadly wound was healed: and all the world wondered after the beast."
+    }
+   ],
+   "reading": [
+    "In February 1798 a French army under General Berthier entered Rome and took Pope Pius VI prisoner; he died in exile the next year. For this reading it is the “deadly wound” of Revelation 13:3 and the end of the 1,260 years — and the 1,290 days of Daniel 12:11, counted from AD 508, end the same year.",
+    "Daniel was told to seal the book “even to the time of the end: many shall run to and fro, and knowledge shall be increased.” After 1798 interest in Daniel’s prophecies grew quickly on both sides of the Atlantic."
+   ],
+   "parallels": [
+    [
+     "Daniel 7",
+     "until a time and times and the dividing of time",
+     "7:25",
+     ""
+    ],
+    [
+     "Daniel 12",
+     "sealed till the time of the end; 1,290 days",
+     "12:4, 9, 11",
+     ""
+    ],
+    [
+     "Daniel 11",
+     "at the time of the end",
+     "11:40",
+     ""
+    ],
+    [
+     "Revelation 13",
+     "one of his heads as it were wounded to death",
+     "13:3",
+     ""
+    ]
+   ],
+   "history": [
+    [
+     "Feb 1798",
+     "Berthier enters Rome; Pius VI is taken to France and dies at Valence in 1799.",
+     null
+    ]
+   ],
+   "note": "The chart goes on to read Daniel 11:40–45 as France and the Ottoman Empire. That part is left out here: even Adventist writers disagree about it."
+  },
+  {
+   "id": "y1844",
+   "short": "1844",
+   "year": 1844,
+   "date": "AD 1844",
+   "title": "October 22, 1844",
+   "kicker": "The 2,300 years end",
+   "sec": null,
+   "era": "divided",
+   "row": 1,
+   "period": "p2300",
+   "ij": {
+    "on": {
+     "title": "October 22, 1844",
+     "kicker": "Day of Atonement · the judgment begins",
+     "verses": [
+      {
+       "ref": "Daniel 8:14",
+       "text": "And he said unto me, Unto two thousand and three hundred days; then shall the sanctuary be cleansed."
+      },
+      {
+       "ref": "Daniel 7:9–10",
+       "text": "I beheld till the thrones were cast down, and the Ancient of days did sit, whose garment was white as snow, and the hair of his head like the pure wool: his throne was like the fiery flame, and his wheels as burning fire. A fiery stream issued and came forth from before him: thousand thousands ministered unto him, and ten thousand times ten thousand stood before him: the judgment was set, and the books were opened."
+      },
+      {
+       "ref": "Leviticus 16:30",
+       "text": "For on that day shall the priest make an atonement for you, to cleanse you, that ye may be clean from all your sins before the LORD."
+      },
+      {
+       "ref": "Hebrews 9:23–24",
+       "text": "It was therefore necessary that the patterns of things in the heavens should be purified with these; but the heavenly things themselves with better sacrifices than these. For Christ is not entered into the holy places made with hands, which are the figures of the true; but into heaven itself, now to appear in the presence of God for us:"
+      },
+      {
+       "ref": "Revelation 14:6–7",
+       "text": "And I saw another angel fly in the midst of heaven, having the everlasting gospel to preach unto them that dwell on the earth, and to every nation, and kindred, and tongue, and people, Saying with a loud voice, Fear God, and give glory to him; for the hour of his judgment is come: and worship him that made heaven, and earth, and the sea, and the fountains of waters."
+      }
+     ],
+     "reading": [
+      "Counted from 457 BC, the 2,300 years end in the autumn of 1844. In this reading the sanctuary to be cleansed is the one in heaven, where Christ serves as high priest (Hebrews 8:1–2). Israel’s yearly Day of Atonement — when the sanctuary was cleansed of the sins brought into it all year (Leviticus 16) — fell on the tenth day of the seventh month: October 22 in 1844.",
+      "Seventh-day Adventists teach that on that day Christ began the last phase of his work before returning: a pre-advent or “investigative” judgment. It is the scene of Daniel 7:9–10 — “the judgment was set, and the books were opened” — which comes after the little horn’s 1,260 years and before the Son of man receives the kingdom (7:13–14). Revelation 14:7 announces it: “the hour of his judgment is come.”",
+      "The 1,335 days of Daniel 12:12, counted from AD 508, end at the same time: “Blessed is he that waiteth.”"
+     ],
+     "parallels": [
+      [
+       "Daniel 8",
+       "then shall the sanctuary be cleansed",
+       "8:14",
+       ""
+      ],
+      [
+       "Daniel 7",
+       "the judgment was set, the books were opened",
+       "7:9–10, 22, 26",
+       ""
+      ],
+      [
+       "Daniel 12",
+       "blessed is he that waiteth … 1,335 days",
+       "12:12",
+       ""
+      ],
+      [
+       "Leviticus 16",
+       "Day of Atonement",
+       "16:16, 30",
+       ""
+      ],
+      [
+       "Revelation 14",
+       "the hour of his judgment is come",
+       "14:6–7",
+       ""
+      ],
+      [
+       "Revelation 11",
+       "the temple of God opened in heaven",
+       "11:19",
+       ""
+      ]
+     ]
+    },
+    "off": {
+     "title": "End of the 2,300 years",
+     "kicker": "Daniel 8:14 · autumn 1844",
+     "verses": [
+      {
+       "ref": "Daniel 8:14",
+       "text": "And he said unto me, Unto two thousand and three hundred days; then shall the sanctuary be cleansed."
+      },
+      {
+       "ref": "Daniel 8:17",
+       "text": "So he came near where I stood: and when he came, I was afraid, and fell upon my face: but he said unto me, Understand, O son of man: for at the time of the end shall be the vision."
+      },
+      {
+       "ref": "Daniel 12:12",
+       "text": "Blessed is he that waiteth, and cometh to the thousand three hundred and five and thirty days."
+      }
+     ],
+     "reading": [
+      "Counted as years from 457 BC, the 2,300 days of Daniel 8:14 run to the autumn of 1844. The 1,335 days of Daniel 12:12, counted from AD 508, end at the same time: “Blessed is he that waiteth.”",
+      "Daniel is told that “at the time of the end shall be the vision” (8:17). This view of the draft shows the arithmetic and the history, and leaves open what the cleansing of the sanctuary means."
+     ],
+     "parallels": [
+      [
+       "Daniel 8",
+       "then shall the sanctuary be cleansed",
+       "8:14",
+       ""
+      ],
+      [
+       "Daniel 12",
+       "blessed is he that waiteth … 1,335 days",
+       "12:12",
+       ""
+      ]
+     ]
+    }
+   },
+   "history": [
+    [
+     "1831–1844",
+     "William Miller, a Baptist farmer-preacher, calculates the 2,300 years and preaches that Christ will return about 1843–44.",
+     null
+    ],
+    [
+     "22 Oct 1844",
+     "The “Great Disappointment”: tens of thousands wait and Christ does not come.",
+     null
+    ],
+    [
+     "1863",
+     "A small group who restudied Daniel 8 after 1844 organize the Seventh-day Adventist Church.",
+     null
+    ]
+   ],
+   "note": "October 22 follows the Karaite Jewish calendar the Millerites used for the Day of Atonement that year.",
+   "others": "Most other Christian traditions do not teach an investigative judgment beginning in 1844. Many read Daniel 8:14 as fulfilled in 164 BC, when Judas Maccabeus cleansed and rededicated the temple after Antiochus IV defiled it — remembered at Hanukkah — and read the “2,300 evenings and mornings” as literal days."
+  },
+  {
+   "id": "coming",
+   "short": "The stone",
+   "year": 2120,
+   "date": "Day and hour unknown",
+   "title": "The stone strikes",
+   "kicker": "Christ returns · the kingdom that shall never be destroyed",
+   "sec": 5,
+   "era": "kingdom",
+   "row": 0,
+   "action": "stone",
+   "verses": [
+    {
+     "ref": "Daniel 2:44",
+     "text": "And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed: and the kingdom shall not be left to other people, but it shall break in pieces and consume all these kingdoms, and it shall stand for ever."
+    },
+    {
+     "ref": "Daniel 7:13–14",
+     "text": "I saw in the night visions, and, behold, one like the Son of man came with the clouds of heaven, and came to the Ancient of days, and they brought him near before him. And there was given him dominion, and glory, and a kingdom, that all people, nations, and languages, should serve him: his dominion is an everlasting dominion, which shall not pass away, and his kingdom that which shall not be destroyed."
+    },
+    {
+     "ref": "Daniel 12:1",
+     "text": "And at that time shall Michael stand up, the great prince which standeth for the children of thy people: and there shall be a time of trouble, such as never was since there was a nation even to that same time: and at that time thy people shall be delivered, every one that shall be found written in the book."
+    },
+    {
+     "ref": "Matthew 24:30",
+     "text": "And then shall appear the sign of the Son of man in heaven: and then shall all the tribes of the earth mourn, and they shall see the Son of man coming in the clouds of heaven with power and great glory."
+    }
+   ],
+   "reading": [
+    "Every vision in Daniel ends the same way — not with another empire but with God’s kingdom. The stone “cut out without hands” strikes the feet and grows into a mountain that fills the earth; the Son of man receives “an everlasting dominion”; the little horn is “broken without hand” (8:25); Michael stands up and the dead awake (12:1–2).",
+    "Christians across traditions read this as the return of Jesus. No date is set: “of that day and hour knoweth no man” (Matthew 24:36)."
+   ],
+   "parallels": [
+    [
+     "Daniel 2",
+     "stone becomes a great mountain",
+     "2:34–35, 44–45",
+     "stone"
+    ],
+    [
+     "Daniel 7",
+     "Son of man receives the kingdom",
+     "7:13–14, 27",
+     ""
+    ],
+    [
+     "Daniel 8",
+     "broken without hand",
+     "8:25",
+     ""
+    ],
+    [
+     "Daniel 12",
+     "Michael stands up; many shall awake",
+     "12:1–3",
+     ""
+    ],
+    [
+     "Revelation 1",
+     "every eye shall see him",
+     "1:7",
+     ""
+    ]
+   ],
+   "history": [],
+   "note": null,
+   "ijExtra": {
+    "off": "With the judgment framing off, Daniel 7’s scene — the Ancient of days on his throne, “the judgment was set, and the books were opened” (7:9–10) — is read here, with the coming of the Son of man that follows it."
+   }
+  }
+ ],
+ "lanes": [
+  {
+   "id": "d2",
+   "name": "Daniel 2",
+   "sub": "The statue",
+   "cells": [
+    [
+     -605,
+     -539,
+     "Head of gold",
+     "babylon",
+     "gold"
+    ],
+    [
+     -539,
+     -331,
+     "Silver chest & arms",
+     "persia",
+     "silver"
+    ],
+    [
+     -331,
+     -168,
+     "Bronze belly & thighs",
+     "greece",
+     "bronze"
+    ],
+    [
+     -168,
+     476,
+     "Legs of iron",
+     "rome",
+     "iron"
+    ],
+    [
+     476,
+     2050,
+     "Feet of iron & clay",
+     "divided",
+     "clay"
+    ],
+    [
+     2050,
+     2200,
+     "The stone",
+     "coming",
+     "stone"
+    ]
+   ]
+  },
+  {
+   "id": "d7",
+   "name": "Daniel 7",
+   "sub": "Four beasts",
+   "cells": [
+    [
+     -605,
+     -539,
+     "Lion",
+     "babylon",
+     "lion"
+    ],
+    [
+     -539,
+     -331,
+     "Bear",
+     "persia",
+     "bear"
+    ],
+    [
+     -331,
+     -168,
+     "Leopard",
+     "greece",
+     "leopard"
+    ],
+    [
+     -168,
+     476,
+     "Fourth beast",
+     "rome",
+     "fourth"
+    ],
+    [
+     476,
+     538,
+     "Ten horns",
+     "divided",
+     ""
+    ],
+    [
+     538,
+     1798,
+     "Little horn · 1,260 yrs",
+     "papal",
+     ""
+    ],
+    [
+     1844,
+     2050,
+     "Judgment sits",
+     "y1844",
+     "",
+     "on"
+    ],
+    [
+     2050,
+     2200,
+     "Son of man",
+     "coming",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "d8",
+   "name": "Daniel 8",
+   "sub": "Ram & goat",
+   "cells": [
+    [
+     -539,
+     -331,
+     "Ram",
+     "persia",
+     "ram"
+    ],
+    [
+     -331,
+     -168,
+     "Goat · four horns",
+     "greece",
+     "goat"
+    ],
+    [
+     -168,
+     1798,
+     "Little horn “exceeding great”",
+     "rome",
+     ""
+    ],
+    [
+     1798,
+     2050,
+     "Sanctuary cleansed (8:14)",
+     "y1844",
+     ""
+    ],
+    [
+     2050,
+     2200,
+     "Broken without hand",
+     "coming",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "d9",
+   "name": "Daniel 9",
+   "sub": "Seventy weeks",
+   "cells": [
+    [
+     -457,
+     27,
+     "7 + 62 weeks to the Messiah",
+     "decree",
+     ""
+    ],
+    [
+     27,
+     34,
+     "1 wk",
+     "cross",
+     ""
+    ],
+    [
+     34,
+     1844,
+     "…the rest of the 2,300 years (1,810)",
+     "stephen",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "d11",
+   "name": "Daniel 11–12",
+   "sub": "Kings of north & south",
+   "cells": [
+    [
+     -539,
+     -331,
+     "Persian kings (11:2)",
+     "persia",
+     ""
+    ],
+    [
+     -331,
+     -168,
+     "Alexander · four winds",
+     "greece",
+     ""
+    ],
+    [
+     -168,
+     476,
+     "Rome · prince of the covenant",
+     "rome",
+     ""
+    ],
+    [
+     476,
+     1798,
+     "Abomination · persecution",
+     "papal",
+     ""
+    ],
+    [
+     1798,
+     2050,
+     "Time of the end (12:4)",
+     "y1798",
+     ""
+    ],
+    [
+     2050,
+     2200,
+     "Michael stands up",
+     "coming",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "rev",
+   "name": "Revelation",
+   "sub": "Parallels",
+   "cells": [
+    [
+     -168,
+     476,
+     "Dragon (12:3–4)",
+     "rome",
+     ""
+    ],
+    [
+     538,
+     1798,
+     "Sea beast · 42 months (13)",
+     "papal",
+     ""
+    ],
+    [
+     1844,
+     2050,
+     "Hour of judgment (14:7)",
+     "y1844",
+     "",
+     "on"
+    ],
+    [
+     2050,
+     2200,
+     "Every eye (1:7)",
+     "coming",
+     ""
+    ]
+   ]
+  }
+ ]
+}

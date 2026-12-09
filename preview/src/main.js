@@ -24,6 +24,7 @@ import { createV16 } from './v16.js?v=20261208v26';
 import { createV17 } from './v17.js?v=20261208v26';
 import { createV18 } from './v18.js?v=20261208v26';
 import { createV24 } from './v24.js?v=20261208v26';
+import { createProphecy } from './prophecy.js?v=20261209p1';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
@@ -57,6 +58,7 @@ const v16 = createV16({ director, history, v7, params }); window.v16 = v16;
 const v17 = createV17({ world, director, history, params }); window.v17 = v17;
 createV18({ history });
 createV24({ director, history });
+const prophecy = await createProphecy({ world, director, history, ui, params }); window.prophecy = prophecy; // draft: Prophecy (extended timeline)
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('back', () => director.unfocus());
@@ -121,7 +123,7 @@ resumeAfterSwap({ director, history });
 const clock = new THREE.Clock(); let t = 0;
 world.renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05); t += dt;
-  world.controls.update(); director.update(t, dt); history.update(t, dt); world.update(t, dt); v7 && v7.update(t); v9.update(t, dt); v10.update(t, dt); v16.update(t, dt); v17.update(t, dt);
+  world.controls.update(); director.update(t, dt); history.update(t, dt); prophecy.update(t, dt); world.update(t, dt); v7 && v7.update(t); v9.update(t, dt); v10.update(t, dt); v16.update(t, dt); v17.update(t, dt);
   glyphs.update(t, dt, world.camera, director.state !== 'stone');
   const show = {}, opts = {}; let active = null;
   if (!history.active && director.state === 'exploded') { director.list.forEach(sec => (show[sec.name] = { sec, desc: true })); opts.succ = statue.sections; active = hovered && hovered.name; if (innerWidth <= 600) { opts.mobileX = true; opts.succ = null; } }
