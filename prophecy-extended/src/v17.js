@@ -76,7 +76,11 @@ export function createV17({ world, director, history, params }) {
         soft = acc / wsum; }
       vec3 col = mix(uDark, uLite, smoothstep(.35, .9, n) * (1. - r * .6));
       float al = a * vA * uOp * soft;
-      al *= 1. + (h(gl_FragCoord.xy + uTime) - .5) * .06; col += (h(gl_FragCoord.yx * 1.31 + uTime * 3.) - .5) * .0045;
+      // p3: the sin-hash dither above degenerates into a structured pattern on some GPUs (a 1 px-tall checkerboard: horizontal
+      // scanlines whose phase flips every ~39 px, seen as a grid of fine lines on the clouds). Interleaved gradient noise is a
+      // well-distributed, pattern-free dither; static, so it does not shimmer.
+      float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+      al *= 1. + (ign - .5) * .06; col += (ign - .5) * .0045;
       gl_FragColor = vec4(col, al); }`;
   function layer(n) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.setIndex(q.index); g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
