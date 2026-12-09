@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { makeTex } from './glyphs.js';
+import { makeTex } from './glyphs.js?v=20261208v26';
+import { grantUnlock } from './statueGLB.js?v=20261208v26';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,7 +24,7 @@ function dingirTex(col = 'rgba(255,205,140,1)') {
 const DINGIR_SVG = `<svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg>`;
 
 export async function createV7({ world, director, history, callouts, glyphs, statue, params }) {
-  const D = await fetch('data/v7.json').then(r => r.json());
+  const D = await fetch('data/v7.json?v=20261208v26').then(r => r.json());
   const canvas = world.renderer.domElement;
 
   // ---------- discovery tablet
@@ -31,8 +32,15 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const dBtn = $(`<button id="dtab-btn" class="clay-btn" title="The hidden tablet">${DINGIR_SVG}<b>Tablet</b><span></span></button>`); document.body.appendChild(dBtn);
   const dPan = $(`<aside id="dtab"><div class="dt-h">The Hidden Tablet</div><div class="dt-sub">Ten wedge-signs are hidden around the vision. Find them all.</div><div class="dt-grid">${SPOTS.map(([id, n, d]) => `<div class="dt-slot" data-id="${id}">${DINGIR_SVG}<b>${esc(n)}</b><i>${esc(d)}</i></div>`).join('')}</div><div class="dt-done">“The God of heaven shall set up a kingdom, which shall never be destroyed.” · Daniel 2:44</div><button class="ghost dt-x">Close</button></aside>`); document.body.appendChild(dPan);
   function renderTablet() { dBtn.querySelector('span').innerHTML = `<em>${found.size}</em> / ${SPOTS.length}`; dPan.querySelectorAll('.dt-slot').forEach(s => s.classList.toggle('on', found.has(s.dataset.id))); dPan.classList.toggle('complete', found.size === SPOTS.length); }
-  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); return true; }
-  dBtn.onclick = () => dPan.classList.toggle('on'); dPan.querySelector('.dt-x').onclick = () => dPan.classList.remove('on'); renderTablet();
+  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); if (found.size === SPOTS.length) setTimeout(() => grantUnlock('new'), 2900); /* v23: all ten wedge-signs open the Great Image */ dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); return true; }
+  dBtn.onclick = e => { e.stopPropagation(); dPan.classList.toggle('on'); };
+  dPan.querySelector('.dt-x').onclick = () => dPan.classList.remove('on');
+  document.addEventListener('pointerdown', e => {
+    if (!dPan.classList.contains('on')) return;
+    if (e.target.closest('#dtab, #dtab-btn')) return;
+    dPan.classList.remove('on');
+  }, true);
+  renderTablet(); if (found.size === SPOTS.length) grantUnlock('new', true); // v23: progress from before the locks counts (silently)
   const toastEl = $(`<div id="v7toast"></div>`); document.body.appendChild(toastEl);
   function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('on'), 2600); }
   // 3D hidden signs: platform corner, Ur on the map, above the head (exploded only)
@@ -85,19 +93,26 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const cxBtn = $(`<button id="codex-btn" class="clay-btn" title="Number codex: catch the drifting numbers"><i>𒐕</i><b>Codex</b><span></span></button>`); document.body.appendChild(cxBtn);
   const texCache = {};
   function openCodex(n) {
-    n = String(n); const c = D.codex[n]; if (!c) return; caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } renderCodexBtn();
-    const ill = cx.querySelector('.cx-ill'); ill.innerHTML = ''; const t = texCache[n] || (texCache[n] = makeTex([[+n]], n)); const im = t.image; im.className = 'cx-num'; ill.appendChild(im);
+    n = String(n); const c = D.codex[n]; if (!c) return; const qa = c.kind === 'qa'; if (!qa) { caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } if (Object.keys(D.codex).every(k => D.codex[k].kind === 'qa' || caught.has(k))) grantUnlock('v11d'); /* v23: a full codex opens the Griffin Image */ } renderCodexBtn();
+    const ill = cx.querySelector('.cx-ill'); ill.innerHTML = ''; if (qa) ill.innerHTML = '<div class="cx-q">?</div>'; else { const t = texCache[n] || (texCache[n] = makeTex([[+n]], n)); const im = t.image; im.className = 'cx-num'; ill.appendChild(im); } cx.classList.toggle('qa', qa);
     cx.querySelector('.cx-title').textContent = c.title; cx.querySelector('.cx-refs').textContent = c.refs; cx.querySelector('.cx-lead').textContent = c.lead; 
-    cx.querySelector('.cx-others').innerHTML = [[c.sdaLabel || 'Historicist', c.sda], ...c.others].map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('');
-    cx.querySelector('.cx-nav').innerHTML = Object.keys(D.codex).map(k => `<button data-n="${k}" class="${caught.has(k) ? 'got' : ''} ${k === n ? 'cur' : ''}">${caught.has(k) ? k : '·'}</button>`).join('');
+    cx.querySelector('.cx-h').textContent = qa ? c.head : 'Readings';
+    cx.querySelector('.cx-others').innerHTML = qa ? c.qa.map(([h, t]) => `<li class="cx-qa"><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('') : [[c.sdaLabel || 'Historicist', c.sda], ...c.others].map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('');
+    cx.querySelector('.cx-nav').innerHTML = Object.keys(D.codex).map(k => D.codex[k].kind === 'qa' ? `<button data-n="${k}" class="got qn ${k === n ? 'cur' : ''}">${esc(D.codex[k].nav || '?')}</button>` : `<button data-n="${k}" class="${caught.has(k) ? 'got' : ''} ${k === n ? 'cur' : ''}">${caught.has(k) ? k : '·'}</button>`).join('');
     cx.querySelector('.cx-sign').classList.toggle('got', found.has('codex'));
     cx.classList.add('on'); wasPlaying = history.active && history.st.playing; if (wasPlaying) history.pause(); paused = true;
   }
   let wasPlaying = false, paused = false;
   function closeCodex() { cx.classList.remove('on'); paused = false; }
-  cx.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && caught.has(b.dataset.n)) openCodex(b.dataset.n); if (e.target.closest('.cx-x') || e.target === cx) closeCodex(); });
+  cx.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && (caught.has(b.dataset.n) || (D.codex[b.dataset.n] && D.codex[b.dataset.n].kind === 'qa'))) openCodex(b.dataset.n); if (e.target.closest('.cx-x') || e.target === cx) closeCodex(); });
   function renderCodexBtn() { cxBtn.querySelector('span').innerHTML = `<em>${caught.size}</em> / 7`; }
-  cxBtn.onclick = () => openCodex([...caught][0] || '7'); renderCodexBtn();
+  cxBtn.onclick = e => { e.stopPropagation(); if (cx.classList.contains('on')) closeCodex(); else openCodex([...caught][0] || '7'); }; renderCodexBtn(); if (Object.keys(D.codex).every(k => D.codex[k].kind === 'qa' || caught.has(k))) grantUnlock('v11d', true);
+  // tap outside closes codex
+  document.addEventListener('pointerdown', e => {
+    if (!cx.classList.contains('on')) return;
+    if (e.target.closest('#codex .cx-tab, #codex-btn')) return;
+    closeCodex();
+  }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape') { closeCodex(); closeBeast(); dPan.classList.remove('on'); } });
 
   // ---------- narration (v10): one dropdown chooses who speaks: off, the three guides, the Bible (KJV) or Kids.
@@ -108,14 +123,21 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const GK = 'dan2-narr10'; let guide = localStorage.getItem('dan2-guide') || 'historian', choice = localStorage.getItem(GK) || (localStorage.getItem('dan2-narr') === 'off' ? 'off' : guide);
   if (params.get('guide') in D.guides) choice = params.get('guide'); if (choice !== 'off' && !D.guides[choice]) choice = 'historian'; if (choice !== 'off') guide = choice;
   let narrate = choice !== 'off'; const synth = window.speechSynthesis;
-  let VO = null; fetch('data/voices/manifest10.json').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
+  let VO = null; fetch('data/voices/manifest10.json?v=20261208v26').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
   function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f : null; }
   function stop() { synth && synth.cancel(); if (voEl) { voEl.pause(); voEl = null; window.__vo = null; } pending = 0; }
   // key: event index, 't-<tale>' or 'v-<view>'; who: force a narrator (views always read the KJV)
   function speak(text, key = Math.round(history.st.s), who) {
-    if (!narrate) return; stop(); const g0 = guide; if (who) guide = who; const f = voFile(key); guide = g0; if (typeof key === 'number') history.spokenAt = key;
+    if (!narrate) return;
+    // Per-event: never restart the same event index (History restart guard). Guide changes clear spokenAt.
+    if (typeof key === 'number' && history.spokenAt === key) {
+      try { console.debug('[narr] skip-repeat', key); } catch (e) {}
+      return;
+    }
+    stop(); const g0 = guide; if (who) guide = who; const f = voFile(key); guide = g0; if (typeof key === 'number') history.spokenAt = key;
+    try { console.info('[narr] Audio.play', { key, who: who || guide, file: !!f }); window.__narrPlays = (window.__narrPlays || []).concat([{ t: performance.now(), key, file: f || null }]); } catch (e) {}
     if (f) { const el = voEl = new Audio(f); window.__vo = el; pending = performance.now(); el.volume = 1; el.muted = !!(window.__v9 && !window.__v9.on); el.play().then(() => (pending = 0)).catch(() => { pending = 0; if (voEl === el) voEl = null; }); el.onended = () => { if (voEl === el) { voEl = null; window.__vo = null; } }; el.onerror = () => { pending = 0; if (voEl === el) voEl = null; }; return; }
-    if (synth && text && !(window.__v9 && !window.__v9.on)) { const u = new SpeechSynthesisUtterance(text); u.lang = { en: 'en-US', ru: 'ru-RU', es: 'es-ES' }[LANG]; synth.speak(u); }
+    if (synth && text && !(window.__v9 && !window.__v9.on)) { const u = new SpeechSynthesisUtterance(text); u.lang = { en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR' }[LANG]; synth.speak(u); }
   }
   const busy = () => (pending && performance.now() - pending < 4000) || !!(voEl && !voEl.paused && !voEl.ended) || !!(synth && synth.speaking);
   history.narrBusy = busy; history.narrOn = () => narrate;
@@ -125,8 +147,11 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const listeners = [];
   function setChoice(c, silent) {
     choice = c; narrate = c !== 'off'; if (narrate) guide = c; try { localStorage.setItem(GK, c); if (narrate) localStorage.setItem('dan2-guide', c); } catch (e) { }
-    if (!narrate) stop(); history.refreshCard && history.refreshCard(); listeners.forEach(f => f(c));
-    if (narrate && !silent && history.active) { const l = history.guideLine(Math.round(history.st.s)); l && speak(l.text); }
+    if (!narrate) stop();
+    // Reset spokenAt so a guide change can re-read the current event once (via refreshCard → showEvent), not twice
+    if (history.active) history.spokenAt = null;
+    history.refreshCard && history.refreshCard(); listeners.forEach(f => f(c));
+    // Do NOT speak here — refreshCard → showEvent owns the single restart after camera settle
   }
   if (!synth && !window.fetch) narrate = false;
   const narr = { get choice() { return choice; }, get guide() { return guide; }, get on() { return narrate; }, order: ORDER, names: NAMES, set: setChoice, onChange: f => listeners.push(f), speak, stop, busy, voFile };
@@ -159,10 +184,10 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
 
   // ---------- picking (called by main before its own click handling); returns true when consumed
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  function click(e) {
+  function click(e, maxD = Infinity) { // v17: maxD = distance to the statue piece under the pointer; signs behind it don't take the click
     ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera);
-    const n = glyphs.hit(ray); if (n) { openCodex(n); return true; }
-    for (const id in spr) { const s = spr[id]; if (!s.visible || found.has(id)) continue; if (ray.ray.distanceToPoint(s.position) < s.scale.x * 1.4) { discover(id); return true; } }
+    const n = glyphs.hit(ray, maxD); if (n) { openCodex(n); return true; }
+    for (const id in spr) { const s = spr[id]; if (!s.visible || found.has(id)) continue; if (ray.ray.origin.distanceTo(s.position) > maxD) continue; if (ray.ray.distanceToPoint(s.position) < s.scale.x * 1.4) { discover(id); return true; } }
     return false;
   }
   if (params.has('beast')) setTimeout(() => openBeast(params.get('beast')), 800);

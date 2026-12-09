@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js';
+import { LANGS } from './i18n.js?v=20261208v26';
+import { grantUnlock } from './statueGLB.js?v=20261208v26';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -13,15 +14,17 @@ const ICON = {
   lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg>',
   caret: '<svg class="cr" viewBox="0 0 10 10"><path d="M2 6.5 5 3.5 8 6.5"/></svg>',
   quiz: '<svg viewBox="0 0 24 24" class="qi"><path d="M9 9.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6"/><circle cx="12" cy="17.6" r=".9"/></svg>',
-  tales: '<svg viewBox="0 0 24 24" class="qi"><path d="M5 4h10l4 4v12H5z"/><path d="M8 10h8M8 13.5h8M8 17h5"/></svg>',
+  tales: '<svg viewBox="0 0 24 24" class="qi" aria-hidden="true"><path d="M12 2.8c1.8 2.6 5.2 4.8 5.2 8.6A5.2 5.2 0 0 1 12 16.6 5.2 5.2 0 0 1 6.8 11.4C6.8 7.6 10.2 5.4 12 2.8z"/><path d="M12 8.5c.9 1.2 2.2 2.1 2.2 3.6A2.2 2.2 0 0 1 12 14.3a2.2 2.2 0 0 1-2.2-2.2c0-1.5 1.3-2.4 2.2-3.6z"/><path d="M9.2 18.2h5.6M10.2 20.2h3.6"/></svg>',
 };
-const TALE_POS = { furnace: [-330, 0, -480], den: [380, 0, -580], tree: [430, 0, -660] }; // v12: Hunyuan furnace/tree come back closer; low-poly den stays far // v11 fb: pushed far back so the low-poly only reads as silhouettes
+const TALE_POS = { furnace: [-330, 0, -480], den: [-520, 0, -200], tree: [430, 0, -660] }; // v13: den far from the tree (west of Babylon) // v12: Hunyuan furnace/tree come back closer; low-poly den stays far // v11 fb: pushed far back so the low-poly only reads as silhouettes
 const TALE_AT = { 1: ['furnace', 'tree'], 2: ['wall', 'den'] };
 
 export async function createV10({ world, director, history, v7, statue, params }) {
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
-  const [SRC, QZ] = await Promise.all([fetch('data/sources.json').then(r => r.json()), fetch('data/quiz.json').then(r => r.json())]);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261208v26').then(r => r.json()), fetch('data/quiz.json?v=20261208v26').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
+  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v11f', true); } catch (e) { } // v23: an earlier pass counts (silently)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -36,7 +39,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   }
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.dd')) document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
   addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
-  const short = { historian: NR?.names?.historian, daniel: NR?.names?.daniel, nebuchadnezzar: NR?.names?.nebuchadnezzar, bible: { en: 'KJV Bible', ru: 'Библия', es: 'Biblia' }[LANG], kids: NR?.names?.kids, off: { en: 'Off', ru: 'Выкл.', es: 'Apagado' }[LANG] };
+  const short = { historian: NR?.names?.historian, daniel: NR?.names?.daniel, nebuchadnezzar: NR?.names?.nebuchadnezzar, bible: { en: 'KJV Bible', ru: 'Библия', es: 'Biblia', pt: 'Bíblia' }[LANG], kids: NR?.names?.kids, off: { en: 'Off', ru: 'Выкл.', es: 'Apagado', pt: 'Desligado' }[LANG] };
   const narrDD = dropdown('dd-narr', ICON.narr, () => { const n = narr.names(); return [['off', n.off, short.off], ...narr.order.map(g => [g, n[g], short[g]])]; }, () => narr.choice, k => { narr.set(k); if (!history.active && k !== 'off') readView(true); }, T('Narration'));
   narr.onChange(() => narrDD.render());
   const langDD = dropdown('dd-lang', ICON.lang, () => Object.entries(LANGS).map(([k, n]) => [k, n, k.toUpperCase()]), () => LANG, k => {
@@ -45,7 +48,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   }, 'Language');
   const snd = hctrl.querySelector('.snd');
   const vctrl = $(`<div id="vctrl"></div>`); document.body.appendChild(vctrl);
-  function placeCtrls() { const host = history.active ? hctrl : vctrl; narrDD.style.display = history.active ? '' : 'none'; if (snd.parentNode !== host) { host.appendChild(snd); host.appendChild(narrDD); host.appendChild(langDD); } }
+  function placeCtrls() { const host = history.active ? hctrl : vctrl; narrDD.style.display = ''; narrDD.classList.toggle('in-hist', !!history.active); if (snd.parentNode !== host || narrDD.parentNode !== host || langDD.parentNode !== host) { host.appendChild(snd); host.appendChild(narrDD); host.appendChild(langDD); } }
   placeCtrls(); document.documentElement.lang = LANG;
 
   // ---------------------------------------------------------------- Bible reading in Assembled / Exploded / focus / Stone
@@ -57,13 +60,22 @@ export async function createV10({ world, director, history, v7, statue, params }
 
   // ---------------------------------------------------------------- recorded battle, ducked under the voice
   const battles = []; let bk = 0;
-  history.onBattleSfx = () => { if (!window.__v9 || !window.__v9.on) return; const a = new Audio(`data/audio/battle_${bk++ % 2}.mp3`); a.volume = 0; a.play().catch(() => { }); a.v = 0; battles.push(a); a.onended = () => battles.splice(battles.indexOf(a), 1); };
+  // v23: the major battles also get a 13 s cut of 'Medieval battle 1500 AD' (klavo1985, Freesound 349382, CC0), mixed in under the existing clip:
+  // 2 s fade-in / 3 s fade-out baked into the file (-25 LUFS) and a lower play level (.4 vs .62), so it sits around the music bed, never over the battle clip.
+  // Carchemish 605 BC, Jerusalem 587/586 BC, Gaugamela 331 BC, Pydna 168 BC, the Temple burns AD 70 (539 BC Babylon fell 'without battle' and AD 476 was a deposition, so they keep the normal clip only).
+  // v26: the medieval clip (battle_med2.mp3, -15.2 LUFS, ~3.5 dB louder than the normal clip, peak -3.9 dBFS, played at 1.45x the normal level) REPLACES the normal clip on
+  // an irregular set of battles. Every battle event: 605 Carchemish M, 586 Jerusalem N, 539 Babylon N, 334 Granicus M, 333 Issus N,
+  // 331 Gaugamela M, 168 Pydna M, 63 Pompey N, 30 Alexandria M, AD 70 Jerusalem N, AD 476 Ravenna N.
+  const MED = new Set([-605, -334, -331, -168, -30]);
+  const addBattle = (src, lvl, med) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl; a.med = !!med; battles.push(a); window.__battleLog && window.__battleLog.push({ src, at: performance.now(), a }); a.onended = () => battles.splice(battles.indexOf(a), 1); };
+  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261208v26', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
 
   // ---------------------------------------------------------------- sources + staged cards + tale glints
   const srcPan = $(`<aside id="srcpan" class="clayf"><button class="ghost sp-x">Close <kbd>Esc</kbd></button><div class="sp-eyebrow">Primary sources</div><h3 class="sp-title"></h3><div class="sp-list"></div></aside>`); document.body.appendChild(srcPan);
   function openSources(idx) {
     const ids = SRC.events[String(idx)] || []; const e = history.events[idx]; srcPan.querySelector('.sp-title').textContent = `${e.date} · ${e.title}`;
-    srcPan.querySelector('.sp-list').innerHTML = ids.map(id => { const x = SRC.items[id]; return `<figure class="sp-it"><img src="${x.img}" alt="${esc(x.name)}" loading="lazy"><figcaption><b>${esc(x.name)}</b><i>${esc(x.where)}</i><blockquote>${esc(x.quote)}</blockquote><p>${esc(x.note)}</p><div class="sp-links"><a href="${x.museum}" target="_blank" rel="noopener">${esc(T('Museum page'))} ↗</a><a href="${x.file}" target="_blank" rel="noopener" class="cr">${esc(x.credit)}</a></div></figcaption></figure>`; }).join('');
+    srcPan.querySelector('.sp-list').innerHTML = ids.map(id => { const x = SRC.items[id]; const seal = `<div class="sp-seal sp-${x.kind === 'scripture' ? 'scr' : 'his'}">${x.kind === 'scripture' ? '<svg viewBox="0 0 48 48"><path d="M10 9h24c3 0 5 2 5 5v25H15c-3 0-5-2-5-5z"/><path d="M10 34c0-3 2-5 5-5h24M16 15h16M16 20h16M16 25h11"/></svg>' : '<svg viewBox="0 0 48 48"><path d="M8 40h32M10 36h28M12 14h24M14 14v22M21 14v22M27 14v22M34 14v22M8 14l16-7 16 7"/></svg>'}<span>${esc(T(x.kind === 'scripture' ? 'Scripture' : 'Historian'))}</span></div>`;
+      return `<figure class="sp-it${x.img ? '' : ' sp-txt'}">${x.img ? `<img src="${x.img}" alt="${esc(x.name)}" loading="lazy">` : seal}<figcaption><b>${esc(x.name)}</b><i>${esc(x.where)}</i><blockquote>${esc(x.quote)}</blockquote><p>${esc(x.note)}</p><div class="sp-links">${x.museum ? `<a href="${x.museum}" target="_blank" rel="noopener">${esc(T('Museum page'))} ↗</a>` : ''}${x.link ? `<a href="${x.link}" target="_blank" rel="noopener">${esc(x.linkLabel || T('Read the text'))} ↗</a>` : ''}${x.file ? `<a href="${x.file}" target="_blank" rel="noopener" class="cr">${esc(x.credit)}</a>` : ''}</div></figcaption></figure>`; }).join('');
     srcPan.classList.add('on'); pauseHist();
   }
   srcPan.addEventListener('click', e => { if (e.target.closest('.sp-x')) srcPan.classList.remove('on'); });
@@ -83,31 +95,74 @@ export async function createV10({ world, director, history, v7, statue, params }
   const share = document.getElementById('share'); if (share) tools.prepend(share);
 
   // ---------------------------------------------------------------- quiz
-  const QK = 'dan2-quiz'; let best = +(localStorage.getItem(QK) || 0);
-  const qz = $(`<div id="quiz"><div class="qz-tab clayf"><div class="qz-top"><span class="qz-h">${esc(T('Interpret the dream'))}</span><span class="qz-n"></span></div><div class="qz-ill"><img alt=""></div><h3 class="qz-q"></h3><div class="qz-a"></div><div class="qz-fb"><b></b><span class="qz-why"></span><i class="qz-ref"></i></div><div class="qz-nav"><button class="qz-next">Next</button><button class="ghost qz-x">Close <kbd>Esc</kbd></button></div></div></div>`); document.body.appendChild(qz);
-  let order = [], qi = 0, score = 0, answered = false;
-  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  function renderBest() { qBtn.querySelector('span').innerHTML = best ? `<em>${best}</em> / ${QZ.length}` : `<em>–</em>`; }
-  function startQuiz() { order = shuffle(QZ.map((_, i) => i)); qi = 0; score = 0; showQ(); qz.classList.add('on'); pauseHist(); }
+  const qz = $(`<div id="quiz"><div class="qz-tab clayf">
+    <div class="qz-pick"><div class="qz-h">${esc(T('Interpret the dream'))}</div>
+      <p class="qz-pick-l">${esc(T('Choose a level · score 6 of 8 to pass'))}</p>
+      <button data-lv="young" class="clayc qz-lv"><b>${esc(T('Young Explorer'))}</b><span>${esc(T('Clearer questions · a gentle start'))}</span></button>
+      <button data-lv="scholar" class="clayc qz-lv"><b>${esc(T('Scholar'))}</b><span>${esc(T('Closer reading · denser details'))}</span></button>
+    </div>
+    <div class="qz-play" hidden>
+      <div class="qz-top"><span class="qz-h"></span><span class="qz-n"></span></div>
+      <div class="qz-ill"><img alt=""></div><h3 class="qz-q"></h3><div class="qz-a"></div>
+      <div class="qz-fb"></div><div class="qz-nav"><button class="qz-next clayc" disabled>${esc(T('Next'))}</button></div>
+    </div>
+    <button class="qz-x">Close · Esc</button></div></div>`);
+  document.body.appendChild(qz);
+  let order = [], qi = 0, score = 0, answered = false, curLv = null, QZ = [];
+  function bestKey(id) { return 'dan2-quiz-best-' + id; }
+  function renderBest() {
+    const ys = +localStorage.getItem(bestKey('young')) || 0, ss = +localStorage.getItem(bestKey('scholar')) || 0;
+    const best = Math.max(ys, ss); qBtn.querySelector('span').innerHTML = best ? `<em>${best}</em> / 8` : `<em>–</em>`;
+  }
+  function openPick() { qz.querySelector('.qz-pick').hidden = false; qz.querySelector('.qz-play').hidden = true; qz.classList.remove('done', 'answered'); qz.classList.add('on'); pauseHist(); }
+  function startQuiz(lv) {
+    curLv = QLEVELS.find(l => l.id === lv) || QLEVELS[0]; QZ = curLv.questions; order = shuffle(QZ.map((_, i) => i)).slice(0, curLv.draw || 8); qi = 0; // v16: the Scholar pool is larger than one run score = 0;
+    qz.querySelector('.qz-pick').hidden = true; qz.querySelector('.qz-play').hidden = false;
+    const ph = qz.querySelector('.qz-play .qz-h'); if (ph) ph.textContent = T(curLv.name); showQ();
+  }
   function showQ() {
     const x = QZ[order[qi]]; answered = false; qz.classList.remove('done', 'answered');
-    qz.querySelector('.qz-n').textContent = `${qi + 1} / ${QZ.length}`; qz.querySelector('.qz-ill img').src = x.img; qz.querySelector('.qz-q').textContent = x.q;
-    qz.querySelector('.qz-a').innerHTML = shuffle(x.a.map((t, i) => [t, i])).map(([t, i]) => `<button data-i="${i}">${esc(t)}</button>`).join('');
-    qz.querySelector('.qz-next').textContent = T(qi < QZ.length - 1 ? 'Next' : 'See result');
+    qz.querySelector('.qz-n').textContent = `${qi + 1} / ${order.length}`; qz.querySelector('.qz-ill img').src = x.img; qz.querySelector('.qz-q').textContent = x.q;
+    const a = qz.querySelector('.qz-a'); a.innerHTML = ''; const opts = shuffle(x.a.map((t, i) => [t, i]));
+    opts.forEach(([t, i]) => { const b = $(`<button data-i="${i}">${esc(t)}</button>`); a.appendChild(b); });
+    qz.querySelector('.qz-fb').innerHTML = ''; qz.querySelector('.qz-next').disabled = true; qz.querySelector('.qz-next').textContent = T(qi < order.length - 1 ? 'Next' : 'See result');
   }
+  qz.querySelectorAll('[data-lv]').forEach(btn => {
+    btn.type = 'button';
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); startQuiz(btn.dataset.lv); });
+  });
   qz.addEventListener('click', e => {
+    if (e.target.closest('[data-lv]')) return; // handled above
+    if (e.target.closest('.qz-x') || e.target === qz) { qz.classList.remove('on'); return; }
+    if (e.target.closest('.qz-tab') && !e.target.closest('.qz-a, .qz-next, .qz-x')) return; // don't dismiss on tablet chrome
     const b = e.target.closest('.qz-a button'); const x = QZ[order[qi]];
-    if (b && !answered) { answered = true; const ok = b.dataset.i === '0'; if (ok) score++; b.classList.add(ok ? 'ok' : 'no'); qz.querySelector('.qz-a [data-i="0"]').classList.add('ok'); qz.classList.add('answered');
-      qz.querySelector('.qz-fb b').textContent = T(ok ? 'Correct.' : 'Not quite.'); qz.querySelector('.qz-why').textContent = x.why; qz.querySelector('.qz-ref').textContent = x.ref; }
-    if (e.target.closest('.qz-next')) { if (!answered && !qz.classList.contains('done')) return; if (qz.classList.contains('done')) return startQuiz(); if (qi < QZ.length - 1) { qi++; showQ(); } else finish(); }
-    if (e.target.closest('.qz-x') || e.target === qz) qz.classList.remove('on');
+    if (b && !answered && x) {
+      answered = true; const ok = b.dataset.i === '0'; if (ok) score++; b.classList.add(ok ? 'ok' : 'no');
+      const right = qz.querySelector('.qz-a [data-i="0"]'); if (right) right.classList.add('ok');
+      qz.classList.add('answered'); qz.querySelector('.qz-fb').innerHTML = `<b>${ok ? T('Correct') : T('Not quite')}</b> ${esc(x.why || '')}<i>${esc(x.ref || '')}</i>`;
+      qz.querySelector('.qz-next').disabled = false;
+    }
+    if (e.target.closest('.qz-next')) {
+      if (!answered && !qz.classList.contains('done')) return;
+      if (qz.classList.contains('done')) return openPick();
+      if (qi < order.length - 1) { qi++; showQ(); } else finish();
+    }
   });
   function finish() {
-    qz.classList.add('done'); qz.classList.remove('answered'); try { if (localStorage.getItem('dan2-unlock-classic') !== '1') { localStorage.setItem('dan2-unlock-classic', '1'); dispatchEvent(new CustomEvent('dan2-unlock', { detail: 'classic' })); } } catch (e) { } best = Math.max(best, score); try { localStorage.setItem(QK, best); } catch (e) { } renderBest();
-    qz.querySelector('.qz-n').textContent = ''; qz.querySelector('.qz-ill img').src = 'data/quiz/stone.webp'; qz.querySelector('.qz-q').textContent = `${score} / ${QZ.length}`;
-    qz.querySelector('.qz-a').innerHTML = `<p class="qz-end">${esc(T('“The dream is certain, and the interpretation thereof sure.” Daniel 2:45'))}</p>`; qz.querySelector('.qz-next').textContent = T('Play again');
+    qz.classList.add('done'); qz.classList.remove('answered');
+    const pass = score >= (curLv.pass || 6);
+    if (pass) grantUnlock('v11f'); // v23: passing any quiz level opens the Lamassu Image
+    try { const k = bestKey(curLv.id); if (score > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, String(score)); } catch (e) { }
+    renderBest();
+    qz.querySelector('.qz-n').textContent = pass ? T('Passed') : T('Try again');
+    qz.querySelector('.qz-ill img').src = 'data/quiz/stone.webp';
+    qz.querySelector('.qz-q').textContent = `${score} / ${order.length}`;
+    qz.querySelector('.qz-a').innerHTML = ''; qz.querySelector('.qz-fb').innerHTML = pass
+      ? `<b>${T('Well done')}</b> ${esc(T('You passed this level.'))}`
+      : `<b>${T('Keep studying')}</b> ${esc(T('Score 6 of 8 to pass.'))}`;
+    qz.querySelector('.qz-next').disabled = false; qz.querySelector('.qz-next').textContent = T('Choose level');
   }
-  qBtn.onclick = () => startQuiz(); renderBest();
+  qBtn.onclick = e => { e.stopPropagation(); if (qz.classList.contains('on')) qz.classList.remove('on'); else openPick(); }; renderBest();
 
   // ---------------------------------------------------------------- Tales of Daniel: low-poly places near the wall
   const TK = 'dan2-tales'; let seen = new Set(); try { seen = new Set(JSON.parse(localStorage.getItem(TK) || '[]')); } catch (e) { }
@@ -115,7 +170,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   const fogless = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,200,130,1)'); g.addColorStop(.35, 'rgba(255,130,50,.45)'); g.addColorStop(1, 'rgba(120,40,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const glow = (s, o = .5) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: o, fog: false })); m.scale.setScalar(s); m.userData.o = o; return m; };
-  const brick = fogless(0x2a1d15), dark = fogless(0x120c09), stoneM = fogless(0x2c2621), bark = fogless(0x22170f, { flatShading: true }), leaf = fogless(0x1d2016, { flatShading: true }), barkLit = fogless(0x3a2818, { flatShading: true, emissive: 0x1c120a, fog: false }), leafLit = fogless(0x33402a, { flatShading: true, emissive: 0x2c3a18, fog: false }), bandM = new THREE.MeshStandardMaterial({ color: 0x6b5035, metalness: .8, roughness: .5, envMap: world.envMap, envMapIntensity: .5 });
+  const brick = fogless(0x1a1410), dark = fogless(0x120c09), stoneM = fogless(0x2c2621), bark = fogless(0x22170f, { flatShading: true }), leaf = fogless(0x1d2016, { flatShading: true }), barkLit = fogless(0x3a2818, { flatShading: true, emissive: 0x1c120a, fog: false }), leafLit = fogless(0x33402a, { flatShading: true, emissive: 0x2c3a18, fog: false }), bandM = new THREE.MeshStandardMaterial({ color: 0x6b5035, metalness: .8, roughness: .5, envMap: world.envMap, envMapIntensity: .5 });
   const TALES = {};
   function mk(k, g, focusY, glows) { g.position.set(...TALE_POS[k]); world.scene.add(g); g.traverse(o => { if (o.isMesh) { o.userData.tale = k; o.castShadow = false; o.receiveShadow = true; } }); TALES[k] = { g, focusY, glows, h: 0 }; }
   { // the furnace (Dan 3): stepped brick kiln with a domed top and a glowing mouth
@@ -123,10 +178,25 @@ export async function createV10({ world, director, history, v7, statue, params }
     const body = new THREE.Mesh(new THREE.CylinderGeometry(15, 17, 22, 9), brick); body.position.y = 16; g.add(body);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(15, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), brick); dome.position.y = 27; g.add(dome);
     const ch = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 10, 6), brick); ch.position.set(4, 44, -3); g.add(ch);
-    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(9, 11), new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: .55, fog: false })); mouth.position.set(0, 10.5, 16.6); g.add(mouth); mouth.userData.flick = 1;
+    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(9, 11), new THREE.MeshBasicMaterial({ color: 0xc45a22, transparent: true, opacity: .28, fog: false })); mouth.position.set(0, 10.5, 16.6); g.add(mouth); mouth.userData.flick = 1;
     const arch = new THREE.Mesh(new THREE.CircleGeometry(4.5, 10, 0, Math.PI), mouth.material); arch.position.set(0, 16, 16.6); g.add(arch);
+    // v13b: four figures in the mouth — three men + a distinct 4th (taller, brighter outline)
+    const figM = new THREE.MeshBasicMaterial({ color: 0x0a0604, transparent: true, opacity: .92, fog: false, depthWrite: false });
+    const figGlow = new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: .55, fog: false, depthWrite: false, blending: THREE.AdditiveBlending });
+    const men = new THREE.Group(); men.position.set(0, 9.2, 16.2); men.userData.keepFigs = true;
+    [[-2.4, 0, 1], [0, 0, 0], [2.4, 0, 1]].forEach(([x, y, z], i) => {
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(.55, 2.2, 3, 6), figM); body.position.set(x, 1.6, z); men.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.42, 6, 5), figM); head.position.set(x, 3.2, z); men.add(head);
+    });
+    // 4th figure — taller, luminous outline ("like the Son of God")
+    const fourth = new THREE.Group(); fourth.position.set(0, 0.4, -0.6);
+    const fBody = new THREE.Mesh(new THREE.CapsuleGeometry(.7, 3.4, 3, 6), figM); fBody.position.y = 2.2; fourth.add(fBody);
+    const fHead = new THREE.Mesh(new THREE.SphereGeometry(.5, 6, 5), figM); fHead.position.y = 4.4; fourth.add(fHead);
+    const halo = new THREE.Mesh(new THREE.CapsuleGeometry(.95, 3.8, 3, 8), figGlow); halo.position.y = 2.3; fourth.add(halo);
+    const hGlow = glow(8, .35); hGlow.position.set(0, 3.5, .5); fourth.add(hGlow); men.add(fourth);
+    g.add(men);
     const gl = glow(34, .32); gl.position.set(0, 12, 20); g.add(gl); const gl2 = glow(14, .25); gl2.position.set(4, 51, -3); g.add(gl2);
-    g.rotation.y = .45; mk('furnace', g, 18, [gl, gl2, mouth]);
+    g.rotation.y = .45; mk('furnace', g, 18, [gl, gl2, mouth, hGlow]);
   }
   { // the great tree (Dan 4): broad canopy, the stump bound with a band of iron and brass
     const g = new THREE.Group(); const trunk = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 6.5, 40, 7), bark); trunk.position.y = 20; g.add(trunk);
@@ -154,6 +224,39 @@ export async function createV10({ world, director, history, v7, statue, params }
   }
   for (const k of ['furnace', 'tree', 'den']) { TALES[k].center = TALES[k].g.position.clone(); TALES[k].center.y = TALES[k].focusY; }
   const pickables = []; for (const k in TALES) TALES[k].g.traverse(o => { if (o.isMesh && o.userData.tale) pickables.push(o); });
+  // v17: distant props (furnace, tree, den) are toned like Babylon's wall line behind them: near-black silhouettes, warmed
+  // at the foot by the city glow, with only a trace of their own lighting. They no longer take the (lighter) scene fog.
+  function toneProp(mt) {
+    if (!mt || mt.userData.tone17) return; mt.userData.tone17 = 1;
+    mt.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPY17;').replace('#include <project_vertex>', '#include <project_vertex>\nvPY17 = (modelMatrix * vec4(transformed, 1.)).y;');
+      sh.uniforms.uBase17 = { value: 0 };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPY17; uniform float uBase17;').replace('#include <fog_fragment>', `{
+        float h17 = vPY17 - uBase17; // height above the ground the prop stands on
+        vec3 sil = mix(vec3(.052, .023, .009), vec3(.005, .0035, .0025), smoothstep(0., 30., vPY17));
+        gl_FragColor.rgb = sil + min(gl_FragColor.rgb, vec3(1.)) * vec3(.2, .13, .075);
+        // v17c: grounded. The old warm foot (sil at y = 0) made a lighter band at the base; sink the bottom into a dark contact shade that
+        // matches the dark earth, and let the silhouette tone return a little above it.
+        vec3 earth = vec3(.0075, .0048, .0032);
+        float contact = 1. - smoothstep(-.5, 5., h17);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, earth, contact * .82);
+        gl_FragColor.rgb *= 1. - .3 * (1. - smoothstep(-.5, 1.6, h17)); }`);
+      mt.userData.uBase17 = sh.uniforms.uBase17;
+    };
+    mt.customProgramCacheKey = () => 'prop17'; mt.needsUpdate = true;
+  }
+  // v13: tales as dark silhouettes + a small dim firepit beside each (furnace/tree/den)
+  for (const k of ['furnace', 'tree', 'den']) {
+    const t = TALES[k]; if (!t) continue;
+    t.g.traverse(o => { if (o.isPointLight) o.intensity *= .15; if (!o.isMesh || !o.material) return; const m = o.material;
+      if (m.color) m.color.multiplyScalar(.22); if ('emissiveIntensity' in m) m.emissiveIntensity = 0; if ('envMapIntensity' in m) m.envMapIntensity = .05; toneProp(m); });
+    (t.glows || []).forEach(g => { if (g.material) g.material.opacity = Math.min(g.material.opacity || .2, .025); if (g.userData) g.userData.o = .025; }); // v17: their additive halos read as grey haze
+    const pit = new THREE.Group(); const bowl = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 1.4, 8), fogless(0x1a120c)); bowl.position.y = .7; pit.add(bowl);
+    const flame = glow(9, .14); flame.position.y = 3.2; pit.add(flame);
+    const pl = new THREE.PointLight(0xff7a2a, .55, 40, 1.5); pl.position.y = 3.5; pit.add(pl);
+    const side = k === 'den' ? 1 : -1; pit.position.set(side * 28, 0, 18); t.g.add(pit); t.firepit = pit;
+  }
+
   // v12: Hunyuan GLBs for the furnace and the tree, loaded lazily (tales opened / list opened / camera drawn near / Babylon era in History).
   // The low-poly versions stay as stand-ins until each model arrives. Fog is thinned on them and warm emissive keeps them glowing in the dark.
   const HQ = { furnace: { f: 'tale_furnace', h: 50, rot: .5, emi: 0xff8a3a, ei: .16, fogK: .45 }, tree: { f: 'tale_tree', h: 86, rot: -.4, emi: 0xffc27a, ei: .3, fogK: .35 } };
@@ -161,22 +264,68 @@ export async function createV10({ world, director, history, v7, statue, params }
   function loadHQ() {
     if (hqStarted || new URLSearchParams(location.search).has('lowtales')) return; hqStarted = true;
     for (const k in HQ) { const o = HQ[k];
-      hqLoader.loadAsync(`models/tales/${o.f}.glb`).then(gl => {
+      hqLoader.loadAsync(`models/tales/${o.f}.glb?v=20261027c`).then(gl => {
         const m = gl.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), sc = o.h / sz.y; m.scale.setScalar(sc);
         box.setFromObject(m); const c = box.getCenter(new THREE.Vector3()); m.position.set(-c.x, -box.min.y, -c.z);
         const piv = new THREE.Group(); piv.add(m); piv.rotation.y = o.rot - TALES[k].g.rotation.y;
         m.traverse(x => { if (!x.isMesh) return; x.userData.tale = k; x.castShadow = false; x.receiveShadow = true; pickables.push(x);
-          const mt = x.material; mt.envMapIntensity = .25; mt.emissive = new THREE.Color(o.emi); mt.emissiveMap = mt.map; mt.emissiveIntensity = o.ei;
-          mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG\n float fdK = fogDensity * ${o.fogK.toFixed(2)}; float fogFactor = 1.0 - exp( - fdK * fdK * vFogDepth * vFogDepth ); gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, vec3( .11, .06, .03 ), .7 ), fogFactor * .92 );\n#endif`); }; // thinner, warmer haze
-          mt.customProgramCacheKey = () => 'talehq' + o.fogK; mt.needsUpdate = true; });
-        TALES[k].g.children.forEach(ch => { if (ch.isMesh && !ch.userData.flick) ch.visible = false; if (ch.userData.flick) ch.visible = false; });
-        TALES[k].g.add(piv); TALES[k].hq = piv; TALES[k].focusY = k === 'tree' ? 40 : 22; TALES[k].center.y = TALES[k].focusY;
-        if (k === 'tree') { const l = new THREE.PointLight(0xffc27a, 3, 220, 0); l.position.set(0, 50, 70); TALES[k].g.add(l); }
-        if (k === 'furnace') { const l = new THREE.PointLight(0xff7a2a, 2.5, 120, 0); l.position.set(0, 14, 30); TALES[k].g.add(l); }
+          const mt = x.material; mt.envMapIntensity = .08; mt.emissive = new THREE.Color(o.emi); mt.emissiveMap = mt.map; mt.emissiveIntensity = Math.min(o.ei, .06); mt.color && mt.color.multiplyScalar(.35);
+          toneProp(mt); }); // v17: wall-line silhouette tone (was a thinner, lighter fog that read grey)
+        TALES[k].g.children.forEach(ch => {
+          if (ch.userData && ch.userData.keepFigs) return; // keep our 3+1 figures
+          if (ch.isMesh && !ch.userData.flick) ch.visible = false;
+          if (ch.userData && ch.userData.flick) ch.visible = false;
+        });
+        TALES[k].g.add(piv); TALES[k].hq = piv; setTimeout(() => groundProp(k), 0); TALES[k].focusY = k === 'tree' ? 40 : 22; TALES[k].center.y = TALES[k].focusY;
+        if (k === 'tree') { const l = new THREE.PointLight(0xffc27a, .12, 220, 0); l.position.set(0, 50, 70); TALES[k].g.add(l); TALES[k].hqLight = l; }
+        if (k === 'furnace') {
+          // Dim the HQ glow so the kiln blends with the ground (less red/boxy)
+          m.traverse(x => { if (!x.isMesh || !x.material) return; const mt = x.material;
+            if (mt.emissive) mt.emissive.multiplyScalar(.35); mt.emissiveIntensity = Math.min(mt.emissiveIntensity || 0, .03);
+            if (mt.color) mt.color.multiplyScalar(.55); });
+          const l = new THREE.PointLight(0xff7a2a, .12, 90, 1.2); l.position.set(0, 10, 24); TALES[k].g.add(l); TALES[k].hqLight = l;
+          // Re-show 4 figures in front of the HQ mouth (HQ model only has 2)
+          const figs = TALES[k].g.children.find(c => c.userData && c.userData.keepFigs);
+          if (figs) { figs.visible = true; figs.traverse(o => { if (o.isMesh) o.visible = true; }); figs.position.z = Math.max(figs.position.z, 18); }
+        }
       }).catch(e => console.warn('tale hq', k, e));
     }
   }
   window.__loadTalesHQ = loadHQ;
+
+  // v17c: ground the distant props. Each gets (1) a soft dark contact-shadow / blend skirt on the ground around its foot,
+  // (2) the base of the model sunk a touch into the surface, (3) the contact-shade uniform set to the ground height there.
+  // v17c: ground the distant props (furnace, tree, lions' den). The old warm foot in toneProp made a lighter band where each model meets
+  // the ground. Now: (1) the bottom of the model is darkened toward the colour of the dark earth (contact shade), (2) a soft dark
+  // contact-shadow / blend skirt lies on the ground around the foot, (3) the model is sunk a touch into the surface.
+  // Grounding is additive-safe: it runs once per group (low-poly group, then the HQ group when it arrives) and never moves a group twice.
+  const skirtTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(.4, 'rgba(0,0,0,.78)'); g.addColorStop(.72, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const SINK = { furnace: 1.1, tree: 1.4, den: .5 };
+  function groundProp(k) {
+    const t = TALES[k]; if (!t) return;
+    const vis = o => { let q = o; while (q) { if (!q.visible) return false; q = q.parent; } return true; };
+    t.sunkSet = t.sunkSet || new Set();
+    // model groups = children of t.g that hold the prop meshes (not the firepit, not skirts)
+    const groups = t.g.children.filter(ch => { if (ch === t.firepit || ch.userData.skirt17) return false; let has = false; ch.traverse(o => { if (o.isMesh && o.userData.tale === k && vis(o)) has = true; }); return has; });
+    const fresh = groups.filter(g => !t.sunkSet.has(g));
+    if (!fresh.length && t.skirt) return;
+    const sink = SINK[k];
+    fresh.forEach(g => { g.position.y -= sink; t.sunkSet.add(g); });
+    const meshes = []; groups.forEach(g => g.traverse(o => { if (o.isMesh && o.userData.tale === k && vis(o)) meshes.push(o); }));
+    const bb = new THREE.Box3(); meshes.forEach(m => bb.expandByObject(m)); if (!isFinite(bb.min.x)) return;
+    const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
+    const gy = world.groundAt ? world.groundAt(c.x, c.z) : 0;
+    if (!t.skirt) {
+      const k2 = k === 'den' ? 1.9 : 1.55;
+      const skirt = new THREE.Mesh(new THREE.PlaneGeometry(size.x * k2, size.z * k2), new THREE.MeshBasicMaterial({ map: skirtTex, transparent: true, depthWrite: false, fog: false, opacity: k === 'den' ? .95 : .85 }));
+      skirt.rotation.x = -Math.PI / 2; skirt.renderOrder = 2; skirt.userData.skirt17 = 1;
+      const wp = new THREE.Vector3(c.x, gy + .05, c.z + size.z * .06); t.g.worldToLocal(wp); skirt.position.copy(wp); t.g.add(skirt); t.skirt = skirt;
+    }
+    t.g.traverse(o => { const u = o.material && o.material.userData && o.material.userData.uBase17; if (u) u.value = gy; });
+  }
+  const groundAll = () => ['furnace', 'tree', 'den'].forEach(groundProp);
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function pickTale(e) { ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera); const h = ray.intersectObjects(pickables, false)[0]; return h ? h.object.userData.tale : null; }
   const tip = $(`<div id="taletip"></div>`); document.body.appendChild(tip);
@@ -194,6 +343,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#talelist, #tales-btn')) tlist.classList.remove('on'); });
   let openK = null, camBack = null;
   function openTale(k, noCam) { loadHQ();
+    const _t = TALES[k]; if (_t && _t.hqLight) _t.hqLight.intensity = .55;
     const t = NR.tales[k], kj = NR.bible.tales[k]; openK = k; seen.add(k); try { localStorage.setItem(TK, JSON.stringify([...seen])); } catch (e) { } renderTales();
     const g = narr.guide, line = t[g === 'bible' ? 'historian' : g] || t.historian;
     tale.querySelector('.tl-img').src = `data/tales/${k}.webp`; tale.querySelector('.tl-ref').textContent = kj.ref; tale.querySelector('.tl-title').textContent = t.title; tale.querySelector('.tl-kjv').textContent = kj.text; tale.querySelector('.tl-text').textContent = line;
@@ -202,7 +352,8 @@ export async function createV10({ world, director, history, v7, statue, params }
     if (narr.on) narr.speak(g === 'bible' ? kj.text : line, 't-' + k);
     if (!noCam && !history.active) focusTale(k);
   }
-  function closeTale() { if (!openK) return; openK = null; tale.classList.remove('on'); narr.stop(); release(); }
+  function closeTale() { if (!openK) return; const was = openK; openK = null; tale.classList.remove('on'); narr.stop(); release();
+    const t = TALES[was]; if (t) { t.h = 0; if (t.hqLight) t.hqLight.intensity = .3; (t.glows || []).forEach(g => { if (g.material) g.material.opacity = Math.min(g.userData?.o ?? .08, .1); }); } }
   tale.addEventListener('click', e => { if (e.target.closest('.tl-x')) closeTale(); });
   document.addEventListener('pointerdown', e => { if (openK && !e.target.closest('#tale, #talelist, #tales-btn, .tale-chip, #vctrl, .h-ctrl') && e.target === world.renderer.domElement && !pickTale(e)) closeTale(); });
   // camera: turn to it from where we stand, with only a slight push in; the model sits left of centre, the tablet right
@@ -241,12 +392,13 @@ export async function createV10({ world, director, history, v7, statue, params }
     focusBeast, openTale, closeTale, pickTale,
     click(e) { if (history.active || director.state === 'stone') return false; const k = pickTale(e); if (k) { openTale(k); return true; } return false; },
     update(t, dt) {
+      groundAll(); // v17c: once (per model) — contact skirt, sink, base shade
       if (!hqStarted && (tlist.classList.contains('on') || (history.active && history.metal === 'head') || ['furnace', 'tree'].some(k => world.camera.position.distanceTo(TALES[k].center) < 520))) loadHQ();
       placeCtrls();
       const mode = history.active ? 'history' : curView();
       if (mode !== lastMode) {
         if (lastMode === 'history' || mode === 'history') { narr.stop(); verseEl.classList.remove('on'); }
-        else if (viewArmed && narr.on && !openK) readView();
+        else if (viewArmed && narr.on && !openK && !window.__presenter) readView(); // v24: Presenter owns narration (History → Stone went through a one-frame 'assembled', so the Stone clip was started here AND by Presenter)
         if (director.state === 'stone') verseEl.classList.remove('on');
         lastMode = mode;
       }
@@ -254,14 +406,19 @@ export async function createV10({ world, director, history, v7, statue, params }
       const bOpen = !!v7.beastOpenSec; if (wasBeast && !bOpen && beastOpen) { beastOpen = false; if (!openK) release(); } wasBeast = bOpen;
       // battle volume: present, but ducked whenever a voice is speaking
       const speaking = narr.busy(), on = window.__v9 && window.__v9.on;
-      for (const a of battles) { const goal = !on ? 0 : speaking ? .16 : .62; a.v += (goal - a.v) * Math.min(1, dt * 3); a.volume = Math.max(0, Math.min(1, a.v)); }
-      // tales: quiet, slow flicker; brighter on hover/open; a soft glint when History reaches their moment
+      for (const a of battles) { const goal = (!on ? 0 : speaking ? (a.med ? .42 : .16) : .62) * (a.lvl ?? 1); /* v26: the medieval clip is ducked much less under the voice */ a.v += (goal - a.v) * Math.min(1, dt * 3); a.volume = Math.max(0, Math.min(1, a.v)); }
+      // tales: furnace/tree/den stay dark silhouettes even when opened (v13b); wall may still glint. Firepits keep a tiny flicker.
       const cur = history.active ? Math.round(history.st.s) : -1, glintFor = TALE_AT[cur] || [];
-      for (const k in TALES) { const x = TALES[k]; const want = (hoverTale === k || openK === k) ? 1 : glintFor.includes(k) ? .6 : 0; x.h += (want - x.h) * Math.min(1, dt * 3);
-        const fl = .82 + .12 * Math.sin(t * 2.1 + k.length) + .06 * Math.sin(t * 5.3 + k.length * 2);
-        x.glows.forEach(gm => { const m = gm.material; const base = gm.userData.o ?? .5; if (gm.isSprite) m.opacity = base * fl * (1 + x.h * 1.6); else m.opacity = .45 * fl * (1 + x.h * .6); });
+      for (const k in TALES) {
+        const x = TALES[k], stayDark = k === 'furnace' || k === 'tree' || k === 'den';
+        const want = stayDark ? 0 : ((hoverTale === k || openK === k) ? 1 : glintFor.includes(k) ? .6 : 0);
+        x.h += (want - x.h) * Math.min(1, dt * 3);
+        const fl = stayDark ? (.9 + .05 * Math.sin(t * 1.7 + k.length)) : (.82 + .12 * Math.sin(t * 2.1 + k.length) + .06 * Math.sin(t * 5.3 + k.length * 2));
+        (x.glows || []).forEach(gm => { const m = gm.material; const base = stayDark ? Math.min(gm.userData.o ?? .025, .025) : (gm.userData.o ?? .5);
+          if (gm.isSprite) m.opacity = base * fl * (1 + x.h * 1.6); else m.opacity = .45 * fl * (1 + x.h * .6); });
         if (x.plate) x.plate.material.opacity = (.22 + .1 * Math.sin(t * .7)) * (1 + x.h * 1.8);
-        if (x.eyes) { const blink = (Math.sin(t * .9) > .97 || Math.sin(t * 1.3 + 2) > .985) ? .1 : 1; x.eyes.forEach(e => (e.material.opacity = .5 * blink * (1 + x.h))); }
+        if (x.eyes) { const blink = (Math.sin(t * .9) > .97 || Math.sin(t * 1.3 + 2) > .985) ? .1 : 1; x.eyes.forEach(e => (e.material.opacity = .35 * blink)); }
+        if (x.firepit) { const f = x.firepit.children.find(c => c.isSprite); if (f) f.material.opacity = .1 + .04 * Math.sin(t * 3 + k.length); }
       }
     },
   };

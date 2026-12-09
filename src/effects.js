@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rnd } from './textures.js';
+import { rnd } from './textures.js?v=20261208v26';
 
 // Smooth value noise for rock displacement
 function h3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
@@ -10,7 +10,7 @@ function displace(geo, amp, freq, f = (v, n) => 1 + (n - .5) * amp) { const p = 
 
 export function createStone(envMap) {
   const geo = displace(new THREE.IcosahedronGeometry(6, 4), .55, .35);
-  const stone = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x3b3631, roughness: .97, metalness: 0, flatShading: true, envMap, envMapIntensity: .3, emissive: 0xffb060, emissiveIntensity: 0 }));
+  const stone = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x0e0c0a, roughness: .98, metalness: 0, flatShading: true, envMap, envMapIntensity: .15, emissive: 0x100c08, emissiveIntensity: 0 }));
   stone.castShadow = true; stone.visible = false; return stone;
 }
 export function createMountain(envMap) {

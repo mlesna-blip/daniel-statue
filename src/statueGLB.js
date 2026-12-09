@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { SECTIONS } from './data.js';
+import { SECTIONS } from './data.js?v=20261208v26';
 
 // GLB node name -> section id
 const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', legs: 'legs_iron', feet: 'feet_clay' };
@@ -9,6 +9,8 @@ const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', 
 const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xffffff, feet: 0xffffff }; // v10: metals are graded into the texture
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
 // v11: statue switcher. 'new' = v10 statue (default), 'classic' = the original v9 statue (unlockable), 'v11d' = the v11d design (open), 'v11f' = the v11f lamassu design (open)
+export const ASSET_V = '20261208v26';
+const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
 export const STATUES = { new: { hd: 'models/statue_hd.glb', lod: 'models/statue_lod.glb', color: COLOR_NEW, fx: true }, classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_CLASSIC, fx: false },
   // v11d: Hunyuan 'v11d-A' design (griffin kilt), processed in /workspace/gt/v11d (same 5 nodes, 0..1 height -> 112 units; feet/legs/belly cuts on the v10 heights, belly/chest on the kilt's top edge; capped)
   v11d: { hd: 'models/statue_v11d_hd.glb', lod: 'models/statue_v11d_lod.glb', color: COLOR_NEW, fx: true },
@@ -16,8 +18,22 @@ export const STATUES = { new: { hd: 'models/statue_hd.glb', lod: 'models/statue_
   v11f: { hd: 'models/statue_v11f_hd.glb', lod: 'models/statue_v11f_lod.glb', color: COLOR_NEW, fx: true },
   // v11o: Hunyuan 'v11o-2' (waist wings, hilt-style rod, ziggurat backer), processed in /workspace/gt/v11o (same rig + an unsliced 'backer_stone' node behind the figure)
   v11o: { hd: 'models/statue_v11o_hd.glb', lod: 'models/statue_v11o_lod.glb', color: COLOR_NEW, fx: true } };
-export function isUnlocked(id) { if (id === 'new' || id === 'v11d' || id === 'v11f' || id === 'v11o') return true; try { return localStorage.getItem('dan2-unlock-' + id) === '1'; } catch (e) { return false; } }
-export function pickStatue(q) { let id = q.get('statue') || (() => { try { return localStorage.getItem('dan2-statue'); } catch (e) { return null; } })() || 'new'; if (!(id in STATUES)) id = 'new'; if (!isUnlocked(id) && !q.has('statue')) id = 'new'; return id; }
+// v23: rewards on. The Ziggurat (v11o, default) and The First Image (classic) are open; the other three unlock by play:
+//   v11f Lamassu = pass a quiz level · v11d Griffin = catch every number in the Number Codex · new Great Image = find all ten hidden wedge-signs.
+// localStorage 'dan2-unlock-<id>' = earned; 'dan2-unlock-all' = Shift+U override (toggle, for Victor). A locked saved choice falls back to the Ziggurat.
+export const UNLOCK_REQ = { v11f: 'quiz', v11d: 'codex', new: 'tablet' };
+export function isUnlocked(id) {
+  if (id === 'v11o' || id === 'classic') return true;
+  try { return localStorage.getItem('dan2-unlock-all') === '1' || localStorage.getItem('dan2-unlock-' + id) === '1'; } catch (e) { return false; }
+}
+// earned: store it; announce (toast) only when it wasn't open before, unless quiet (progress that was already complete on load)
+export function grantUnlock(id, quiet) {
+  if (!(id in UNLOCK_REQ)) return false; let had = false;
+  try { had = localStorage.getItem('dan2-unlock-' + id) === '1'; localStorage.setItem('dan2-unlock-' + id, '1'); } catch (e) { }
+  if (!had && !quiet) dispatchEvent(new CustomEvent('dan2-unlock', { detail: { id } }));
+  return !had;
+}
+export function pickStatue(q) { let id = q.get('statue') || (() => { try { return localStorage.getItem('dan2-statue'); } catch (e) { return null; } })() || 'v11o'; if (!(id in STATUES)) id = 'v11o'; if (!isUnlocked(id)) id = 'v11o'; return id; }
 const TINT = { head: 0xffb84a, chest: 0xc8d4e6, belly: 0xd08040, legs: 0x8090a8, feet: 0xb06a3a };
 // v6: soft spotlight on one section. Everything outside the world-space band [uLo,uHi] sinks to a dark,
 // half-transparent silhouette; the boundary is warped by 3D noise so it never reads as a straight cut.
@@ -54,7 +70,7 @@ const CAPCOL = { head: [0xe0a83c, 0xe0a83c], chest: [0xc9d0da, 0xc9d0da], belly:
 function capMaterial(id, envMap) {
   const [c1, c2] = CAPCOL[id];
   const mat = new THREE.MeshStandardMaterial({ color: c1, metalness: id === 'feet' ? .7 : id === 'legs' ? .8 : 1, roughness: .42, envMap, envMapIntensity: id === 'legs' || id === 'feet' ? 1.3 : 2.2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  mat.userData.capU = { uC2: { value: new THREE.Color(c2) }, uMix: { value: id === 'feet' ? 1 : 0 }, uGlow: { value: new THREE.Color({ head: 0xffb84a, chest: 0xc8d0dc, belly: 0xd08040, legs: 0x9a9088, feet: 0xa87050 }[id]).multiplyScalar(.16) } };
+  mat.userData.capU = { uC2: { value: new THREE.Color(c2) }, uMix: { value: id === 'feet' ? 1 : 0 }, uGlow: { value: new THREE.Color({ head: 0xffb84a, chest: 0xc8d0dc, belly: 0xd08040, legs: 0x9a9088, feet: 0xa87050 }[id]).multiplyScalar(.04) } };
   return mat;
 }
 function capShader(mat) {
@@ -143,6 +159,7 @@ function splitCaps(geo, mw, id, forceMid = null) {
   let body = geo; if (caps.length) { body = g.clone(); body.setIndex(rest); }
   return { body, caps };
 }
+
 export const STATUE_HEIGHT = 112; // world units (matches the scene layout from v2)
 
 export async function loadStatue(envMap, mats, onProgress) {
@@ -150,7 +167,7 @@ export async function loadStatue(envMap, mats, onProgress) {
   const lite = q.get('lod') === 'low' || (q.get('lod') !== 'high' && matchMedia('(max-width: 820px), (pointer: coarse)').matches);
   const sid = pickStatue(q), S = STATUES[sid], COLOR = S.color;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync(lite ? S.lod : S.hd, e => onProgress && e.total && onProgress(e.loaded / e.total));
+  const gltf = await loader.loadAsync(asset(lite ? S.lod : S.hd), e => onProgress && e.total && onProgress(e.loaded / e.total));
   const src = gltf.scene; src.updateMatrixWorld(true);
   // v11o: scale/offset from the five figure sections only (a backer node may sit lower/wider than the figure)
   const box = new THREE.Box3(); Object.values(NODE).forEach(n => { const o = src.getObjectByName(n); if (o) box.expandByObject(o); }); if (box.isEmpty()) box.setFromObject(src);
@@ -168,12 +185,12 @@ export async function loadStatue(envMap, mats, onProgress) {
       const isCap = /_cap$/.test(o.name) || (o.parent && /_cap$/.test(o.parent.name));
       if (isCap && q.has('nocaps')) return;
       const sp = isCap ? splitCaps(o.geometry, o.matrixWorld, meta.id, nMid) : (q.has('nocaps') || hasCap) ? { body: o.geometry, caps: [] } : splitCaps(o.geometry, o.matrixWorld, meta.id);
-      if (isCap) { sp.caps.forEach(c => { const cm = capMaterial(meta.id, envMap); softSpot(cm); capShader(cm); const k = new THREE.Mesh(c.geo, cm); k.scale.setScalar(s); k.position.y = -box.min.y * s; k.receiveShadow = true; k.name = 'cap_' + c.side; pivot.add(k); g.userData.mats.add(cm); g.userData.caps = (g.userData.caps || 0) + c.n; }); return; }
+      if (isCap) { sp.caps.forEach(c => { const cm = capMaterial(meta.id, envMap); cm.color && cm.color.multiplyScalar(.35); cm.metalness = 0; cm.roughness = 1; cm.envMapIntensity = 0; softSpot(cm); capShader(cm); const k = new THREE.Mesh(c.geo, cm); k.scale.setScalar(s); k.position.y = -box.min.y * s; k.receiveShadow = true; k.name = 'cap_' + c.side; pivot.add(k); g.userData.mats.add(cm); g.userData.caps = (g.userData.caps || 0) + c.n; }); return; }
       const m = new THREE.Mesh(sp.body, o.material.clone());
       m.applyMatrix4(o.matrixWorld); m.position.multiplyScalar(s); m.scale.multiplyScalar(s);
       m.position.y -= box.min.y * s;
       // cap geometry is already in GLB world space -> same uniform scale + offset as the body
-      sp.caps.forEach(c => { const cm = capMaterial(meta.id, envMap); softSpot(cm); capShader(cm); const k = new THREE.Mesh(c.geo, cm); k.scale.setScalar(s); k.position.y = -box.min.y * s; k.receiveShadow = true; k.castShadow = false; k.name = 'cap_' + c.side; pivot.add(k); g.userData.mats.add(cm); g.userData.caps = (g.userData.caps || 0) + c.n; });
+      sp.caps.forEach(c => { const cm = capMaterial(meta.id, envMap); cm.color && cm.color.multiplyScalar(.35); cm.metalness = 0; cm.roughness = 1; cm.envMapIntensity = 0; softSpot(cm); capShader(cm); const k = new THREE.Mesh(c.geo, cm); k.scale.setScalar(s); k.position.y = -box.min.y * s; k.receiveShadow = true; k.castShadow = false; k.name = 'cap_' + c.side; pivot.add(k); g.userData.mats.add(cm); g.userData.caps = (g.userData.caps || 0) + c.n; });
       const mat = m.material; mat.envMap = envMap; mat.envMapIntensity = 1.35; mat.side = THREE.FrontSide; mat.color = new THREE.Color(COLOR[meta.id]);
       mat.emissive = new THREE.Color(TINT[meta.id]); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0;
       softSpot(mat, !S.fx ? {} : meta.id === 'chest' ? { hot: 1.25, cool: .45 } : meta.id === 'head' ? { hot: 2.2 } : {}); m.castShadow = m.receiveShadow = true; pivot.add(m); g.userData.mats.add(mat);
@@ -197,4 +214,20 @@ export async function loadStatue(envMap, mats, onProgress) {
       const mat = m.material; mat.envMap = envMap; mat.envMapIntensity = 1.0; mat.side = THREE.FrontSide; softSpot(mat, { hot: 1.05, cool: .3 }); m.castShadow = m.receiveShadow = true; m.userData.noPick = true; backer.add(m); mats.add(mat); });
     backer.userData = { mats, noPick: true }; root.add(backer); }
   return { root, sections, lite, id: sid, backer };
+}
+
+export function setHistoryCaps(statue, hide) {
+  if (!statue || !statue.root) return;
+  statue.root.traverse(o => {
+    if (!o.isMesh || !/^cap_/.test(o.name || '')) return;
+    if (hide) { o.visible = false; }
+    else {
+      o.visible = true;
+      const m = o.material; if (!m) return;
+      if (m.userData && m.userData.capU && m.userData.capU.uGlow) m.userData.capU.uGlow.value.multiplyScalar(0);
+      if ('opacity' in m) { m.transparent = true; m.opacity = .35; }
+      if (m.color) m.color.setHex(0x1a120c);
+      m.needsUpdate = true;
+    }
+  });
 }

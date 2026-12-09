@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js';
-import { createPlume, createFire } from './fire.js';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261208v26';
+import { createPlume, createFire } from './fire.js?v=20261208v26';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -98,7 +98,7 @@ export function createWorld(container) {
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .5, 6000);
   camera.position.set(0, 4, 80);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, 60, 0); controls.enableDamping = true; controls.dampingFactor = .06;
+  controls.target.set(0, 60, 0); controls.enableDamping = true; controls.dampingFactor = .085; controls.rotateSpeed = .68; controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   controls.maxPolarAngle = Math.PI * .7; controls.minPolarAngle = .05; controls.minDistance = 25; controls.maxDistance = 650; controls.update();
 
   const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSun: { value: SUN_DIR }, uStorm: { value: 1 }, uGlowDir: { value: BABYLON_DIR }, uGlow: { value: 1 } } });
@@ -194,7 +194,7 @@ export function createWorld(container) {
   }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tpos, 3)); tg.setAttribute('ph', new THREE.BufferAttribute(tph, 1)); tg.setAttribute('sz', new THREE.BufferAttribute(tsz, 1));
   const torchMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uMap: { value: flameSprite() }, uPx: { value: innerHeight }, uFade: { value: 1 } },
-    vertexShader: `attribute float ph, sz; uniform float uTime, uPx; varying float vF; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); float f = .9 + .06*sin(uTime*.9+ph) + .03*sin(uTime*2.3+ph*3.); vF = f; gl_PointSize = clamp(sz*uPx/-mv.z*f*1.6, 1.6, 26.); gl_Position = projectionMatrix*mv; }`,
+    vertexShader: `attribute float ph, sz; uniform float uTime, uPx; varying float vF; void main(){ float k = fract(ph*.6180339); float f; vec3 pp = position; /* v18: livelier city fires, by kind */ if (k < .38) { f = .8 + .1*sin(uTime*6.3+ph) + .07*sin(uTime*11.7+ph*1.7) + .05*sin(uTime*2.9+ph*2.3); f *= .8 + .2*smoothstep(-.7, .6, sin(uTime*.55+ph*5.)); } else if (k < .62) { f = .82 + .16*sin(uTime*1.25+ph); } else { f = .9 + .06*sin(uTime*.9+ph) + .03*sin(uTime*2.3+ph*3.); } if (k > .84) { pp.x += sin(uTime*1.3+ph)*1.6; pp.y += sin(uTime*2.1+ph*1.3)*.9; } vF = f; vec4 mv = modelViewMatrix*vec4(pp,1.); gl_PointSize = clamp(sz*uPx/-mv.z*f*1.6, 1.6, 26.); gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D uMap; uniform float uFade; varying float vF; void main(){ vec4 c = texture2D(uMap, gl_PointCoord); gl_FragColor = vec4(c.rgb*vec3(1.6,1.,.6)*vF*1.4, c.a*uFade); }` });
   const torches = new THREE.Points(tg, torchMat); torches.frustumCulled = false; scene.add(torches);
   // wisps of incense smoke over the city and drifting past the camps
@@ -214,18 +214,31 @@ export function createWorld(container) {
   scene.add(rays);
 
   // drifting particles: half glowing embers, half dark ash
-  const mk = (col, blend, size, op, DN) => {
+  // v25: dark ash needs its own sprite. radialSprite fades its colour toward a light tan as it fades out, so the 'black' ash read as faint
+  // brown haze on a near-black sky. This one stays dark to the edge and has a solid core, drawn with NormalBlending (additive can't darken).
+  const ashSprite = col => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); const rgb = col.match(/\d+/g).slice(0, 3).join(','); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.45, `rgba(${rgb},.92)`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const mk = (col, blend, size, op, DN, fog = true) => {
     const pos = new Float32Array(DN * 3); for (let i = 0; i < DN; i++) { pos[i * 3] = (rnd() - .5) * 320; pos[i * 3 + 1] = rnd() * 150; pos[i * 3 + 2] = -100 + rnd() * 200; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: radialSprite(col, 32), transparent: true, opacity: op, depthWrite: false, blending: blend, color: 0xffffff })); scene.add(p); return p;
+    const dark = blend === THREE.NormalBlending, mat = new THREE.PointsMaterial({ size, map: dark ? ashSprite(col) : radialSprite(col, 32), transparent: true, opacity: op, depthWrite: false, blending: blend, color: 0xffffff, fog: dark ? false : fog });
+    // v25: cap on-screen size so specks passing close to the camera never balloon
+    const cap = (dark ? 8 : 6.5).toFixed(1); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = min(gl_PointSize, ${cap});\n#include <logdepthbuf_vertex>`); };
+    const p = new THREE.Points(g, mat); scene.add(p); return p;
   };
-  const embers = mk('rgba(255,190,120,1)', THREE.AdditiveBlending, .5, .3, 150);
-  const ash = mk('rgba(6,4,3,1)', THREE.NormalBlending, .8, .8, 230);
+  // v23: embers a bit more visible (.48/.28 -> .62/.4) plus a modest share of dark ash (about 1 in 4)
+  // v25: embers smaller (.62 -> .55, between v22's .48 and v23's .62) and ~40% less opaque (.4 -> .24); dark ash larger and denser so it reads
+  const embers = mk('rgba(255,190,120,1)', THREE.AdditiveBlending, .55, .24, 150);
+  const ash = mk('rgba(14,9,7,1)', THREE.NormalBlending, 2.5, .85, 60); // v26: 3.2 -> 2.5; size in world units: ~6-9 px at the Assembled/Exploded camera distance
+  // v23: History flies over the map, far from the statue's particle box, so a second set (light + dark) follows the camera target there.
+  // Sizes are larger because the History camera sits 150-300 units away; no fog, so the era fog can't wash them out.
+  const hEmbers = mk('rgba(255,196,128,1)', THREE.AdditiveBlending, 1.2, .3, 170, false), hAsh = mk('rgba(12,8,6,1)', THREE.NormalBlending, 3.1, .88, 70, false) /* v26: 4 -> 3.1 */; /* v25: was 1.5/.5 and 1.8/.6 */
+  for (const p of [hEmbers, hAsh]) { const a = p.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] = (rnd() - .5) * 360; a[i + 1] = rnd() * 110; a[i + 2] = (rnd() - .5) * 300; } p.visible = false; p.frustumCulled = false; p.renderOrder = 3; }
+  const hOrigin = new THREE.Vector3();
 
   // post
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .3, .6, .9); composer.addPass(bloom); composer.addPass(new OutputPass());
-  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); controls.update(); });
 
   const world = { renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 } };
   world.update = function (t, dt) {
@@ -236,7 +249,17 @@ export function createWorld(container) {
     rays.children.forEach(p => { if (p.userData.base) p.material.opacity = p.userData.base * (.85 + .15 * Math.sin(t * p.userData.sp * .4 + p.userData.ph)); });
     fires.forEach(f => f.userData.tick(t)); wisps.userData.tick(t); nearWisps.userData.tick(t);
     brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 125 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
-    for (const [p, sp] of [[embers, 1], [ash, .6]]) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + (sp < 1 ? -.35 : .25)) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
+    for (const [p, sp] of [[embers, 1], [ash, .7]].filter(x => x[0])) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + .25) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
+    { const hist = document.body.classList.contains('history'); if (hist && !hEmbers.visible) hOrigin.set(1e9, 0, 0); hEmbers.visible = hAsh.visible = hist;
+      if (hist) { const c = controls.target, jump = hOrigin.distanceTo(c) > 600; hOrigin.copy(c);
+        for (const [p, sp] of [[hEmbers, 1], [hAsh, .6]]) { const a = p.geometry.attributes.position.array, DN = a.length / 3;
+          for (let i = 0; i < DN; i++) { const k = i * 3;
+            if (jump) { a[k] = c.x + (rnd() - .5) * 360; a[k + 1] = rnd() * 110; a[k + 2] = c.z + (rnd() - .5) * 300; }
+            a[k] += dt * (2.2 + (i % 7) * .6) * sp; a[k + 1] += (Math.sin(t * .5 + i) * .5 + .3) * dt; a[k + 2] += Math.sin(t * .3 + i * 1.7) * .4 * dt;
+            if (a[k] - c.x > 180) a[k] -= 360; else if (a[k] - c.x < -180) a[k] += 360;
+            if (a[k + 2] - c.z > 150) a[k + 2] -= 300; else if (a[k + 2] - c.z < -150) a[k + 2] += 300;
+            if (a[k + 1] > 110) a[k + 1] = 0; else if (a[k + 1] < 0) a[k + 1] = 110; }
+          p.geometry.attributes.position.needsUpdate = true; } } }
   };
   return world;
 }

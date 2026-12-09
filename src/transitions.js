@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js';
-import { STATUE_FX } from './statueGLB.js';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261208v26';
+import { STATUE_FX } from './statueGLB.js?v=20261208v26';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -101,10 +101,10 @@ export class Director {
     tl.to(camera.position, { x: cx, y: cy, z: cz, duration: 2.2, ease: 'power2.inOut' }, 0).to(controls.target, { x: 0, y: CAMS.stone.target[1], z: 0, duration: 2.2, ease: 'power2.inOut' }, 0);
     // v6 blow: the stone hangs and gathers light (anticipation), then drops hard, hits, recoils a little
     tl.to(stone.position, { x: -46, y: 190, z: 92, duration: 1.0, ease: 'sine.out' }, .4).to(stone.rotation, { x: 1.2, z: .6, duration: 1.6, ease: 'none' }, .4);
-    tl.to(stone.material, { emissiveIntensity: .45, duration: 1.4, ease: 'sine.in' }, .4);
+    tl.to(stone.material, { emissiveIntensity: .12, duration: 1.4, ease: 'sine.in' }, .4);
     tl.to(stone.position, { x: 0, y: 7.4, z: 15, duration: 1.6, ease: 'power4.in' }, 1.4).to(stone.rotation, { x: 6, z: 3.4, duration: 1.6, ease: 'power2.in' }, 1.4);
     tl.to(stone.position, { y: 9.5, z: 19, duration: .35, ease: 'power2.out' }, 3).to(stone.position, { y: 7.4, z: 20, duration: .5, ease: 'bounce.out' }, 3.35);
-    tl.to(stone.material, { emissiveIntensity: .05, duration: 2 }, 3);
+    tl.to(stone.material, { emissiveIntensity: .02, duration: 2 }, 3);
     tl.to(fx, { flash: 1, duration: .05 }, 3).to(fx, { flash: 0, duration: .9, ease: 'power3.out' }, 3.05);
     tl.to(fx, { shake: 1.6, duration: .02 }, 2.99).to(fx, { shake: 0, duration: 1.2, ease: 'expo.out' }, 3.01);
     tl.to(fx, { punch: 1, duration: .06 }, 3).to(fx, { punch: 0, duration: .8, ease: 'power2.out' }, 3.06);
@@ -146,8 +146,8 @@ export class Director {
       this.shards.update(fx.shatter);
       this.list.forEach(sec => { sec.visible = !(fx.shatter > this.shards.delays[sec.name] + .03); });
       if (this.statue.backer) this.statue.backer.visible = !(fx.shatter > this.shards.delays.legs + .03);
-      const m = fx.mountain; this.mountain.visible = m > 0; this.mountain.scale.set(330 * m + .001, 420 * m + .001, 330 * m + .001); this.mountain.position.set(0, -2, 13);
-      this.mountain.scale.set(330 * m + .001, 420 * THREE.MathUtils.smoothstep(m, 0, .85) + .001, 330 * m + .001);
+      const m = fx.mountain; this.mountain.visible = m > 0; this.mountain.scale.set(460 * m + .001, 260 * m + .001, 460 * m + .001); this.mountain.position.set(0, -2, 13);
+      this.mountain.scale.set(460 * m + .001, 260 * THREE.MathUtils.smoothstep(m, 0, .85) + .001, 460 * m + .001);
       this.stone.visible = m < .05; this.stone.scale.setScalar(1 + m * 10); this.debris && this.debris.update(fx.shatter);
       this.world.impact.intensity = fx.flash * 900; this.world.bloom.strength = .55 + fx.flash * 1.6 + m * .2;
       this.ui.setFlash(fx.flash);

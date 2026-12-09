@@ -8,8 +8,8 @@ const BEDS = {
 const SK = 'dan2-sound';
 export function createV9({ director, history, v7, params }) {
   const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
-  let ctx = null, master, sfxBus, rev, buffers = {}, voices = {}, soundOn = localStorage.getItem(SK) !== 'off', started = false, nextSting = 0, lastMetal = null;
-  window.__v9 = { get on() { return soundOn; }, get started() { return started; } };
+  let ctx = null, master, sfxBus, rev, buffers = {}, voices = {}, soundOn = (() => { try { if (!localStorage.getItem('dan2-sound-v24')) { localStorage.setItem('dan2-sound-v24', '1'); if (localStorage.getItem(SK) === 'off') localStorage.setItem(SK, 'on'); } } catch (e) { } return localStorage.getItem(SK) !== 'off'; })(), started = false, heardAt = 0, nextSting = 0, lastMetal = null;
+  window.__v9 = { get on() { return soundOn; }, get started() { return started; }, get state() { return ctx ? ctx.state : 'none'; } };
   function impulse(sec = 3.2) { const n = ctx.sampleRate * sec, b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); } return b; }
   async function load(f) { if (buffers[f]) return buffers[f]; buffers[f] = fetch(`data/audio/${f}.mp3`).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)); return buffers[f]; }
   function start() {
@@ -20,6 +20,7 @@ export function createV9({ director, history, v7, params }) {
     sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master); sfxBus.connect(rev);
     ['bed_164272', 'bed_855641', 'bed_639585', 'horn_704440'].forEach(load);
     nextSting = ctx.currentTime + 45 + Math.random() * 75;
+    ctx.onstatechange = () => { if (ctx.state === 'suspended' && soundOn && !document.hidden) ctx.resume().catch(() => { }); };
     syncDrone();
   }
   // one looping voice per file; gain follows the target of the current mode
@@ -38,18 +39,46 @@ export function createV9({ director, history, v7, params }) {
   function syncDrone() { const d = history.drone; if (!d) return; const want = soundOn && started && history.active; if (want && !d.on) d.toggle(); else if (!want && d.on) d.mute(); }
   function setSound(on) {
     soundOn = on; try { localStorage.setItem(SK, on ? 'on' : 'off'); } catch (e) { }
-    if (!started && on) start(); if (ctx) { ctx.resume(); master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .4); }
-    if (window.__vo) window.__vo.muted = !on; if (!on && window.speechSynthesis) speechSynthesis.cancel(); // v11 fb: sound off silences the narrator too
+    if (!started && on) start(); if (ctx) { ctx.resume(); master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .04); }
+    // v14: sound off mutes narration AND music/ambience — verify every path
+    if (window.__vo) { window.__vo.muted = !on; if (!on) { try { window.__vo.pause(); } catch (e) {} } }
+    if (!on && window.speechSynthesis) speechSynthesis.cancel();
+    document.querySelectorAll('audio').forEach(a => { a.muted = !on; if (!on) { try { a.pause(); } catch (e) {} } });
+    // also zero any WebAudio bed voices immediately
+    if (ctx && !on) { for (const f in voices) { try { voices[f].g.gain.setTargetAtTime(0, ctx.currentTime, .02); voices[f].tgt = 0; } catch (e) {} } }
     syncDrone(); document.querySelectorAll('.snd, #snd-g').forEach(b => { b.classList.toggle('on', on); b.title = on ? 'Sound on' : 'Sound off'; });
   }
   // first gesture starts audio (browser autoplay rules); sound is on unless the visitor turned it off
-  const kick = () => { if (soundOn) { start(); ctx.resume(); } removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); };
-  addEventListener('pointerdown', kick, true); addEventListener('keydown', kick, true);
+  // v20: the old kick used pointerdown only and removed itself after the first call. Touch pointerdown (and any gesture that arrives while
+  // the context is still suspended) does not count as a user activation, so the context stayed suspended until Mute/Unmute called resume().
+  // Now: listen to every activating event (pointerup, touchend, mousedown, click, keydown), create/resume the context on each one and only
+  // stop listening once the context is actually running (also resumed on statechange, e.g. after the tab was backgrounded).
+  // v21: Chrome/Safari/Firefox only let an AudioContext leave "suspended" after a user activation: mousedown, pointerdown (mouse), pointerup/touchend (touch), click, or a keydown (not Esc).
+  // wheel, scroll, mousemove and touchmove never count, so they only retry resume() (harmless; it succeeds if the browser grants autoplay, e.g. a site it already trusts).
+  // The context is created at load (suspended), the music voices are wired up, and the first real activation anywhere starts them.
+  const GEST = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'click', 'keydown'], WEAK = ['wheel', 'scroll', 'touchstart', 'touchmove', 'pointermove', 'mousemove', 'keyup'];
+  let lastTry = 0, silentGesture = 0;
+  // v24: a visitor who hears nothing yet often presses the speaker to "turn it on". That same press is the gesture that starts the audio,
+  // and the click handler used to flip sound OFF (and save 'off'), so the site then stayed silent on every later visit. While the music has
+  // not been audible yet, a press on a speaker button now just starts the sound (with sound on) instead of muting it.
+  const toggleSound = () => { if (soundOn && (!ctx || ctx.state !== 'running' || performance.now() - silentGesture < 1500)) { if (!started) start(); if (ctx) ctx.resume().catch(() => { }); silentGesture = 0; setSound(true); return; } setSound(!soundOn); };
+  const unlock = e => {
+    if (!soundOn) return; if (!started) start(); if (!ctx) return;
+    if (e && WEAK.includes(e.type)) { const t = performance.now(); if (t - lastTry < 400) return; lastTry = t; }
+    if (ctx.state !== 'running') { silentGesture = performance.now(); ctx.resume().then(() => { if (ctx.state === 'running') drop(); }).catch(() => { }); }
+    else drop();
+  };
+  const drop = () => { GEST.concat(WEAK).forEach(g => removeEventListener(g, unlock, true)); sndHint(false); };
+  GEST.concat(WEAK).forEach(g => addEventListener(g, unlock, { capture: true, passive: true }));
+  function sndHint() { } // v24: no 'click for music' hint (removed everywhere)
+  if (soundOn) { try { start(); ctx.resume().then(() => { if (ctx.state === 'running') drop(); }).catch(() => { }); } catch (e) { } }
+  addEventListener('visibilitychange', () => { if (!document.hidden && ctx && soundOn && ctx.state !== 'running') ctx.resume().catch(() => { }); });
+  window.__v9unlock = unlock;
 
   // ---------- history corner controls: play/pause, sound, narrate
   const hist = document.getElementById('hist'); const ctrl = hist.querySelector('.h-ctrl'); hist.appendChild(ctrl); ctrl.classList.add('v9');
   const snd = ctrl.querySelector('[data-a=sound]'); snd.removeAttribute('data-a'); snd.classList.toggle('on', soundOn);
-  snd.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn); });
+  snd.addEventListener('click', e => { e.stopPropagation(); toggleSound(); });
   const nBtn = document.querySelector('[data-v7=narrate]');
   const NARR = '<svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/><path class="x" d="M4 4l16 16"/></svg>';
   let narrOn = localStorage.getItem('dan2-narr') !== 'off';
@@ -65,10 +94,10 @@ export function createV9({ director, history, v7, params }) {
   // ---------- credits in the ⋯ menu
   const pop = document.querySelector('#share .sh-pop');
   if (pop) {
-    const cb = $(`<button data-v9="credits" title="Audio credits"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Credits</span></button>`); pop.appendChild(cb);
+    const cb = $(`<button data-v9="credits" title="Credits"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Credits</span></button>`); pop.appendChild(cb);
     const sg = $(`<button id="snd-g" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wv" d="M16 8.5c1.6 1.9 1.6 5.1 0 7"/></svg><span>Sound</span></button>`); pop.appendChild(sg); sg.classList.toggle('on', soundOn);
-    sg.onclick = e => { e.stopPropagation(); setSound(!soundOn); };
-    const cr = $(`<div id="credits"><div class="cr-in"><div class="cr-h">Audio credits</div><ul>
+    sg.onclick = e => { e.stopPropagation(); toggleSound(); };
+    const cr = $(`<div id="credits"><div class="cr-in"><div class="cr-by"><img src="img/daystar-logo.png?v=20261208v26" alt="DayStar Media Labs" draggable="false"><div>Developed by <b>DayStar Media Labs</b></div><div class="cr-by2">Fascinated by how precisely Daniel’s prophecy met history.</div></div><div class="cr-h">Audio credits</div><ul>
       <li>“The story you're about to hear… (music)” by <a href="https://freesound.org/people/xkeril/sounds/639585/" target="_blank" rel="noopener">xkeril</a>, a remix of sounds by leonseptavaux and Owstu. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; looped and level-adjusted.</li>
       <li>“Haunted Temple Atmosphere – Horror Catacomb” by <a href="https://freesound.org/people/TommasoMotteran/sounds/855641/" target="_blank" rel="noopener">TommasoMotteran</a>. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; looped and level-adjusted.</li>
       <li>“Dark Ambience – Abandoned Fields” by <a href="https://freesound.org/people/Dredile/sounds/164272/" target="_blank" rel="noopener">Dredile</a> (CC0, with thanks).</li>
@@ -95,9 +124,8 @@ export function createV9({ director, history, v7, params }) {
       const m = mode();
       if (history.active && m !== lastMode) window.__v9narr && window.__v9narr();
       lastMode = m;
-      // beasts rise on their plinths for their empire's turn in History
-      const B = window.beasts; if (B) { const want = history.active ? history.metal : null;
-        for (const id in B.items) { const it = B.items[id]; if (!it.model) continue; const goal = want && it.sec === want ? 4.2 : 0; it.lift = (it.lift || 0) + (goal - (it.lift || 0)) * Math.min(1, dt * 1.6); it.model.position.y = 1.6 + it.lift; } }
+      // v14: History rise/seat is owned by beasts.js (world-bbox snap). Do not lift model.y here — it floated beasts.
+      const B = window.beasts;
       if (!ctx) return;
       syncDrone();
       const vo = window.__vo, speaking = (vo && !vo.paused && !vo.ended) || (window.speechSynthesis && speechSynthesis.speaking);
