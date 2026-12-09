@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makeTex } from './glyphs.js?v=20261208v24';
-import { grantUnlock } from './statueGLB.js?v=20261208v24';
+import { makeTex } from './glyphs.js?v=20261208v25';
+import { grantUnlock } from './statueGLB.js?v=20261208v25';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -24,7 +24,7 @@ function dingirTex(col = 'rgba(255,205,140,1)') {
 const DINGIR_SVG = `<svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg>`;
 
 export async function createV7({ world, director, history, callouts, glyphs, statue, params }) {
-  const D = await fetch('data/v7.json?v=20261208v24').then(r => r.json());
+  const D = await fetch('data/v7.json?v=20261208v25').then(r => r.json());
   const canvas = world.renderer.domElement;
 
   // ---------- discovery tablet
@@ -123,7 +123,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const GK = 'dan2-narr10'; let guide = localStorage.getItem('dan2-guide') || 'historian', choice = localStorage.getItem(GK) || (localStorage.getItem('dan2-narr') === 'off' ? 'off' : guide);
   if (params.get('guide') in D.guides) choice = params.get('guide'); if (choice !== 'off' && !D.guides[choice]) choice = 'historian'; if (choice !== 'off') guide = choice;
   let narrate = choice !== 'off'; const synth = window.speechSynthesis;
-  let VO = null; fetch('data/voices/manifest10.json?v=20261208v24').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
+  let VO = null; fetch('data/voices/manifest10.json?v=20261208v25').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
   function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f : null; }
   function stop() { synth && synth.cancel(); if (voEl) { voEl.pause(); voEl = null; window.__vo = null; } pending = 0; }
   // key: event index, 't-<tale>' or 'v-<view>'; who: force a narrator (views always read the KJV)

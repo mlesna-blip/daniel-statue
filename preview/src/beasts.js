@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite, pavingMaps } from './textures.js?v=20261208v24';
+import { radialSprite, pavingMaps } from './textures.js?v=20261208v25';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
@@ -24,9 +24,9 @@ export async function createBeasts({ world, statue, history }) {
   const light = new THREE.SpotLight(0xffb070, 0, 70, THREE.MathUtils.degToRad(24), .8, 1.4); light.position.set(0, 40, 30); group.add(light, light.target);
   const glowMat = new THREE.MeshBasicMaterial({ map: radialSprite('rgba(255,150,70,1)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false });
   // v23: History shadow for the risen beast: a tight dark contact pool plus a longer, softer cast shadow thrown back from the spotlight (the map's own shader takes no shadow maps)
-  const shTex = radialSprite('rgba(0,0,0,1)', 64), shGeo = new THREE.PlaneGeometry(1, 1); shGeo.rotateX(-Math.PI / 2);
+  /* v25: solid-core shadow sprite (radialSprite fades linearly from the centre, so under the feet it was only ~30% dark) */ const shTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.5, 'rgba(0,0,0,.85)'); gr.addColorStop(.8, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), shGeo = new THREE.PlaneGeometry(1, 1); shGeo.rotateX(-Math.PI / 2);
   const mkSh = op => { const m = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ map: shTex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, toneMapped: false, fog: false })); m.userData.op = op; m.renderOrder = -1; m.visible = false; group.add(m); return m; };
-  const hContact = mkSh(.72), hCast = mkSh(.42);
+  const hContact = mkSh(.9), hCast = mkSh(.55);
   const items = {}; const pickables = [];
   for (const b of BEASTS) {
     const holder = new THREE.Group(); holder.position.set(b.pos[0], top, b.pos[1]); group.add(holder);
@@ -154,7 +154,7 @@ export async function createBeasts({ world, statue, history }) {
     group, items, _hist: histUpdate,
     secOf: id => items[id] && items[id].sec,
     // v23: screen-space y (px) of the top of the shown beast, so the centred empire lockup can sit just above it
-    screenTop(cam) { const it = cur && items[cur]; if (!it || !it.holder.visible) return null; const bb = new THREE.Box3().setFromObject(it.holder); if (bb.isEmpty()) return null; let top = 1e9;
+    screenTop(cam) { const it = cur && items[cur]; if (!it || !it.holder.visible) return null; const bb = new THREE.Box3().setFromObject(it.holder); if (bb.isEmpty()) return null; let top = 1e9; if (it.sGoal === 0 || it.sGoal === undefined) bb.max.y += 14 * Math.max(0, it.sx || 0); /* v25: where the top will be once a rising beast is fully up */
       for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(x, y, z).project(cam); if (v.z < 1) top = Math.min(top, (1 - v.y) / 2 * innerHeight); }
       return top < 1e8 ? top : null; },
     pick(e) { const h = this.pickHit(e); return h ? h.id : null; },

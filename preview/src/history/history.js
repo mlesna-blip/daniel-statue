@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261208v24';
-import { createDrone } from './audio.js?v=20261208v24';
+import { createMap } from './map.js?v=20261208v25';
+import { createDrone } from './audio.js?v=20261208v25';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261208v24').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261208v25').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -65,7 +65,7 @@ export async function createHistory({ world, statue, director, params }) {
   // v23: desktop has no stack Event button, so a dismissed card leaves a small clay tab on the left, where the card was; it brings the card back
   const cardBtn = document.createElement('button'); cardBtn.id = 'ev-card-btn'; cardBtn.className = 'clay-btn'; cardBtn.type = 'button'; cardBtn.title = 'Open event card'; cardBtn.setAttribute('aria-label', 'Open event card');
   cardBtn.innerHTML = sheetBtn.querySelector('svg').outerHTML + '<b>Event card</b>'; document.body.appendChild(cardBtn);
-  { const c = root.querySelector('.card'); const sync = () => { try { cardBtn.classList.toggle('show', !c.classList.contains('on') && !c.classList.contains('swap') && curEv >= 0); } catch (e) { } }; new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['class'] }); api_sync = sync; }
+  { const c = root.querySelector('.card'); const sync = () => { try { const nd = document.querySelector('#hist .h-ctrl .dd-narr'); const nl = nd && nd.getBoundingClientRect().left; if (nl > 0) document.documentElement.style.setProperty('--ecb-left', Math.round(nl) + 'px'); /* v25: left edge = Narrator button */ } catch (e) { } try { cardBtn.classList.toggle('show', !c.classList.contains('on') && !c.classList.contains('swap') && curEv >= 0); } catch (e) { } }; new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['class'] }); api_sync = sync; }
   cardBtn.addEventListener('click', e => { e.stopPropagation(); window.__sheetClosed = false; const c = q('.card'); c.classList.add('on'); cardBtn.classList.remove('show'); });
   sheetBtn.addEventListener('click', () => { window.__sheetClosed = false; const c = q('.card'); c.classList.add('sheet-on'); c.classList.add('on'); });
   // swipe/close: tap outside or Esc already handled; add a close on second tap of strip area
@@ -284,6 +284,6 @@ export async function createHistory({ world, statue, director, params }) {
   function canvasClick() { }
   // v12 presenter: eased jump to one event, no autoplay
   function goTo(i, instant) { pause(); setFree(false); gsap.killTweensOf(st, 's'); if (instant) setS(i); else gsap.to(st, { s: i, duration: window.__presenter ? Math.min(8, 3.6 + Math.abs(st.s - i) * .75) : Math.min(4, 1.6 + Math.abs(st.s - i) * .35), ease: 'power2.inOut', onUpdate: () => setS(st.s) }); }
-  const api = { _narrTok: 0, _narrT: null, _autoplayPending: false, _autoplayT: null, goTo, drone, enter, exit, update, map, st, canvasClick, pause, play, refreshCard: () => { const c = curEv; curEv = -1; if (c >= 0) showEvent(c); }, get active() { return st.active; }, get calloutSection() { return st.active ? activeSec : null; }, get calloutAlpha() { if (st.free || st.intro < 1) return 0; if (params.has('co')) return 1; const u = (performance.now() - (st.coT || -1e9)) / 1000; return u < .6 ? 0 : u < 1.4 ? (u - .6) / .8 : u < 4.6 ? 1 : Math.max(0, 1 - (u - 4.6) / 1.2); }, get metal() { return st.active && curEv >= 0 ? events[curEv].metal : null; }, events };
+  const api = { _narrTok: 0, _narrT: null, _autoplayPending: false, _autoplayT: null, goTo, drone, enter, exit, update, map, st, canvasClick, pause, play, refreshCard: () => { const c = curEv; curEv = -1; if (c >= 0) showEvent(c); }, get active() { return st.active; }, get calloutSection() { return st.active ? activeSec : null; }, get calloutAlpha() { if (st.free || st.intro < 1) return 0; if (params.has('co')) return 1; const u = (performance.now() - (st.coT || -1e9)) / 1000; return u < .6 ? 0 : u < 1.4 ? (u - .6) / .8 : u < 6.4 ? 1 : Math.max(0, 1 - (u - 6.4) / 1.2); /* v25: held longer (4.6 -> 6.4 s): the lockup now waits for the camera to settle before it shows */ }, get metal() { return st.active && curEv >= 0 ? events[curEv].metal : null; }, events };
   return api;
 }

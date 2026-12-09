@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261208v24';
-import { createPlume, createFire } from './fire.js?v=20261208v24';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261208v25';
+import { createPlume, createFire } from './fire.js?v=20261208v25';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -214,17 +214,24 @@ export function createWorld(container) {
   scene.add(rays);
 
   // drifting particles: half glowing embers, half dark ash
+  // v25: dark ash needs its own sprite. radialSprite fades its colour toward a light tan as it fades out, so the 'black' ash read as faint
+  // brown haze on a near-black sky. This one stays dark to the edge and has a solid core, drawn with NormalBlending (additive can't darken).
+  const ashSprite = col => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); const rgb = col.match(/\d+/g).slice(0, 3).join(','); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.45, `rgba(${rgb},.92)`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const mk = (col, blend, size, op, DN, fog = true) => {
     const pos = new Float32Array(DN * 3); for (let i = 0; i < DN; i++) { pos[i * 3] = (rnd() - .5) * 320; pos[i * 3 + 1] = rnd() * 150; pos[i * 3 + 2] = -100 + rnd() * 200; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: radialSprite(col, 32), transparent: true, opacity: op, depthWrite: false, blending: blend, color: 0xffffff, fog })); scene.add(p); return p;
+    const dark = blend === THREE.NormalBlending, mat = new THREE.PointsMaterial({ size, map: dark ? ashSprite(col) : radialSprite(col, 32), transparent: true, opacity: op, depthWrite: false, blending: blend, color: 0xffffff, fog: dark ? false : fog });
+    // v25: cap on-screen size so specks passing close to the camera never balloon
+    const cap = (dark ? 10 : 6.5).toFixed(1); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = min(gl_PointSize, ${cap});\n#include <logdepthbuf_vertex>`); };
+    const p = new THREE.Points(g, mat); scene.add(p); return p;
   };
   // v23: embers a bit more visible (.48/.28 -> .62/.4) plus a modest share of dark ash (about 1 in 4)
-  const embers = mk('rgba(255,190,120,1)', THREE.AdditiveBlending, .62, .4, 150);
-  const ash = mk('rgba(18,12,9,1)', THREE.NormalBlending, .8, .55, 50);
+  // v25: embers smaller (.62 -> .55, between v22's .48 and v23's .62) and ~40% less opaque (.4 -> .24); dark ash larger and denser so it reads
+  const embers = mk('rgba(255,190,120,1)', THREE.AdditiveBlending, .55, .24, 150);
+  const ash = mk('rgba(14,9,7,1)', THREE.NormalBlending, 3.2, .85, 60); // size in world units: ~6-9 px at the Assembled/Exploded camera distance
   // v23: History flies over the map, far from the statue's particle box, so a second set (light + dark) follows the camera target there.
   // Sizes are larger because the History camera sits 150-300 units away; no fog, so the era fog can't wash them out.
-  const hEmbers = mk('rgba(255,196,128,1)', THREE.AdditiveBlending, 1.5, .5, 170, false), hAsh = mk('rgba(16,11,8,1)', THREE.NormalBlending, 1.8, .6, 60, false);
+  const hEmbers = mk('rgba(255,196,128,1)', THREE.AdditiveBlending, 1.2, .3, 170, false), hAsh = mk('rgba(12,8,6,1)', THREE.NormalBlending, 4, .88, 70, false); /* v25: was 1.5/.5 and 1.8/.6 */
   for (const p of [hEmbers, hAsh]) { const a = p.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] = (rnd() - .5) * 360; a[i + 1] = rnd() * 110; a[i + 2] = (rnd() - .5) * 300; } p.visible = false; p.frustumCulled = false; p.renderOrder = 3; }
   const hOrigin = new THREE.Vector3();
 

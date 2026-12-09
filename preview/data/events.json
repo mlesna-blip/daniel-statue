@@ -645,8 +645,7 @@
    "pois": [
     "rome",
     "pydna",
-    "pella",
-    "carthage"
+    "pella"
    ],
    "battle": "pydna",
    "cam": {
@@ -961,7 +960,6 @@
    "pois": [
     "ravenna",
     "rome",
-    "carthage",
     "constantinople"
    ],
    "battle": "ravenna",

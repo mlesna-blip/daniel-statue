@@ -13,13 +13,15 @@ export function createLoader() {
   const T = s => (window.__tr ? window.__tr(s) : s);
   let mini = false; try { mini = !!sessionStorage.getItem('dan2-resume'); } catch (e) { }
   const el = document.createElement('div'); el.id = 'loadscr'; if (mini) el.className = 'mini';
-  el.innerHTML = `<div class="ls-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>  <div class="ls-in"><div class="ls-t">${T('Raising the image')}</div>${STRIP}<div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-a">${T('Daniel foretold it. History confirmed it.')}</div><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo.png?v=20261208v24" alt="DayStar Media Labs" draggable="false"></div>`;
+  el.innerHTML = `<div class="ls-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>  <div class="ls-in"><div class="ls-t">${T('Raising the image')}</div>${STRIP}<div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-a">${T('Daniel foretold it. History confirmed it.')}</div><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo.png?v=20261208v25" alt="DayStar Media Labs" draggable="false"></div>`;
   document.body.appendChild(el);
   const strip = el.querySelector('.ls-strip i'), pct = el.querySelector('.ls-p'); let shown = 0, goal = 0, raf = 0;
-  const tick = () => { shown += (goal - shown) * .18; if (Math.abs(goal - shown) < .002) shown = goal; strip.style.setProperty('--p', shown.toFixed(4)); strip.style.setProperty('--b', (.86 + .26 * Math.sin(Math.PI * Math.min(1, shown * 1.05))).toFixed(3)); pct.textContent = Math.round(shown * 100) + '%'; raf = shown < goal ? requestAnimationFrame(tick) : 0; };
+  // v25: the wall walks at one steady speed on the clock (about 18 s end to end), not with the jumpy load progress; it rests at its end if loading takes longer.
+  const T0 = performance.now(), WALK = 18000; let walkRaf = 0; const walk = () => { if (!el.isConnected) return; const w = Math.min(1, (performance.now() - T0) / WALK); strip.style.setProperty('--p', w.toFixed(4)); strip.style.setProperty('--b', (.9 + .14 * Math.sin(Math.PI * w)).toFixed(3)); if (w < 1) walkRaf = requestAnimationFrame(walk); }; if (!new URLSearchParams(location.search).get('holdload')) walk();
+  const tick = () => { shown += (goal - shown) * .18; if (Math.abs(goal - shown) < .002) shown = goal; pct.textContent = Math.round(shown * 100) + '%'; raf = shown < goal ? requestAnimationFrame(tick) : 0; };
   const set = f => { goal = Math.max(goal, Math.min(1, f)); if (!raf) raf = requestAnimationFrame(tick); };
   const hold = new URLSearchParams(location.search).get('holdload'); // test hook: ?holdload=0.6 freezes the screen at 60%
-  if (hold) { const h = +hold; return { set: () => {}, done: () => { goal = h; shown = h * .999; tick(); return new Promise(() => {}); }, mini }; }
+  if (hold) { const h = +hold; return { set: () => {}, done: () => { goal = h; shown = h * .999; tick(); strip.style.setProperty('--p', h); return new Promise(() => {}); }, mini }; }
   // v17c: as the screen is about to go, clouds flow in over it (~1.3 s), then a short fade through black into the scene.
   // The black veil is a sibling of the loading screen so it can stay while the loading screen is removed underneath it.
   function done() { set(1); return new Promise(r => setTimeout(() => {
