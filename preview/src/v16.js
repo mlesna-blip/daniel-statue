@@ -7,7 +7,7 @@
 //   callout, the focused feet panel, and the AD 476 History card (Presenter has its own slide).
 // - The Stone: Matthew 21:44 and Revelation 11:15 in the stone view and on the Stone panel.
 import { gsap } from 'gsap';
-import { STONE } from './data.js?v=20261208v25';
+import { STONE } from './data.js?v=20261208v26';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const T = s => (window.__tr ? window.__tr(s) : s);
 // v17: the divided kingdoms as the western Roman world broken into ten fragments (Dan 2:41–43); built by notes17/icon.py

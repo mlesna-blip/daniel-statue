@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite, pavingMaps } from './textures.js?v=20261208v25';
+import { radialSprite, pavingMaps } from './textures.js?v=20261208v26';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
 export const BEASTS = [
-  { id: 'lion', file: 'lion', sec: 'head', pos: [-48, -26], len: 20.4, face: .35, hYaw: 0 },
-  { id: 'bear', file: 'bear', sec: 'chest', pos: [48, -26], len: 20.4, face: -.35, hYaw: -Math.PI / 2 },
-  { id: 'leopard', file: 'leopard', sec: 'belly', pos: [-60, -58], len: 20.4, face: .55, hYaw: -Math.PI / 2 },
-  { id: 'fourth', file: 'beast4', sec: 'legs', pos: [60, -58], len: 21.6, face: -.55, hYaw: -Math.PI / 2 },
+  { id: 'lion', file: 'lion', sec: 'head', pos: [-48, -13], len: 20.4, face: .35, hYaw: 0 },
+  { id: 'bear', file: 'bear', sec: 'chest', pos: [48, -13], len: 20.4, face: .87, /* v26: mirrors the lion (it faced straight at the viewer) */ hYaw: -Math.PI / 2 },
+  { id: 'leopard', file: 'leopard', sec: 'belly', pos: [-60, -47], len: 20.4, face: .55, hYaw: -Math.PI / 2 },
+  { id: 'fourth', file: 'beast4', sec: 'legs', pos: [60, -47], len: 21.6, face: -.55, hYaw: -Math.PI / 2 },
 ];
 export async function createBeasts({ world, statue, history }) {
   const q = new URLSearchParams(location.search); if (q.has('nobeasts')) return null;
@@ -25,9 +25,9 @@ export async function createBeasts({ world, statue, history }) {
   const glowMat = new THREE.MeshBasicMaterial({ map: radialSprite('rgba(255,150,70,1)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false });
   // v23: History shadow for the risen beast: a tight dark contact pool plus a longer, softer cast shadow thrown back from the spotlight (the map's own shader takes no shadow maps)
   /* v25: solid-core shadow sprite (radialSprite fades linearly from the centre, so under the feet it was only ~30% dark) */ const shTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.5, 'rgba(0,0,0,.85)'); gr.addColorStop(.8, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), shGeo = new THREE.PlaneGeometry(1, 1); shGeo.rotateX(-Math.PI / 2);
-  const mkSh = op => { const m = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ map: shTex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, toneMapped: false, fog: false })); m.userData.op = op; m.renderOrder = -1; m.visible = false; group.add(m); return m; };
-  const hContact = mkSh(.9), hCast = mkSh(.55);
-  const items = {}; const pickables = [];
+  const mkSh = op => { const m = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ map: shTex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false })); m.userData.op = op; m.renderOrder = -1; /* v26: the map terrain is a transparent material, so it was drawn AFTER this shadow (and the relief hid it too). Now: transparent list, renderOrder -1 = after the terrain (-2), before the beast (0), no depth test. Was: the terrain relief hid most of the flat shadow (it lay under the bumps). Now it is drawn in the opaque pass right after the map terrain (renderOrder -2) and before the beast, ignoring depth, so the beast and the models in front still cover it. */ m.visible = false; group.add(m); return m; };
+  const hContact = mkSh(.9), hCast = mkSh(.55); window.__bsh = { hContact, hCast, items: null };
+  const items = {}; const pickables = []; window.__bsh.items = items;
   for (const b of BEASTS) {
     const holder = new THREE.Group(); holder.position.set(b.pos[0], top, b.pos[1]); group.add(holder);
     const pl = new THREE.Mesh(plinthGeo, plinthMat); pl.scale.set(b.len * .78, 1.6, b.len * .5); pl.position.y = .8; pl.castShadow = pl.receiveShadow = true; holder.add(pl);
@@ -38,6 +38,13 @@ export async function createBeasts({ world, statue, history }) {
   const tmpBox = new THREE.Box3(), V = new THREE.Vector3();
   async function load(b) {
     const g = await loader.loadAsync(`models/beasts/${b.file}.glb?v=20261027c`); const m = g.scene; const it = items[b.id];
+    // v26: some generated models carry a thin flat base sheet under the feet (the lion's showed as a plate under one paw on the History map).
+    // Drop the triangles that lie entirely in the lowest ~2.2% of the model's height, but only when that band is a broad, dense sheet.
+    m.updateMatrixWorld(true); m.traverse(o => { if (!o.isMesh || !o.geometry.index) return; const P = o.geometry.attributes.position, I = o.geometry.index, Vt = new THREE.Vector3(), ys = new Float32Array(P.count);
+      let mn = 1e9, mx = -1e9; for (let i = 0; i < P.count; i++) { Vt.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); ys[i] = Vt.y; mn = Math.min(mn, Vt.y); mx = Math.max(mx, Vt.y); }
+      const cut = mn + (mx - mn) * .022; let n = 0; for (let i = 0; i < P.count; i++) if (ys[i] < cut) n++; if (n < 800) return;
+      const keep = []; for (let k = 0; k < I.count; k += 3) { const a = I.getX(k), b2 = I.getX(k + 1), c2 = I.getX(k + 2); if (ys[a] < cut && ys[b2] < cut && ys[c2] < cut) continue; keep.push(a, b2, c2); }
+      o.geometry.setIndex(keep); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); console.log('[v26] base sheet removed from', b.id, n, 'verts'); });
     tmpBox.setFromObject(m); const sz = tmpBox.getSize(V); const s = b.len / Math.max(sz.x, sz.z);
     m.scale.setScalar(s); tmpBox.setFromObject(m); const c = tmpBox.getCenter(new THREE.Vector3());
     const pivot = new THREE.Group(); m.position.set(-c.x, -tmpBox.min.y, -c.z); pivot.add(m); pivot.position.y = 1.6; pivot.rotation.y = b.face; it.holder.add(pivot);

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js?v=20261208v25';
-import { grantUnlock } from './statueGLB.js?v=20261208v25';
+import { LANGS } from './i18n.js?v=20261208v26';
+import { grantUnlock } from './statueGLB.js?v=20261208v26';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -23,7 +23,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261208v25').then(r => r.json()), fetch('data/quiz.json?v=20261208v25').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261208v26').then(r => r.json()), fetch('data/quiz.json?v=20261208v26').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
   try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v11f', true); } catch (e) { } // v23: an earlier pass counts (silently)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
@@ -63,11 +63,12 @@ export async function createV10({ world, director, history, v7, statue, params }
   // v23: the major battles also get a 13 s cut of 'Medieval battle 1500 AD' (klavo1985, Freesound 349382, CC0), mixed in under the existing clip:
   // 2 s fade-in / 3 s fade-out baked into the file (-25 LUFS) and a lower play level (.4 vs .62), so it sits around the music bed, never over the battle clip.
   // Carchemish 605 BC, Jerusalem 587/586 BC, Gaugamela 331 BC, Pydna 168 BC, the Temple burns AD 70 (539 BC Babylon fell 'without battle' and AD 476 was a deposition, so they keep the normal clip only).
-  // v25: not layered any more. On three pitched battles the medieval clip REPLACES the normal clip and plays alone at the same level
-  // (battle_med.mp3: re-cut from the source, loudness-matched to the normal clip, about -19 LUFS). Carchemish 605 BC, Gaugamela 331 BC, Pydna 168 BC.
-  const MED = new Set([-605, -331, -168]);
-  const addBattle = (src, lvl) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl; battles.push(a); a.onended = () => battles.splice(battles.indexOf(a), 1); };
-  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && MED.has(B.year)) addBattle('data/audio/battle_med.mp3?v=20261208v25', 1); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
+  // v26: the medieval clip (battle_med2.mp3, -15.2 LUFS, ~3.5 dB louder than the normal clip, peak -3.9 dBFS, played at 1.45x the normal level) REPLACES the normal clip on
+  // an irregular set of battles. Every battle event: 605 Carchemish M, 586 Jerusalem N, 539 Babylon N, 334 Granicus M, 333 Issus N,
+  // 331 Gaugamela M, 168 Pydna M, 63 Pompey N, 30 Alexandria M, AD 70 Jerusalem N, AD 476 Ravenna N.
+  const MED = new Set([-605, -334, -331, -168, -30]);
+  const addBattle = (src, lvl, med) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl; a.med = !!med; battles.push(a); window.__battleLog && window.__battleLog.push({ src, at: performance.now(), a }); a.onended = () => battles.splice(battles.indexOf(a), 1); };
+  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261208v26', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
 
   // ---------------------------------------------------------------- sources + staged cards + tale glints
   const srcPan = $(`<aside id="srcpan" class="clayf"><button class="ghost sp-x">Close <kbd>Esc</kbd></button><div class="sp-eyebrow">Primary sources</div><h3 class="sp-title"></h3><div class="sp-list"></div></aside>`); document.body.appendChild(srcPan);
@@ -405,7 +406,7 @@ export async function createV10({ world, director, history, v7, statue, params }
       const bOpen = !!v7.beastOpenSec; if (wasBeast && !bOpen && beastOpen) { beastOpen = false; if (!openK) release(); } wasBeast = bOpen;
       // battle volume: present, but ducked whenever a voice is speaking
       const speaking = narr.busy(), on = window.__v9 && window.__v9.on;
-      for (const a of battles) { const goal = (!on ? 0 : speaking ? .16 : .62) * (a.lvl ?? 1); a.v += (goal - a.v) * Math.min(1, dt * 3); a.volume = Math.max(0, Math.min(1, a.v)); }
+      for (const a of battles) { const goal = (!on ? 0 : speaking ? (a.med ? .42 : .16) : .62) * (a.lvl ?? 1); /* v26: the medieval clip is ducked much less under the voice */ a.v += (goal - a.v) * Math.min(1, dt * 3); a.volume = Math.max(0, Math.min(1, a.v)); }
       // tales: furnace/tree/den stay dark silhouettes even when opened (v13b); wall may still glint. Firepits keep a tiny flicker.
       const cur = history.active ? Math.round(history.st.s) : -1, glintFor = TALE_AT[cur] || [];
       for (const k in TALES) {

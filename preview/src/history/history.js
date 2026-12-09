@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261208v25';
-import { createDrone } from './audio.js?v=20261208v25';
+import { createMap } from './map.js?v=20261208v26';
+import { createDrone } from './audio.js?v=20261208v26';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261208v25').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261208v26').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -141,7 +141,7 @@ export async function createHistory({ world, statue, director, params }) {
   }
   function next() {
     if (!st.playing) return; const i = Math.round(st.s); if (i >= N - 1) return pause();
-    playTl = gsap.to(st, { s: i + 1, duration: 7.5, ease: 'sine.inOut', onUpdate: () => setS(st.s), onComplete: () => dwell(true) });
+    playTl = gsap.to(st, { s: i + 1, duration: 9, ease: 'sine.inOut', /* v26: 7.5 -> 9 s between events */ onUpdate: () => setS(st.s), onComplete: () => dwell(true) });
   }
   function pause() { st.playing = false; clearTimeout(holdT); root.classList.remove('playing'); if (playTl) playTl.kill(); playTl = null; const b = q('[data-a=play]'); b.classList.remove('on'); b.title = 'Play (Space)'; q('.pp-state').textContent = 'Paused'; }
   // free look: same dark mood, a slightly wider pool of light and a cooler, dimmer key so the switch is felt but nothing "lights up"
@@ -211,7 +211,7 @@ export async function createHistory({ world, statue, director, params }) {
     gsap.to(key.target.position, { y: cy, duration: 2 }); gsap.to(key, { angle: THREE.MathUtils.degToRad(e.metal === 'legs' ? 9 : 7.5), penumbra: 1, duration: 2 });
     if (prevMetal !== e.metal) st.coT = performance.now();
     if (prevMetal && prevMetal !== e.metal && st.active && st.intro >= 1 && !st.free && !params.has('pull')) {
-      gsap.killTweensOf(st, 'pull'); gsap.timeline().to(st, { pull: 1, duration: 1.8, ease: 'power2.inOut' }).to(st, { pull: 0, duration: 2.4, ease: 'power2.inOut' }, '+=1.6');
+      gsap.killTweensOf(st, 'pull'); gsap.timeline().to(st, { pull: 1, duration: 2.6, ease: 'power2.inOut' }).to(st, { pull: 0, duration: 3.4, ease: 'power2.inOut' }, '+=2.6'); /* v26: slower rise, a longer linger on the new kingdom (title readable), then a slower descent to the map as the title fades */
     }
   }
 
@@ -252,6 +252,9 @@ export async function createHistory({ world, statue, director, params }) {
 
   const P = new THREE.Vector3(), WIDE_P = new THREE.Vector3(), WIDE_T = new THREE.Vector3(); const bab = map.ll(44.42, 32.54);
   function update(t, dt) {
+    // v26: the first event (Carchemish) has no incoming move, so the map never fired its battle; fire it once, ~1.2 s after the camera arrives at event 0
+    if (st.active && st.intro >= 1 && st.s < .02 && !window.__presenter) { if (st.b0 == null) st.b0 = performance.now() + 1200; else if (st.b0 > 0 && performance.now() > st.b0) { st.b0 = -1; const e0 = events[0]; if (e0 && e0.battle) map.onBattle(e0.battle, e0); } }
+    else if (!st.active || st.s > .5) st.b0 = null;
     // the map always lies at the statue's feet; outside history mode it rests dim, lit around Babylon
     map.quiet = !st.active; const r = map.update(st.s, t);
     if (!st.active) { map.uniforms.uFocus.value.set(bab.x, bab.z); map.uniforms.uFocusR.value = 60; map.uniforms.uDim.value = .16; return; }
@@ -265,7 +268,7 @@ export async function createHistory({ world, statue, director, params }) {
       if (st.intro < 1) { const k = st.intro; P.lerpVectors(INTRO_CAM.pos, goalP, k); P.y += Math.sin(k * Math.PI) * 30; tmp.lerpVectors(INTRO_CAM.target, goalT, k); world.camera.position.copy(P); world.controls.target.copy(tmp); }
       else {
         if (st.pull > 0) { const k = st.pull; const sy = activeSec ? activeSec.userData.home.y * statue.root.scale.y + statue.root.position.y : 36; WIDE_T.set(goalT.x * .5, sy * .55 + 4, goalT.z * .5); tmp.copy(goalP).sub(goalT).setY(0).normalize(); const span = Math.hypot(goalT.x, goalT.z); const D = Math.min(far * 1.05, 70 + span * .55 + sy * .6); WIDE_P.copy(WIDE_T).addScaledVector(tmp, D); WIDE_P.y = WIDE_T.y + D * .22; goalP.lerp(WIDE_P, k); goalT.lerp(WIDE_T, k); }
-        const a = 1 - Math.exp(-dt * (st.pull > 0 ? 3 : 2.2) * (window.__presenter ? .55 : 1)); world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a); // v20: calmer camera in Presenter (v22: the comment used to sit BEFORE the lerps on this line and commented them out, so the camera never travelled)
+        const a = 1 - Math.exp(-dt * (st.pull > 0 ? 2 : 1.7) * (window.__presenter ? .55 : 1)); /* v26: slower camera (was 3 / 2.2) */ world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a); // v20: calmer camera in Presenter (v22: the comment used to sit BEFORE the lerps on this line and commented them out, so the camera never travelled)
         if (params.has('pull')) { world.camera.position.copy(goalP); world.controls.target.copy(goalT); }
       }
     }
@@ -284,6 +287,6 @@ export async function createHistory({ world, statue, director, params }) {
   function canvasClick() { }
   // v12 presenter: eased jump to one event, no autoplay
   function goTo(i, instant) { pause(); setFree(false); gsap.killTweensOf(st, 's'); if (instant) setS(i); else gsap.to(st, { s: i, duration: window.__presenter ? Math.min(8, 3.6 + Math.abs(st.s - i) * .75) : Math.min(4, 1.6 + Math.abs(st.s - i) * .35), ease: 'power2.inOut', onUpdate: () => setS(st.s) }); }
-  const api = { _narrTok: 0, _narrT: null, _autoplayPending: false, _autoplayT: null, goTo, drone, enter, exit, update, map, st, canvasClick, pause, play, refreshCard: () => { const c = curEv; curEv = -1; if (c >= 0) showEvent(c); }, get active() { return st.active; }, get calloutSection() { return st.active ? activeSec : null; }, get calloutAlpha() { if (st.free || st.intro < 1) return 0; if (params.has('co')) return 1; const u = (performance.now() - (st.coT || -1e9)) / 1000; return u < .6 ? 0 : u < 1.4 ? (u - .6) / .8 : u < 6.4 ? 1 : Math.max(0, 1 - (u - 6.4) / 1.2); /* v25: held longer (4.6 -> 6.4 s): the lockup now waits for the camera to settle before it shows */ }, get metal() { return st.active && curEv >= 0 ? events[curEv].metal : null; }, events };
+  const api = { _narrTok: 0, _narrT: null, _autoplayPending: false, _autoplayT: null, goTo, drone, enter, exit, update, map, st, canvasClick, pause, play, refreshCard: () => { const c = curEv; curEv = -1; if (c >= 0) showEvent(c); }, get active() { return st.active; }, get calloutSection() { return st.active ? activeSec : null; }, get calloutAlpha() { if (st.free || st.intro < 1) return 0; if (params.has('co')) return 1; const u = (performance.now() - (st.coT || -1e9)) / 1000; return u < 2.2 ? 0 : u < 2.9 ? (u - 2.2) / .7 : u < 5.0 ? 1 : Math.max(0, 1 - (u - 5.0) / 1.0); /* v26: shows once the camera has risen and stopped, ~3 s on screen, fades as the camera descends */ /* v25: held longer (4.6 -> 6.4 s): the lockup now waits for the camera to settle before it shows */ }, get metal() { return st.active && curEv >= 0 ? events[curEv].metal : null; }, events };
   return api;
 }

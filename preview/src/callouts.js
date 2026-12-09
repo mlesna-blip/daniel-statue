@@ -28,7 +28,7 @@ export function createCallouts(onBeast) {
     g.append(line, dot, ring); svg.appendChild(g);
     const b = SEC_BEAST[id];
     const el = document.createElement('div'); el.className = 'co-lbl co-' + id;
-    el.innerHTML = `${b ? `<button class="co-icon" data-b="${b}" title="Open the Daniel 7 beast"><img src="data/beasts/line/${b}.png" alt=""></button>` : '<div class="co-icon none"></div>'}<button class="co-name" ${b ? `data-b="${b}"` : ''}></button><div class="co-date"></div>`;
+    el.innerHTML = `${b ? `<button class="co-icon" data-b="${b}" title="Open the Daniel 7 beast"><img src="data/beasts/line/${b}.png" srcset="data/beasts/line/sm/${b}.png 132w, data/beasts/line/${b}.png 376w" sizes="(max-width: 600px) 40px, 100px" alt="" decoding="async"></button>` : '<div class="co-icon none"></div>'}<button class="co-name" ${b ? `data-b="${b}"` : ''}></button><div class="co-date"></div>`;
     el.querySelector('.co-name').textContent = c.name; el.querySelector('.co-date').textContent = `${c.metal} · ${c.date}`;
     el.addEventListener('click', e => { const t = e.target.closest('[data-b]'); if (t && onBeast) onBeast(t.dataset.b, id); });
     const de = document.createElement('div'); de.className = 'co-desc co-d-' + id; de.innerHTML = '<p></p><span></span>';
@@ -53,7 +53,7 @@ export function createCallouts(onBeast) {
     const order = Object.keys(items).filter(id => boxes[id]).sort((a, b) => boxes[a].cy - boxes[b].cy);
     const lys = {}; for (const id of order) { const B = boxes[id]; let ly = Math.max(150, Math.min(h - 150, B.cy)); for (const o of placed) if (Math.abs(o - ly) < 118) ly = o + 118; placed.push(ly); lys[id] = ly; }
     // v24 phones/Exploded: one label column just left of the narrowest slice edge; labels at their slice's height, nudged apart if they touch
-    const mys = {}; if (opts.mobileX === true) { let x = 1e9; for (const id in boxes) x = Math.min(x, boxes[id].x0); opts.mobileX = Math.max(124, Math.min(w * .5, x - 6)); /* 124px: 'DIVIDED KINGDOMS' fits */
+    const mys = {}; if (opts.mobileX === true) { let x = 1e9; for (const id in boxes) x = Math.min(x, boxes[id].x0); opts.mobileX = Math.max(148, Math.min(w * .5, x - 6)); /* 124px: 'DIVIDED KINGDOMS' fits */
       const ord = Object.keys(boxes).sort((a, b) => boxes[a].cy - boxes[b].cy); let last = -1e9; for (const id of ord) { let y = Math.max(boxes[id].cy, last + 40); y = Math.max(150, Math.min(h - 110, y)); mys[id] = y; last = y; } }
     for (const id in items) {
       const it = items[id], s = show[id], B = boxes[id]; const goal = s && !B.behind ? (s.alpha ?? 1) : 0; it.a += (goal - it.a) * Math.min(1, dt * 5);
@@ -63,7 +63,7 @@ export function createCallouts(onBeast) {
       if (!s || !B) continue;
       // v24: phones, Exploded: each kingdom label sits level with its own slice, right-aligned just left of the statue, no connector lines
       if (opts.mobileX) { it.el.classList.add('m24'); it.g.style.opacity = 0; it.de.style.opacity = 0;
-        it.el.style.setProperty('transform', `translate(${Math.round(opts.mobileX - 60)}px, ${mys[id] ?? B.cy}px) translate(-50%, -50%)`, 'important'); /* v25: centred in a 120px column ending at mobileX */ it.m24 = true; continue; }
+        it.el.style.setProperty('transform', `translate(${Math.round(opts.mobileX - 72 - 70)}px, ${Math.round((mys[id] ?? B.cy) - (it.el.offsetHeight || 60) / 2)}px)`, 'important'); /* v26: whole-pixel position (no -50% half-pixel blur), 144px column */ /* v25: centred in a 120px column ending at mobileX */ it.m24 = true; continue; }
       if (it.m24) { it.m24 = false; it.el.classList.remove('m24'); it.el.style.removeProperty('transform'); }
       // anchor: on the section's right silhouette at its own height
       if (!cen && (!it.gw || (it.gwT = (it.gwT || 0) + 1) % 90 === 0)) { const n = it.el.querySelector('.co-name'), d = it.el.querySelector('.co-date'), ic = it.el.querySelector('.co-icon'); it.gw = Math.max(n ? n.offsetWidth : 0, d && d.offsetParent ? d.offsetWidth : 0, ic ? ic.offsetWidth : 0) || 200; }
@@ -78,7 +78,7 @@ export function createCallouts(onBeast) {
         const tb = opts.centerBottom, want = tb != null ? Math.max(h * .2, Math.min(h * .62, tb - 14)) : h * .3, nw = performance.now();
         if (goal <= 0 && it.a < .02) { it.lk = false; it.lkT0 = 0; it.lkN = 0; it.lkPrev = null; }
         if (goal > 0 && !it.lk) { it.lkT0 = it.lkT0 || nw; const steady = tb != null && it.lkPrev != null && Math.abs(tb - it.lkPrev) < .6; it.lkN = steady ? (it.lkN || 0) + 1 : 0; it.lkPrev = tb;
-          if (it.lkN >= 4 || nw - it.lkT0 > 3200) { it.lk = true; it.cy = want; } }
+          if (it.lkN >= 4 || nw - it.lkT0 > 1500) { it.lk = true; it.cy = want; } }
         if (!it.lk) { it.a = 0; it.el.style.opacity = 0; it.el.style.pointerEvents = 'none'; it.de.style.opacity = 0; continue; }
         it.el.style.transform = `translate(${Math.round(w / 2)}px, ${Math.round(it.cy)}px) translate(-50%, -100%)`; it.de.style.opacity = 0; continue; }
       it.el.style.transform = `translate(${col + 6}px, ${ly}px) translateY(-62%)`; it.el.classList.add('co-col');

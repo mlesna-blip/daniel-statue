@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFire } from '../fire.js?v=20261208v25';
+import { createFire } from '../fire.js?v=20261208v26';
 
 // Map: real DEM relief (AWS Terrarium / SRTM+GEBCO), Natural Earth coasts & rivers,
 // historical-basemaps territories as signed-distance fields that morph between keyframes.
@@ -188,7 +188,7 @@ async function loadImageData(url) {
 const hsh = k => { const j = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return j - Math.floor(j); };
 
 export async function createMap(world, opts = {}) {
-  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261208v25').then(r => r.json())));
+  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261208v26').then(r => r.json())));
   const [L0, L1] = geo.lon, [B0, B1] = geo.lat, [HW, HH] = geo.hm; const MD = MW * HH / HW;
   const hd = await loadImageData('data/height.png');
   const tl = new THREE.TextureLoader();
@@ -222,7 +222,7 @@ export async function createMap(world, opts = {}) {
   const segX = opts.lite ? 511 : 1023, segZ = Math.round(segX * HH / HW);
   const pg = new THREE.PlaneGeometry(MW, MD, segX, segZ); pg.rotateX(-Math.PI / 2); pg.translate(0, TOP, 0);
   const terrain = new THREE.Mesh(pg, new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms, transparent: true }));
-  terrain.frustumCulled = false; group.add(terrain);
+  terrain.frustumCulled = false; terrain.renderOrder = -2; /* v26: drawn first among opaques so the beast shadow can sit on it */ group.add(terrain);
 
   // POIs: carved clay models, a very soft pool of light under each, brighter when their event is on
   const sprite = glowSprite(); const poiObjs = {};

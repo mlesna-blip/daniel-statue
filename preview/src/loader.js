@@ -13,7 +13,7 @@ export function createLoader() {
   const T = s => (window.__tr ? window.__tr(s) : s);
   let mini = false; try { mini = !!sessionStorage.getItem('dan2-resume'); } catch (e) { }
   const el = document.createElement('div'); el.id = 'loadscr'; if (mini) el.className = 'mini';
-  el.innerHTML = `<div class="ls-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>  <div class="ls-in"><div class="ls-t">${T('Raising the image')}</div>${STRIP}<div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-a">${T('Daniel foretold it. History confirmed it.')}</div><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo.png?v=20261208v25" alt="DayStar Media Labs" draggable="false"></div>`;
+  el.innerHTML = `<div class="ls-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>  <div class="ls-in"><div class="ls-t">${T('Raising the image')}</div>${STRIP}<div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-a">${T('Daniel foretold it. History confirmed it.')}</div><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo.png?v=20261208v26" alt="DayStar Media Labs" draggable="false"></div>`;
   document.body.appendChild(el);
   const strip = el.querySelector('.ls-strip i'), pct = el.querySelector('.ls-p'); let shown = 0, goal = 0, raf = 0;
   // v25: the wall walks at one steady speed on the clock (about 18 s end to end), not with the jumpy load progress; it rests at its end if loading takes longer.
