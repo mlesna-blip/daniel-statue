@@ -181,7 +181,7 @@ function glowSprite() {
   return new THREE.CanvasTexture(c);
 }
 async function loadImageData(url) {
-  const img = new Image(); img.src = url; await img.decode();
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url; await img.decode(); // prophecy branch: lets the draft run from a CDN that redirects images (raw.githubusercontent sends CORS headers)
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
   return x.getImageData(0, 0, img.width, img.height);
 }
