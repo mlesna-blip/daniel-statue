@@ -304,14 +304,14 @@ export function createSpiral(A) {
   // ---------- shallow depth of field (cheap: depth-aware gather, near side blurs most); only while the spiral is up
   class DofPass extends Pass {
     constructor() { super(); this.needsSwap = true; this.enabled = false;
-      this.mat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: .5 }, uFar: { value: 6000 }, uFocus: { value: 120 }, uRange: { value: .3 }, uMax: { value: 14 }, uRes: { value: new THREE.Vector2(1, 1) } },
+      this.mat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: .5 }, uFar: { value: 6000 }, uFocus: { value: 120 }, uRange: { value: .3 }, uMax: { value: 26 }, uDbg: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
         vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-        fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float uNear, uFar, uFocus, uRange, uMax; uniform vec2 uRes; varying vec2 vUv;
+        fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float uNear, uFar, uFocus, uRange, uMax, uDbg; uniform vec2 uRes; varying vec2 vUv;
           float lin(float d){ float z = d * 2. - 1.; return 2. * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
-          float coc(vec2 uv){ float z = lin(texture2D(tDepth, uv).x); float near = smoothstep(.62, .3, z / uFocus); vec2 e = (uv - .5) * vec2(1.25, 1.); float edge = smoothstep(.34, .52, length(e)); return near * edge; }
+          float coc(vec2 uv){ float z = lin(texture2D(tDepth, uv).x); float near = smoothstep(.7, .32, z / uFocus); vec2 e = (uv - .5) * vec2(1.25, 1.); float edge = smoothstep(.3, .5, length(e)); return near * edge; }
           void main(){ float c = coc(vUv); vec4 acc = texture2D(tDiffuse, vUv); float ws = 1.;
             if (c > .03) { for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, r = sqrt(float(i) + .5) / 4.; vec2 uv = vUv + vec2(cos(a), sin(a)) * r * c * uMax / uRes; float cs = coc(uv); float w = cs >= c * .5 ? 1. : cs * 2.; acc += texture2D(tDiffuse, uv) * w; ws += w; } }
-            gl_FragColor = acc / ws; }` });
+            gl_FragColor = acc / ws; if (uDbg > .5) gl_FragColor = vec4(c, lin(texture2D(tDepth, vUv).x) / 200., 0., 1.); }` });
       this.fsq = new FullScreenQuad(this.mat); }
     render(renderer, writeBuffer, readBuffer) { const u = this.mat.uniforms; u.tDiffuse.value = readBuffer.texture; u.tDepth.value = readBuffer.depthTexture; u.uNear.value = cam.near; u.uFar.value = cam.far; u.uRes.value.set(readBuffer.width, readBuffer.height);
       if (this.renderToScreen) renderer.setRenderTarget(null); else { renderer.setRenderTarget(writeBuffer); if (this.clear) renderer.clear(); } this.fsq.render(renderer); }
