@@ -467,7 +467,7 @@ export function createSpiral(A) {
   let lastLabelT = 0;
   function drive(t, dt0) {
     const now = performance.now() / 1000, dt = Math.min(.25, Math.max(dt0, now - (S.wall || now))); S.wall = now;
-    U.uTime.value = t; S.idle += dt;
+    U.uTime.value = t; S.idle += dt; groundKeep();
     S.lk = (S.lk || 0) + (S.light - (S.lk || 0)) * (1 - Math.exp(-dt * 2)); const Lk = S.lk;
     if (S.introOn) {
       // from Assembled: settle close on the head, then pull back while the band draws out of the head to today
@@ -567,13 +567,22 @@ export function createSpiral(A) {
 
   // ---------- lifecycle: only the spiral, the storm sky, the fog and the statue
   const FOG0 = { d: null }; let HID = [];
-  function clearStage() { HID = []; scene.children.forEach(c => { if (!c.visible || c === group || c === fx || c.name === 'statue' || c.isLight || c.type === 'Object3D') return; if (c.isPoints) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); if (c.geometry.boundingBox.max.z > -700) return; } if (c.isMesh && c.material && c.material.isShaderMaterial) return; c.visible = false; HID.push(c); }); }
+  function clearStage() { HID = []; scene.children.forEach(c => { if (!c.visible || c === group || c === fx || c === world.plat || c.name === 'statue' || c.isLight || c.type === 'Object3D') return; if (c.isPoints) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); if (c.geometry.boundingBox.max.z > -700) return; } if (c.isMesh && c.material && c.material.isShaderMaterial) return; c.visible = false; HID.push(c); }); }
+  // p10 B13: the ground keeps the map's terrain and the brick platform, but not the empire territories (no live changes): the territory
+  // SDF textures are swapped for a blank one (everything "outside"), the POIs stay hidden and the clay is only barely lit
+  const BLANK = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); t.needsUpdate = true; return t; })();
+  let GROUND = null;
+  function groundOn() { const map = scene.getObjectByName('historyMap'); if (!map) return; const terr = map.children.find(c => c.material && c.material.uniforms && c.material.uniforms.uTA); if (!terr) return;
+    const u = terr.material.uniforms; GROUND = { map, terr, vis: map.visible, kids: map.children.map(c => [c, c.visible]), TA: u.uTA.value, TB: u.uTB.value, rev: u.uReveal.value, dim: u.uDim.value };
+    map.visible = true; map.children.forEach(c => (c.visible = c === terr)); groundKeep(); }
+  function groundKeep() { if (!GROUND) return; const u = GROUND.terr.material.uniforms; u.uTA.value = BLANK; u.uTB.value = BLANK; u.uReveal.value = .32; u.uDim.value = .5; GROUND.map.visible = true; }
+  function groundOff() { if (!GROUND) return; const g = GROUND, u = g.terr.material.uniforms; u.uTA.value = g.TA; u.uTB.value = g.TB; u.uReveal.value = g.rev; u.uDim.value = g.dim; g.kids.forEach(([c, v]) => (c.visible = v)); if (A.st.active) g.map.visible = false; /* on exit prophecy.js has already restored the map */ GROUND = null; }
   function show() {
-    S.active = true; group.visible = true; fx.visible = true; el.classList.add('intro'); FOG0.d = scene.fog.density; clearStage(); ensureDof(); if (dof) dof.enabled = true;
+    S.active = true; group.visible = true; fx.visible = true; el.classList.add('intro'); FOG0.d = scene.fog.density; clearStage(); groundOn(); ensureDof(); if (dof) dof.enabled = true;
     from.p.copy(cam.position); from.t.copy(world.controls.target); S.intro = 0; S.wall = 0; S.introOn = true; S.skip = false; S.cU = null; S.wLo = S.wHi = null;
     const st = A.st.cur; const o = STOPS.find(x => x.id === st); S.tU = o ? o.u : 1; S.fU = 0; U.uDraw.value = -LEAD; U.uAlpha.value = 0; S.idle = 0; if (o) showCard(st); else showCard(null);
   }
-  function hide() { S.active = false; group.visible = false; fx.visible = false; if (dof) dof.enabled = false; clearThreads(); S.sel = null; S.era = null; el.classList.remove('kings', 'intro'); refreshChips(); showCard(null); HID.forEach(c => (c.visible = true)); HID = []; restoreLights(); if (FOG0.d != null) scene.fog.density = FOG0.d; }
+  function hide() { S.active = false; group.visible = false; fx.visible = false; if (dof) dof.enabled = false; clearThreads(); S.sel = null; S.era = null; el.classList.remove('kings', 'intro'); refreshChips(); showCard(null); HID.forEach(c => (c.visible = true)); HID = []; groundOff(); restoreLights(); if (FOG0.d != null) scene.fog.density = FOG0.d; }
   function onGo(id) { if (quiet || !S.active) return; if (id === 'intro') return; const o = STOPS.find(x => x.id === id); if (o) { endIntro(); focusStop(id, o.u); return; } if (id === 'coming') { focusStop('coming', UMAX); return; } if (CHIPS.some(c => c[0] === id)) { if (S.sel !== id) select(id); } }
   function onKey(e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { stepStop(-1); return true; } if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { stepStop(1); return true; } return false; }
   function onIJ() { if (S.card && !S.card.startsWith('par:')) showCard(S.card); }
