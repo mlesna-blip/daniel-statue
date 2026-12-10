@@ -21,7 +21,7 @@ export function createSpiral(A) {
   const aOfU = u => { const i = seg(KEYS, 1, u), [a0, u0] = KEYS[i - 1], [a1, u1] = KEYS[i]; return a0 + (u - u0) / (u1 - u0) * (a1 - a0); };
   const showY = a => { a = Math.round(a); return a <= 0 ? `${1 - a} BC` : a < 1000 ? `AD ${a}` : String(a); };
   // half the p5 size; the axis runs along z toward the viewer; the lead-in (u < 0) runs straight back into the head
-  const TURNS = 1.1, R0 = 80, R1 = 170, ZB = 30, ZT = 120, HB = 20, TK = 5.5, AY = 60, TAU = Math.PI * 2;
+  const TURNS = 1.1, R0 = 68, R1 = 112, ZB = 30, ZT = 60, HB = 20, TK = 5.5, AY = 60, TAU = Math.PI * 2;
   const ang = u => -u * TURNS * TAU;
   const rad = u => u >= 0 ? R0 + (R1 - R0) * u : R0 + (R1 - R0) * u - R0 * .5 * (u / LEAD) * (u / LEAD); // before the start it keeps the curve, then bends in toward the statue
   const zOf = u => u >= 0 ? ZB + (ZT - ZB) * u : ZB + (ZT - ZB) * u - 14 * (u / LEAD) * (u / LEAD);
@@ -113,7 +113,8 @@ export function createSpiral(A) {
         float spec = pow(max(dot(reflect(-Ls, N), V), 0.), 30.) * gloss;
         float lit = w * (.1 + .85 * dif) / (1. + ls * ls * .00002);
         vec3 c = alb * ao * (uAmb * (.35 + .9 * fill) + lit) + vC * spec * w * .7 + vC * rim * (.08 * w + .25 * uAmb);
-        float lead = smoothstep(${(-LEAD).toFixed(3)}, 0., vU); lead *= lead;
+        float lead = smoothstep(${(-LEAD * .34).toFixed(3)}, ${(-LEAD * .02).toFixed(3)}, vU); lead = lead * lead * (3. - 2. * lead);
+        if (lead < .003) discard; // p9: before the start the band fades to nothing, with no depth-written ghost
         float head = (uDraw < ${UMAX.toFixed(2)} - .001) ? smoothstep(.02, 0., uDraw - vU) : 0.; c += vec3(1., .8, .5) * head * 1.4;
         float fogK = 1. - exp(-pow(uDens * .7 * vD, 2.)); c = mix(c, uFog, fogK * (1. - uLight * .5));
         float tail = vU > 1. ? 1. - smoothstep(1., ${UMAX.toFixed(2)}, vU) * .9 : 1.;
@@ -193,7 +194,7 @@ export function createSpiral(A) {
     const b = new THREE.CanvasTexture(h); b.wrapS = b.wrapT = THREE.RepeatWrapping; return [t, b];
   }
   const [stoneMap, stoneBump] = crackTex();
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: stoneMap, emissive: 0xffffff, emissiveMap: stoneMap, emissiveIntensity: .42, bumpMap: stoneBump, bumpScale: 2.2, metalness: .15, roughness: .58 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: stoneMap, emissive: 0xffffff, emissiveMap: stoneMap, emissiveIntensity: .16, bumpMap: stoneBump, bumpScale: 2.2, metalness: .08, roughness: .62 });
   function makeMarker() {
     const V = { A: [0, 6.4, 0], L: [-6.4, -3.8, -1.4], R: [6.4, -3.8, -1.4], F: [0, -1.4, 3.6] };
     const faces = [['A', 'L', 'F'], ['A', 'F', 'R'], ['L', 'R', 'F'], ['A', 'R', 'L']].map(f => f.map(k => new THREE.Vector3(...V[k])));
@@ -207,9 +208,9 @@ export function createSpiral(A) {
         tri(p0, p1, i1, bn, cen, ex, ey, off); tri(p0, i1, i0, bn, cen, ex, ey, off); }
     });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    const g = new THREE.Group(), mesh = new THREE.Mesh(geo, stoneMat); mesh.material.side = THREE.DoubleSide; g.add(mesh); g.scale.setScalar(1 / 3); g.rotation.order = 'YXZ'; fx.add(g); return g;
+    const g = new THREE.Group(), mesh = new THREE.Mesh(geo, stoneMat); mesh.material.side = THREE.DoubleSide; mesh.material.depthTest = false; mesh.material.transparent = true; mesh.renderOrder = 20; g.add(mesh); g.scale.setScalar(1 / 3); g.rotation.order = 'YXZ'; fx.add(g); return g;
   }
-  const mk = [makeMarker(), makeMarker()]; mk[1].visible = false;
+  const mk = [makeMarker(), makeMarker()]; mk.forEach(m => m.traverse(o => o.layers.set(1))); cam.layers.enable(1); mk[1].visible = false;
   // a static soft light stands in front of the band (no hovering)
   const spot = new THREE.Object3D(); spot.target = new THREE.Object3D(); spot.angle = .2; fx.add(spot); fx.add(spot.target);
   const statueSpot = new THREE.SpotLight(0xffe7c4, 0, 0, .16, .8, 0); fx.add(statueSpot); fx.add(statueSpot.target); statueSpot.position.set(10, 230, 190);
@@ -349,7 +350,7 @@ export function createSpiral(A) {
   const DIR = new THREE.Vector3();
   // p8: the camera only dollies straight back along one line from the p7 start framing; the target never moves
   const T0 = new THREE.Vector3(0, 101, 14), DIR0 = new THREE.Vector3(.07, .11, 1).normalize();
-  function pose(cu, mode, outP, outT) { const c = Math.max(0, Math.min(cu, 1.04)); const d = 100 + 170 * Math.pow(c, .85) * (mode === 2 ? 1.1 : 1);
+  function pose(cu, mode, outP, outT) { const c = Math.max(0, Math.min(cu, 1.04)); const d = 100 + 170 * Math.pow(c, 1.1) * (mode === 2 ? 1.1 : 1); // p9
     outT.copy(T0); outP.copy(T0).addScaledVector(DIR0, d); return topOf(c, new THREE.Vector3()); }
   const BASE = new Map(); let mine = null;
   function lights(Lk, dt) { // the scene goes dark; the spotlights carry attention; "Light all" raises the ambient
@@ -360,8 +361,10 @@ export function createSpiral(A) {
   function restoreLights() { BASE.forEach((b, o) => (o.intensity = b)); BASE.clear(); world.hemi.intensity = .12; world.key.intensity = 8; }
   const mW = [new THREE.Vector3(), new THREE.Vector3()], rW = new THREE.Vector3(), qY = new THREE.Quaternion(), qS = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
   // the marker, year, text and arrows sit at one fixed screen place at every year: the marker rides the camera
-  const MK_NDC_Y = .44, MK_DIST = 100, mkLight = new THREE.PointLight(0xffd9a0, 10, 60, 1.2); fx.add(mkLight);
-  function placeMarker(m) { cam.updateMatrixWorld(true); v.set(0, MK_NDC_Y, .5).unproject(cam).sub(cam.position).normalize(); m.position.copy(cam.position).addScaledVector(v, MK_DIST); m.quaternion.copy(cam.quaternion); mkLight.position.copy(m.position).addScaledVector(v, -16).add(v2.set(0, 2, 0)); }
+  const MK_NDC_Y = .44, MK_DIST = 100, mkLight = new THREE.DirectionalLight(0xffd9a0, 2.6); fx.add(mkLight); fx.add(mkLight.target); mkLight.layers.set(1); mkLight.target.layers.set(1);
+  function placeMarker(m) { cam.updateMatrixWorld(true); v.set(0, MK_NDC_Y, .5).unproject(cam).sub(cam.position).normalize(); m.position.copy(cam.position).addScaledVector(v, MK_DIST); m.quaternion.copy(cam.quaternion); { // p9: key light from the upper front, slightly left of axis (camera space), so the faces read differently
+    const rt = v2.set(1, 0, 0).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    mkLight.position.copy(m.position).addScaledVector(v, -9).addScaledVector(rt, -7).addScaledVector(up, 8); mkLight.target.position.copy(m.position); } }
   let lastLabelT = 0;
   function drive(t, dt0) {
     const now = performance.now() / 1000, dt = Math.min(.25, Math.max(dt0, now - (S.wall || now))); S.wall = now;
@@ -379,13 +382,16 @@ export function createSpiral(A) {
       S.az = Math.PI / 2 - ang(ud) + S.azUser;
       if (k >= T2) { S.introOn = false; U.uDraw.value = UMAX; el.classList.remove('intro'); }
     } else {
-      S.fU += (S.tU - S.fU) * (1 - Math.exp(-dt * 3));
+      { // p9: critically damped spring (no overshoot), smooth ease from rest instead of the exponential jump
+        const w = 4.2, x = S.fU - S.tU, vv = S.fV || 0, e = Math.exp(-w * dt), b = vv + w * x;
+        S.fU = S.tU + (x + b * dt) * e; S.fV = (vv - w * b * dt) * e;
+        if (Math.abs(S.fU - S.tU) < 1e-5 && Math.abs(S.fV) < 1e-4) { S.fU = S.tU; S.fV = 0; } }
       const stretch = S.sel && S.sel !== 'par' || (S.sel === 'par' && S.era);
       const lo = stretch ? S.lo : S.fU, hi = stretch ? S.hi : S.fU; S.wLo = (S.wLo == null ? lo : S.wLo) + (lo - S.wLo) * (1 - Math.exp(-dt * 3)); S.wHi = (S.wHi == null ? hi : S.wHi) + (hi - S.wHi) * (1 - Math.exp(-dt * 3));
-      S.az = Math.PI / 2 - ang(S.fU) + S.azUser; // the year you are on always sits at the top
-      const cu = Lk > .5 ? 1 : stretch ? (S.lo + S.hi) / 2 : S.fU; S.cU = (S.cU == null ? cu : S.cU) + (cu - S.cU) * (1 - Math.exp(-dt * 2.4));
+      S.az = Math.PI / 2 - ang(S.fU) + S.azUser - (.9 + .7 * Math.min(S.fU, 1)) * Math.PI / 180; // p9: dial turns the year exactly under the fixed marker
+      const cu = Lk > .5 ? 1 : stretch ? (S.lo + S.hi) / 2 : S.fU; S.cU = cu; // p9: no extra lag
       M = pose(S.cU, Lk > .5 ? 2 : stretch ? 1 : 0, camP, camT);
-      const a = 1 - Math.exp(-dt * 2.2); cam.position.lerp(camP, a); world.controls.target.lerp(camT, a);
+      cam.position.copy(camP); world.controls.target.copy(camT); // p9: camera follows the same smoothed u, no second lag
     }
     group.rotation.z = S.az; cam.lookAt(world.controls.target); group.updateMatrixWorld();
     const stretchNow = !S.introOn && ((S.sel && S.sel !== 'par') || (S.sel === 'par' && S.era));
