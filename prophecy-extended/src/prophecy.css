@@ -272,7 +272,7 @@ body.prophecy #ui .modes button.pr-mode.on { background: rgba(232, 194, 122, .16
 #proph .sp-par img { width: 38px; height: 38px; object-fit: contain; filter: sepia(1) saturate(1.4) brightness(1.1); opacity: .9; } #proph .sp-par .dot { width: 14px; height: 14px; margin: 10px; border-radius: 50%; background: var(--c); }
 #proph .sp-par b { display: block; font-family: Cinzel; font-weight: 400; font-size: 11px; letter-spacing: .1em; color: var(--c); text-transform: uppercase; }
 #proph .sp-par q { display: block; font-style: italic; font-size: 15px; line-height: 1.35; color: #f2e4c4; margin-top: 3px; } #proph .sp-par cite { font-size: 9.5px; margin-top: 2px; }
-#proph .sp-hint { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 15px; color: rgba(227, 209, 170, .7); transition: opacity 1s; opacity: 1; pointer-events: none; }
+#proph .sp-hint { position: absolute; left: 34px; bottom: 40px; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 15px; color: rgba(227, 209, 170, .7); transition: opacity 1s; opacity: 1; pointer-events: none; }
 #proph .lay-spiral.intro .sp-hint, #proph .lay-spiral.kings .sp-hint { opacity: 0; }
 #proph .sp-skip { position: absolute; right: 34px; bottom: 90px; border: 1px solid rgba(232, 194, 122, .35); background: rgba(12, 8, 5, .5); color: #d8c6a0; padding: 7px 14px; border-radius: 16px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: 0; visibility: hidden; transition: opacity .4s; }
 #proph .lay-spiral.intro .sp-skip { opacity: 1; visibility: visible; }
