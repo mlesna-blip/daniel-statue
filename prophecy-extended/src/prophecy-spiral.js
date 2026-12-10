@@ -116,20 +116,20 @@ export function createSpiral(A) {
         float spec = pow(max(dot(reflect(-Ls, N), V), 0.), 30.) * gloss;
         float lit = w * (.1 + .85 * dif) / (1. + ls * ls * .00002);
         vec3 c = alb * ao * (uAmb * (.35 + .9 * fill) + lit) + vC * spec * w * .7 + vC * rim * (.08 * w + .25 * uAmb);
-        float lead = smoothstep(${(-LEADX).toFixed(3)}, .015, vU); /* p11: long smooth dissolve over the whole lead-in, still full at 605 BC */
+        float lead = smoothstep(${(-LEADX).toFixed(3)}, 0., vU); lead *= lead * (3. - 2. * lead); /* p12: 100% at the 605 BC marker, smooth gradual fall to exactly 0 at the lead-in end */
         if (lead < .003) discard; // p9: before the start the band fades to nothing, with no depth-written ghost
         float head = (uDraw < ${UMAX.toFixed(2)} - .001) ? smoothstep(.02, 0., uDraw - vU) : 0.; c += vec3(1., .8, .5) * head * 1.4;
         float fogK = 1. - exp(-pow(uDens * .7 * vD, 2.)); c = mix(c, uFog, fogK * (1. - uLight * .5));
-        float tail = 1. - smoothstep(.985, ${UMAX.toFixed(2)}, vU); /* p11: the tail past 2026 dissolves to nothing */
+        float tail = 1. - smoothstep(1., ${UMAX.toFixed(2)}, vU); tail *= tail * (3. - 2. * tail); /* p12: 100% at 2026, smooth gradual fall to exactly 0 at the stone end */
         float endA = tail * lead; if (endA < .003) discard; /* p11: no depth-written ghost at the ends */
         gl_FragColor = vec4(c, endA * uAlpha);
       }` });
   const band = new THREE.Mesh(bandGeo(-LEADX, UMAX, 1900), bandMat); band.renderOrder = 2; group.add(band);
-  // p11: the band's depth, but only where it is still mostly solid, so the dissolved ends never cut the fog behind them
+  // p11/p12: the band's depth for the v17 fog and DOF. p12: written for the whole band (only the intro draw-in clips it), never
+  // clipped by the end fades: any alpha-based depth boundary along the band became a hard fog cut (605 BC top, 2026) or a dark ghost arc
   const bandDepth = new THREE.Mesh(band.geometry, new THREE.ShaderMaterial({ uniforms: U, colorWrite: false, side: THREE.DoubleSide,
     vertexShader: bandMat.vertexShader, fragmentShader: `uniform float uDraw, uAlpha; varying float vU; void main(){ if (vU > uDraw) discard;
-      float l = smoothstep(${(-LEADX).toFixed(3)}, .015, vU); float t = 1. - smoothstep(.985, ${UMAX.toFixed(2)}, vU);
-      if (l * t * uAlpha < .6) discard; gl_FragColor = vec4(0.); }` }));
+      gl_FragColor = vec4(0.); }` }));
   bandDepth.renderOrder = 1.9; group.add(bandDepth);
 
   // ---------- floating lines (detached from the band): tubes that follow the spiral beside it; clickable
