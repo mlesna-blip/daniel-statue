@@ -432,7 +432,7 @@ export function createSpiral(A) {
     if (S.fU > 1.012) { big = 'The stone'; sub = 'day and hour unknown'; }
     else if (S.fU > .992 && !S.sel) { big = '2026'; sub = 'you are here'; }
     else { big = showY(a); const o = nearestStop(S.fU, .012); const e = D.eras.find(x => a >= astro(x.from) && a < astro(x.to)); sub = S.introOn ? 'how we got here' : o ? (A.view(o.id).kicker || o.s.short) : e ? e.name : ''; }
-    if (n.textContent !== big) n.textContent = big; if (s.textContent !== sub) s.textContent = sub;
+    if (n.textContent !== big) { n.textContent = big; n.classList.toggle("long", big.length > 7); } if (s.textContent !== sub) s.textContent = sub;
     el.querySelectorAll('[data-end]').forEach(b => b.classList.toggle('on', (b.dataset.end === '1' && S.tU > .99) || (b.dataset.end === '0' && S.tU < .01)));
   }
   const scr = new THREE.Vector3();
