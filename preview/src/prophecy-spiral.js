@@ -408,8 +408,8 @@ export function createSpiral(A) {
   const BASE = new Map(); let mine = null;
   function lights(Lk, dt) { // the scene goes dark; the spotlights carry attention; "Light all" raises the ambient
     if (!mine) { mine = new Set(); fx.traverse(o => o.isLight && mine.add(o)); }
-    scene.traverse(o => { if (!o.isLight || mine.has(o) || o === world.hemi || o === world.key) return; if (!BASE.has(o)) BASE.set(o, o.intensity); o.intensity = BASE.get(o) * (.08 + .7 * Lk); });
-    world.hemi.intensity = .025 + .5 * Lk; world.key.intensity = .5 + 5 * Lk;
+    scene.traverse(o => { if (!o.isLight || mine.has(o) || o === world.hemi || o === world.key) return; if (!BASE.has(o)) BASE.set(o, o.intensity); o.intensity = BASE.get(o) * (.22 + .6 * Lk); });
+    world.hemi.intensity = .05 + .45 * Lk; world.key.intensity = 2.4 + 4 * Lk; // p10 B5: the statue keeps a plain, even light (no spotlight); hl() marks the slice as in History
   }
   function restoreLights() { BASE.forEach((b, o) => (o.intensity = b)); BASE.clear(); world.hemi.intensity = .12; world.key.intensity = 8; }
   const mW = [new THREE.Vector3(), new THREE.Vector3()], rW = new THREE.Vector3(), qY = new THREE.Quaternion(), qS = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
@@ -460,7 +460,7 @@ export function createSpiral(A) {
     const sp = mW[1].copy(mid).add(v.set(10, 34 + spread * .25, 70 + spread * .35)); spot.position.copy(sp); spot.target.position.copy(mid);
     U.uSpot.value.copy(spot.position);
     // the statue's own spotlight walks down the figure, and dims as the kingdoms pass
-    statueSpot.target.position.lerp(v.set(0, secY(fu), 4), .08); statueSpot.intensity = 16 * (1 - .8 * sm(.18, .95, fu)); statueSpot.angle = .075 + .045 * sm(.4, 1, fu);
+    statueSpot.intensity = 0; // p10 B5: no special statue spotlight
     if (dof) { dof.enabled = true; dof.mat.uniforms.uFocus.value = DS; /* p10: focus on the coil you are on */ dof.mat.uniforms.uRange.value = .32; }
     // lines, wedge, threads
     const ay = aOfU(fu), per = id => D.periods.find(p => p.id === id), inside = id => { const p = per(id); return ay >= astro(p.from) && ay <= astro(p.to); };
