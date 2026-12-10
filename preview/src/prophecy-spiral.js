@@ -186,7 +186,7 @@ export function createSpiral(A) {
   const pU = id => { const p = D.periods.find(x => x.id === id); return [uOf(p.from), uOf(p.to), p.color]; };
   // p10: the lines float just above the carved face (lifted along its normal), each in its own lane across the face, so they ride with
   // the year, never cross the gap above the marker, and stay on screen; thicker, chunkier tubes (B2)
-  const LANE = { p2300: -.5, p69: -.08, p1: -.08, p1290: .42, p1335: .42 }, LIFT = 1.7;
+  const LANE = { p2300: -.4, p69: .02, p1: .02, p1290: .46, p1335: .46 }, LIFT = 1.7;
   const laneOff = id => u => { const k = HBf(u) / 2 * LANE[id] * sc(u); return [k * Tr + LIFT * Nr, k * Tz + LIFT * Nz]; };
   const OV = {}, PICK = [];
   ['p2300', 'p69', 'p1', 'p1290'].forEach(id => { const [a, b, c] = pU(id); OV[id] = tube(a, b, laneOff(id), id === 'p1290' ? .85 : 1.05, c); });
@@ -218,8 +218,16 @@ export function createSpiral(A) {
   const sprite = (s, op = 1, parent = group) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: op, fog: false })); m.scale.setScalar(s); m.renderOrder = 4; parent.add(m); return m; };
   const SHOW = ['babylon', 'persia', 'greece', 'rome', 'baptism', 'cross', 'y1798', 'y1844']; // p7/p8: only the main events for now
   const STOPS = D.stops.filter(s => SHOW.includes(s.id)).map(s => ({ id: s.id, u: uOf(s.year), s }));
-  STOPS.forEach(o => { o.spr = sprite(3.5, 0); P(o.u, 0, .8, o.spr.position); });
-  const today = sprite(8, 1); P(1, 0, 1, today.position);
+  // p10 B8: events are carved bronze bosses set into the face (no glowing dots): they catch the light, and swell / warm a little
+  // when the marker comes to rest on them (driven by the damped position, so no bounce)
+  const STUD_SIDE = -.78; // on the inner part of the face, nearest the marker, so the one you stop on is always in view
+  const studGeo = (() => { const pr = [[0, -.6], [1.55, -.6], [1.62, 0], [1.78, .12], [1.7, .3], [1.38, .4], [1.3, .52], [1.05, .78], [.62, .95], [0, 1.02]].map(([x, y]) => new THREE.Vector2(x, y)); const g = new THREE.LatheGeometry(pr, 28); g.computeVertexNormals(); return g; })();
+  const studMat = () => new THREE.MeshStandardMaterial({ color: 0xa27c4e, metalness: .55, roughness: .42, emissive: 0xffb060, emissiveIntensity: 0, transparent: true, fog: false });
+  const studAt = (u, size) => { const m = new THREE.Mesh(studGeo, studMat()), a = ang(u); P(u, STUD_SIDE, -.25, m.position);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a) * Nr, Math.sin(a) * Nr, Nz).normalize()); m.userData.s0 = size * HBf(u) / 17; m.scale.setScalar(m.userData.s0); m.renderOrder = 2; group.add(m); return m; };
+  STOPS.forEach(o => { o.spr = studAt(o.u, 1); });
+  const today = studAt(1, 1.25);
+  const studLight = new THREE.PointLight(0xffe2b8, 0, 90, 1.2); fx.add(studLight); // a small lamp just in front of the year you are on
   const stone = sprite(20, .9); P(UMAX, 0, 3, stone.position);
 
   // ---------- the marker: a carved gold finial with an inset lapis gem, pointing at the year; it splits for a stretch
@@ -283,6 +291,14 @@ export function createSpiral(A) {
   EMBLEMS.forEach(e => { e.u = uOf(e.year); e.obj = e.make(); e.obj.scale.setScalar(e.s); e.obj.position.copy(T0).addScaledVector(DIR0, 22).add(new THREE.Vector3(e.at[0], e.at[1] - 30, 0)); fx.add(e.obj); e.mats = []; e.obj.traverse(o => o.material && e.mats.push(o.material)); });
   // ---------- strategic fog: soft veils in front of the statue that thicken once the kingdoms are spent
   const fogTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(40,32,26,1)'); r.addColorStop(.55, 'rgba(30,24,20,.55)'); r.addColorStop(1, 'rgba(20,16,12,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  // p10 B4: fog wisps that float between the coils, at depths between them (in the spiral's frame, so they sit in the tunnel's gaps)
+  const wispTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) { const x = 128 + (rnd() - .5) * 120, y = 128 + (rnd() - .5) * 70, r0 = 22 + rnd() * 46, gr = g.createRadialGradient(x, y, 0, x, y, r0); gr.addColorStop(0, `rgba(196,170,140,${.10 + rnd() * .12})`); gr.addColorStop(1, 'rgba(196,170,140,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const WISPS = [], WV = new THREE.Vector3(); { let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 34; i++) { const u = -.12 + 1.2 * (i + rnd() * .6) / 34, a = ang(u) + (rnd() - .5) * 1.6, r = rad(u) * (.55 + rnd() * .6), z = zOf(u) - 10 - rnd() * 40;
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: wispTex, transparent: true, depthWrite: false, opacity: 0, fog: false, rotation: rnd() * 6 }));
+      m.position.set(Math.cos(a) * r, Math.sin(a) * r, z); const sz = 34 + rnd() * 40; m.scale.set(sz * 1.6, sz, 1); m.renderOrder = 5; m.userData = { base: .22 + rnd() * .25, ph: rnd() * 6, p0: m.position.clone() }; group.add(m); WISPS.push(m); } }
   const veils = [[-30, 40, 12, 150], [34, 70, 20, 160], [0, 20, 28, 190], [-8, 95, 34, 140]].map(([x, y, z, s]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogTex, transparent: true, depthWrite: false, opacity: 0, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); m.renderOrder = 1; fx.add(m); return m; });
 
   // ---------- shallow depth of field (cheap: depth-aware gather, near side blurs most); only while the spiral is up
@@ -472,8 +488,11 @@ export function createSpiral(A) {
       m.userData.want = Math.max(w, Lk * .45); const pk = PICK.find(p => p.userData.line === m); m.userData.hover += ((S.hover && pk && pk.userData.pick === S.hover ? 1 : 0) - m.userData.hover) * (1 - Math.exp(-dt * 8)); m.material.uniforms.uHover.value = m.userData.hover; });
     wedge.userData.want = S.sel === 'p1260' ? 1 : Lk * .2;
     [...Object.values(OV), wedge, ...S.threads].forEach(m => { m.userData.on += (m.userData.want - m.userData.on) * (1 - Math.exp(-dt * 3)); m.material.uniforms.uOn.value = m.userData.on; m.material.uniforms.uDraw.value = U.uDraw.value; });
-    STOPS.forEach(o => { const near = Math.exp(-Math.pow((o.u - fu) / .04, 2)); o.spr.material.opacity = S.introOn ? (o.u < U.uDraw.value ? .3 : 0) : Math.max(near, Lk * .45) * .8; });
-    today.material.opacity = (U.uDraw.value >= 1 ? .45 + .3 * Math.sin(t * 2.2) : 0); today.scale.setScalar(7 + 1.5 * Math.sin(t * 2.2));
+    const stud = (m, uu, on) => { const near = Math.exp(-Math.pow((uu - fu) / .012, 2)); m.visible = on; m.material.opacity = 1; m.scale.setScalar(m.userData.s0 * (1 + .22 * near)); m.material.emissiveIntensity = .03 + .35 * near + .1 * Lk; };
+    STOPS.forEach(o => stud(o.spr, o.u, !S.introOn || o.u < U.uDraw.value)); stud(today, 1, U.uDraw.value >= 1);
+    studLight.position.copy(spot.position); studLight.intensity = S.introOn ? 0 : 900;
+    WISPS.forEach(m => { const d = m.getWorldPosition(WV).distanceTo(cam.position), o = m.userData; m.position.x = o.p0.x + Math.sin(t * .07 + o.ph) * 3; m.position.y = o.p0.y + Math.cos(t * .05 + o.ph) * 2;
+      m.material.opacity = (S.introOn ? 0 : 1) * o.base * sm(DS + 12, DS + 60, d) * (1 - sm(230, 340, d)) * (1 - .5 * Lk); /* only behind the coil you are on: never over the year */ });
     stone.material.opacity = U.uDraw.value >= UMAX - .001 ? .4 + .3 * Math.max(0, (fu - .9) * 5) + .2 * Lk : 0;
     // emblems: appear as you reach them, then recede and fade as later ones come forward
     EMBLEMS.forEach(e => { const op = sm(e.u - .1, e.u - .02, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = T0.y - 30 + e.at[1] + DIR0.y * 22 + Math.sin(t * .8 + e.u * 30) * .8; });
@@ -500,7 +519,7 @@ export function createSpiral(A) {
       if (S.hover && !S.sel) { const p = D.periods.find(x => x.id === (S.hover === 'p70' ? 'p69' : S.hover)); if (p) { const id = S.hover === 'p70' ? 'p69' : S.hover; const um = (uOf(p.from) + uOf(p.to)) / 2; add('hv', lab('hv', `<b style="color:${p.color}">${esc(S.hover === 'p70' ? '70 weeks' : p.label)}</b><em>click to frame the whole stretch</em>`, 'per'), Q(um, laneOff(id)(um)[0], laneOff(id)(um)[1], v)); } }
       S.threads.forEach((m, i) => { const T = m.userData.thread; const u = T.u0 + (.25 + .5 * (T.n > 1 ? T.i / (T.n - 1) : .5)) * (T.u1 - T.u0); const [dr, dz] = T.off(u); add('th' + i, lab('th' + i, `<b style="color:${T.col}">${esc(T.p[0])}</b><em>${esc(T.p[1])}</em>`, 'thread'), Q(u, dr, dz, v)); });
       const ends = S.sel === 'p70' ? ['decree', 'baptism', 'cross', 'stephen'] : S.sel === 'p2300' ? ['decree', 'y1844'] : S.sel === 'p1290' ? ['y1798', 'y1844'] : S.sel === 'p1260' ? ['papal', 'y1798'] : [];
-      ends.forEach(id => { const o = STOPS.find(x => x.id === id); if (!o) return; o.spr.material.opacity = .9; add('s' + id, lab('s' + id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short)}</b>`, 'stop'), Q(o.u, -12, 0, v)); });
+      ends.forEach(id => { const o = STOPS.find(x => x.id === id); if (!o) return; add('s' + id, lab('s' + id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short)}</b>`, 'stop'), Q(o.u, -12, 0, v)); });
       if ((S.fU > .9 && S.fU < .985) || S.light) add('today', lab('today', `<em>2026</em><b>You are here</b>`, 'here'), Q(1, -12, 0, v));
       if (S.fU > .97 || S.light) add('stone', lab('stone', `<em>Day and hour unknown</em><b>The stone</b>`, 'here'), Q(UMAX, -12, 0, v));
       if (S.sel !== 'par') STOPS.filter(o => (Math.abs(o.u - S.fU) < .045 && Math.abs(o.u - S.fU) > .012) || S.light > .5).sort((a, b) => Math.abs(a.u - S.fU) - Math.abs(b.u - S.fU)).forEach(o => { if (show.some(x => x[0] === 's' + o.id)) return; const d = A.view(o.id); add('s' + o.id, lab('s' + o.id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short || d.title)}</b>`, 'stop'), Q(o.u, -12, 0, v)); });
