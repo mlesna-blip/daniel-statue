@@ -397,6 +397,7 @@ export function createSpiral(A) {
     EMBLEMS.forEach(e => { const op = sm(e.u - .06, e.u - .008, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = AY + e.at[1] + Math.sin(t * .8 + e.u * 30) * .8; });
     readout(); if (t - lastLabelT > .03) { lastLabelT = t; labels(); }
   }
+  S.dbg = { mk, wedge, OV, EMBLEMS, get dof() { return dof; }, group, Q, uOf, line: id => OV[id] };
   function readout() {
     const a = aOfU(Math.min(S.fU, 1)); const n = q('.sp-yr .n'), s = q('.sp-yr .s');
     let big, sub;
