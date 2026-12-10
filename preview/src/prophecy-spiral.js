@@ -21,24 +21,39 @@ export function createSpiral(A) {
   const aOfU = u => { const i = seg(KEYS, 1, u), [a0, u0] = KEYS[i - 1], [a1, u1] = KEYS[i]; return a0 + (u - u0) / (u1 - u0) * (a1 - a0); };
   const showY = a => { a = Math.round(a); return a <= 0 ? `${1 - a} BC` : a < 1000 ? `AD ${a}` : String(a); };
   // half the p5 size; the axis runs along z toward the viewer; the lead-in (u < 0) runs straight back into the head
-  const TURNS = 1.1, R0 = 68, R1 = 112, ZB = 30, ZT = 60, HB = 20, TK = 5.5, AY = 60, TAU = Math.PI * 2;
+  // p10: a tunnel. The spiral's axis is the camera's own line (through the head, along the dolly direction), so every coil is
+  // centred on the statue. The camera sits on the axis at dOf(u); the coil for year u sits DS in front of it, so each year comes
+  // round at the same depth, and its radius is solved so the band's lowest edge clears the fixed marker by the same gap every time.
+  // Earlier coils lie deeper (smaller, fainter: the start is far away), later ones nearer (bigger), the end widens to cheat perspective.
+  const TURNS = 1.1, TAU = Math.PI * 2, DS = 80, GAP_Y = 258, TK = 3, KL = .8;
+  const HBf = u => 10 + 7 * Math.max(0, Math.min(u, UMAX)); // face width grows toward today
   const ang = u => -u * TURNS * TAU;
-  const rad = u => u >= 0 ? R0 + (R1 - R0) * u : R0 + (R1 - R0) * u - R0 * .5 * (u / LEAD) * (u / LEAD); // before the start it keeps the curve, then bends in toward the statue
-  const zOf = u => u >= 0 ? ZB + (ZT - ZB) * u : ZB + (ZT - ZB) * u - 14 * (u / LEAD) * (u / LEAD);
-  const sc = u => { if (u >= 0) return 1; const t = 1 + u / LEAD; return .2 + .8 * t * t * (3 - 2 * t); }; // the lead-in tapers smoothly
-  const sAt = u => u >= 0 ? TURNS * TAU * (R0 * u + (R1 - R0) * u * u / 2) : u * R0 * TURNS * TAU, S0 = sAt(-LEAD), STOT = sAt(UMAX) - S0;
-  // face of the band, tilted 30° off the axis: a deep wall rather than a flat washer
-  const TH_ = 30 * Math.PI / 180, Tr = Math.sin(TH_), Tz = Math.cos(TH_), Nr = -Math.cos(TH_), Nz = Math.sin(TH_);
+  const dOf = u => 100 + 170 * Math.sign(u) * Math.pow(Math.abs(u), 1.1); // the camera's distance back from the head for year u
+  const zOf = u => dOf(u) - DS; // axial position of the coil (along the camera line, + = toward you)
+  // face of the band, tilted 60° off the axis: it faces you down the tunnel; the inner (lower-on-screen) edge is the one nearest the marker
+  const TH_ = 60 * Math.PI / 180, Tr = Math.sin(TH_), Tz = Math.cos(TH_), Nr = -Math.cos(TH_), Nz = Math.sin(TH_);
+  const RT = (() => { const kT = (540 - GAP_Y) / 540 * Math.tan(35 * Math.PI / 180), out = [];
+    for (let i = 0; i <= 160; i++) { const u = -LEAD - .05 + (UMAX + .1 + LEAD) * i / 160, d = dOf(u), s0 = d - DS, h = HBf(u) / 2; let lo = 1, hi = 400;
+      const cs = [[-h, 0], [-h, KL], [h, 0], [h, KL], [-h, -TK], [h, -TK]].map(([a, l]) => [a * Tr + l * Nr, a * Tz + l * Nz]);
+      for (let k = 0; k < 50; k++) { const r = (lo + hi) / 2, m = Math.min(...cs.map(([dr, dz]) => (r + dr) / (d - s0 - dz))); if (m < kT) lo = r; else hi = r; }
+      out.push([u, (lo + hi) / 2]); } return out; })();
+  const rad = u => { const x = (u - RT[0][0]) / (RT[RT.length - 1][0] - RT[0][0]) * (RT.length - 1), i = Math.max(0, Math.min(RT.length - 2, Math.floor(x))), f = x - i; return RT[i][1] + (RT[i + 1][1] - RT[i][1]) * f; };
+  const sc = u => { if (u >= 0) return 1; const t = Math.max(0, 1 + u / LEAD); return .55 + .45 * t * t * (3 - 2 * t); }; // the lead-in narrows a little as it fades
+  // arc length along the centre-line (for the face texture)
+  const ARC = (() => { const out = [[-LEAD, 0]]; let L = 0, prev = null; for (let i = 0; i <= 2000; i++) { const u = -LEAD + (UMAX + LEAD) * i / 2000, a = ang(u), r = rad(u), p = [Math.cos(a) * r, Math.sin(a) * r, zOf(u)]; if (prev) L += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); prev = p; out.push([u, L]); } return out; })();
+  const sAt = u => { const x = Math.max(0, Math.min(2000, (u + LEAD) / (UMAX + LEAD) * 2000)), i = Math.min(1999, Math.floor(x)), f = x - i; return ARC[i + 1][1] + (ARC[i + 2][1] - ARC[i + 1][1]) * f; }, S0 = sAt(-LEAD), STOT = sAt(UMAX) - S0;
   // Q: a point beside the path (dr radial, + = outward; dz along the axis, + = toward you)
   const Q = (u, dr = 0, dz = 0, out = new THREE.Vector3()) => { const a = ang(u), r = rad(u) + dr; return out.set(Math.cos(a) * r, Math.sin(a) * r, zOf(u) + dz); };
-  const P = (u, side = 0, lift = 0, out) => Q(u, side * HB / 2 * Tr * sc(u) + lift * Nr, side * HB / 2 * Tz * sc(u) + lift * Nz, out);
+  const P = (u, side = 0, lift = 0, out) => Q(u, side * HBf(u) / 2 * Tr * sc(u) + lift * Nr, side * HBf(u) / 2 * Tz * sc(u) + lift * Nz, out);
   // ---------- metal colours, blended (kept subtle inside the material)
   const MC = [[-604, '#e9c06a'], [-546, '#e9c06a'], [-532, '#cfd2d8'], [-338, '#cfd2d8'], [-324, '#d09460'], [-175, '#d09460'], [-160, '#b3b6bc'], [460, '#b3b6bc'], [500, '#aa9d90'], [1900, '#b88a5c'], [2026, '#c9a06c'], [2290, '#f0e2c4']].map(([y, c]) => [y, new THREE.Color(c)]);
   const colAt = a => { for (let i = 1; i < MC.length; i++) if (a <= MC[i][0]) { const k = (a - MC[i - 1][0]) / (MC[i][0] - MC[i - 1][0]); return MC[i - 1][1].clone().lerp(MC[i][1], Math.max(0, Math.min(1, k))); } return MC[MC.length - 1][1].clone(); };
   const FOG = new THREE.Color(0x050403);
   const U = { uLo: { value: 1 }, uHi: { value: 1 }, uSoft: { value: .035 }, uLight: { value: 0 }, uDraw: { value: UMAX }, uTime: { value: 0 }, uFog: { value: FOG }, uAlpha: { value: 1 }, uDens: { value: .002 }, uSpot: { value: new THREE.Vector3() }, uAmb: { value: .05 } };
   const WIN = `float win(float u){ float d = max(max(uLo - u, u - uHi), 0.) / uSoft; return exp(-d * d); }`;
-  const group = new THREE.Group(); group.name = 'spiralOfTime'; group.visible = false; group.position.set(0, AY, 0); scene.add(group);
+  const T0 = new THREE.Vector3(0, 101, 14), DIR0 = new THREE.Vector3(.07, .11, 1).normalize(); // the camera line (p8): head → back along DIR0
+  const QA = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), DIR0), QZ = new THREE.Quaternion(), ZAX = new THREE.Vector3(0, 0, 1);
+  const group = new THREE.Group(); group.name = 'spiralOfTime'; group.visible = false; group.position.copy(T0); group.quaternion.copy(QA); scene.add(group);
   const fx = new THREE.Group(); fx.name = 'spiralFx'; fx.visible = false; scene.add(fx); // marker, lights, emblems, veils (world space; never turned)
 
   // ---------- face texture: R = faint decade ticks (engraved), G = relief height (kingdom beasts, then rosettes)
@@ -71,24 +86,24 @@ export function createSpiral(A) {
 
   // ---------- the band: a swept, tapered profile (etched face with low relief, raised lips, dark back)
   function bandGeo(u0, u1, n) {
-    const h = HB / 2, L = 1.6, K = 1.6;
+    const h = .5, L = .08, K = KL / 10, TKn = TK / 10; // profile in units of the face width (scaled per u by HBf(u))
     const pt = (s, l) => [s * Tr + l * Nr, s * Tz + l * Nz];
     const SEG = [[pt(-h + L, 0), pt(h - L, 0), [Nr, Nz], 0],
-      [pt(h - L, 0), pt(h - L, K), [-Tr, -Tz], 1], [pt(h - L, K), pt(h, K), [Nr, Nz], 1], [pt(h, K), pt(h, -TK), [Tr, Tz], 1],
-      [pt(h, -TK), pt(-h, -TK), [-Nr, -Nz], 2],
-      [pt(-h, -TK), pt(-h, K), [-Tr, -Tz], 1], [pt(-h, K), pt(-h + L, K), [Nr, Nz], 1], [pt(-h + L, K), pt(-h + L, 0), [Tr, Tz], 1]];
+      [pt(h - L, 0), pt(h - L, K), [-Tr, -Tz], 1], [pt(h - L, K), pt(h, K), [Nr, Nz], 1], [pt(h, K), pt(h, -TKn), [Tr, Tz], 1],
+      [pt(h, -TKn), pt(-h, -TKn), [-Nr, -Nz], 2],
+      [pt(-h, -TKn), pt(-h, K), [-Tr, -Tz], 1], [pt(-h, K), pt(-h + L, K), [Nr, Nz], 1], [pt(-h + L, K), pt(-h + L, 0), [Tr, Tz], 1]];
     const N = Math.max(8, Math.round(n * (u1 - u0))), pos = [], nor = [], tg = [], bt = [], au = [], av = [], ax = [], aid = [], col = [], idx = [];
     let base = 0; const e = 1e-4;
     for (const [p0, p1, [nr, nz], id] of SEG) {
-      for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, a = ang(u), ca = Math.cos(a), sa = Math.sin(a), R = rad(u), z = zOf(u), c = colAt(aOfU(u)), x = (sAt(u) - S0) / STOT, k = sc(u);
+      for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, a = ang(u), ca = Math.cos(a), sa = Math.sin(a), R = rad(u), z = zOf(u), c = colAt(aOfU(u)), x = (sAt(u) - S0) / STOT, k = sc(u) * HBf(u);
         const a2 = ang(u + e), R2 = rad(u + e); let tx = Math.cos(a2) * R2 - ca * R, ty = Math.sin(a2) * R2 - sa * R, tz = zOf(u + e) - z; const tl = Math.hypot(tx, ty, tz) || 1;
-        for (const [dr, dz] of [p0, p1]) { pos.push(ca * (R + dr * k), sa * (R + dr * k), z + dz * k); nor.push(ca * nr, sa * nr, nz); tg.push(tx / tl, ty / tl, tz / tl); bt.push(ca * Tr, sa * Tr, Tz); au.push(u); av.push(((dr * Tr + dz * Tz) + h) / HB); ax.push(x); aid.push(id); col.push(c.r, c.g, c.b); }
+        for (const [dr, dz] of [p0, p1]) { pos.push(ca * (R + dr * k), sa * (R + dr * k), z + dz * k); nor.push(ca * nr, sa * nr, nz); tg.push(tx / tl, ty / tl, tz / tl); bt.push(ca * Tr, sa * Tr, Tz); au.push(u); av.push((dr * Tr + dz * Tz) + h); ax.push(x); aid.push(id); col.push(c.r, c.g, c.b); }
         if (i < N) { const q = base + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
       base += (N + 1) * 2; }
     const g = new THREE.BufferGeometry(); const A3 = (k, a, s) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
     A3('position', pos, 3); A3('normal', nor, 3); A3('aT', tg, 3); A3('aB', bt, 3); A3('aU', au, 1); A3('aV', av, 1); A3('aX', ax, 1); A3('aId', aid, 1); A3('color', col, 3); g.setIndex(idx); return g;
   }
-  const bandMat = new THREE.ShaderMaterial({ uniforms: { ...U, uTex: { value: etch } }, transparent: true, depthWrite: true, side: THREE.DoubleSide,
+  const BAND_OPT = { uniforms: { ...U, uTex: { value: etch } }, transparent: true, depthWrite: true, side: THREE.DoubleSide,
     vertexShader: `attribute float aU; attribute float aV; attribute float aX; attribute float aId; attribute vec3 color; attribute vec3 aT; attribute vec3 aB;
       varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vB; varying float vD;
       void main(){ vU = aU; vV = aV; vX = aX; vId = aId; vC = color; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; mat3 M = mat3(modelMatrix); vN = normalize(M * normal); vT = normalize(M * aT); vB = normalize(M * aB); vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`,
@@ -113,14 +128,25 @@ export function createSpiral(A) {
         float spec = pow(max(dot(reflect(-Ls, N), V), 0.), 30.) * gloss;
         float lit = w * (.1 + .85 * dif) / (1. + ls * ls * .00002);
         vec3 c = alb * ao * (uAmb * (.35 + .9 * fill) + lit) + vC * spec * w * .7 + vC * rim * (.08 * w + .25 * uAmb);
-        float lead = smoothstep(${(-LEAD * .34).toFixed(3)}, ${(-LEAD * .02).toFixed(3)}, vU); lead = lead * lead * (3. - 2. * lead);
-        if (lead < .003) discard; // p9: before the start the band fades to nothing, with no depth-written ghost
+        // p10: a long, slow falloff along the band before the start (no end cap): ~a quarter turn, eased twice
+        float lead = smoothstep(${(-LEAD * .96).toFixed(3)}, 0., vU); lead = lead * lead * lead;
+        if (lead < .002) discard;
         float head = (uDraw < ${UMAX.toFixed(2)} - .001) ? smoothstep(.02, 0., uDraw - vU) : 0.; c += vec3(1., .8, .5) * head * 1.4;
         float fogK = 1. - exp(-pow(uDens * .7 * vD, 2.)); c = mix(c, uFog, fogK * (1. - uLight * .5));
-        float tail = vU > 1. ? 1. - smoothstep(1., ${UMAX.toFixed(2)}, vU) * .9 : 1.;
-        gl_FragColor = vec4(c, tail * lead * uAlpha);
-      }` });
-  const band = new THREE.Mesh(bandGeo(-LEAD, UMAX, 1700), bandMat); band.renderOrder = 2; group.add(band);
+        float tail = 1. - smoothstep(.985, ${(UMAX - .005).toFixed(3)}, vU); tail = tail * tail * tail; // p10: the stone end fades just as slowly
+        float nearK = smoothstep(7., 30., vD);                       // p10: coils that sweep right past the camera thin out
+        float a = tail * lead * nearK * uAlpha; if (a < .004) discard;
+        gl_FragColor = vec4(c, a);
+      }` };
+  const bandMat = new THREE.ShaderMaterial(BAND_OPT);
+  // p10: the fading ends (before the start, after the stone) are drawn last: a depth-only pass first (so their lips and back hide each
+  // other properly - no seam), then the colour without writing depth. Being last, their invisible tails never cut the fog behind them.
+  const fadeDepth = new THREE.ShaderMaterial({ ...BAND_OPT, colorWrite: false, depthWrite: true });
+  const fadeMat = new THREE.ShaderMaterial({ ...BAND_OPT, depthWrite: false });
+  const band = new THREE.Mesh(bandGeo(0, 1, 1500), bandMat); band.renderOrder = 2; group.add(band);
+  const gLead = bandGeo(-LEAD, 0, 1500), gTail = bandGeo(1, UMAX, 1500);
+  const bandLead = new THREE.Mesh(gLead, fadeMat), bandTail = new THREE.Mesh(gTail, fadeMat), zLead = new THREE.Mesh(gLead, fadeDepth), zTail = new THREE.Mesh(gTail, fadeDepth);
+  zLead.renderOrder = zTail.renderOrder = 28; bandLead.renderOrder = bandTail.renderOrder = 29; group.add(zLead, zTail, bandLead, bandTail);
 
   // ---------- floating lines (detached from the band): tubes that follow the spiral beside it; clickable
   const LINE_V = `attribute float aU; varying float vU; varying float vD; varying vec3 vN; varying vec3 vW; void main(){ vU = aU; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`;
@@ -208,7 +234,7 @@ export function createSpiral(A) {
         tri(p0, p1, i1, bn, cen, ex, ey, off); tri(p0, i1, i0, bn, cen, ex, ey, off); }
     });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    const g = new THREE.Group(), mesh = new THREE.Mesh(geo, stoneMat); mesh.material.side = THREE.DoubleSide; mesh.material.depthTest = false; mesh.material.transparent = true; mesh.renderOrder = 20; g.add(mesh); g.scale.setScalar(1 / 3); g.rotation.order = 'YXZ'; fx.add(g); return g;
+    const g = new THREE.Group(), mesh = new THREE.Mesh(geo, stoneMat); mesh.material.side = THREE.DoubleSide; mesh.material.depthTest = false; mesh.material.transparent = true; mesh.renderOrder = 40; g.add(mesh); g.scale.setScalar(1 / 3); g.rotation.order = 'YXZ'; fx.add(g); return g;
   }
   const mk = [makeMarker(), makeMarker()]; mk.forEach(m => m.traverse(o => o.layers.set(1))); cam.layers.enable(1); mk[1].visible = false;
   // a static soft light stands in front of the band (no hovering)
@@ -231,7 +257,7 @@ export function createSpiral(A) {
   const EMBLEMS = [ // add more here: { id, year, make, at: [x, y offset from the axis] }
     { id: 'baptism', year: 27, make: makeDove, at: [-24, 30], s: 1.7 },
     { id: 'cross', year: 31, make: makeCross, at: [22, -4], s: 1.35 }];
-  EMBLEMS.forEach(e => { e.u = uOf(e.year); e.obj = e.make(); e.obj.scale.setScalar(e.s); e.obj.position.set(e.at[0], AY + e.at[1], zOf(e.u) - 6); fx.add(e.obj); e.mats = []; e.obj.traverse(o => o.material && e.mats.push(o.material)); });
+  EMBLEMS.forEach(e => { e.u = uOf(e.year); e.obj = e.make(); e.obj.scale.setScalar(e.s); e.obj.position.copy(T0).addScaledVector(DIR0, 22).add(new THREE.Vector3(e.at[0], e.at[1] - 30, 0)); fx.add(e.obj); e.mats = []; e.obj.traverse(o => o.material && e.mats.push(o.material)); });
   // ---------- strategic fog: soft veils in front of the statue that thicken once the kingdoms are spent
   const fogTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(40,32,26,1)'); r.addColorStop(.55, 'rgba(30,24,20,.55)'); r.addColorStop(1, 'rgba(20,16,12,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const veils = [[-30, 40, 12, 150], [34, 70, 20, 160], [0, 20, 28, 190], [-8, 95, 34, 140]].map(([x, y, z, s]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogTex, transparent: true, depthWrite: false, opacity: 0, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); m.renderOrder = 1; fx.add(m); return m; });
@@ -277,6 +303,11 @@ export function createSpiral(A) {
   // ---------- state
   const S = { tU: 1, fU: 1, light: 0, sel: null, era: null, intro: 0, introOn: false, az: 0, azUser: 0, tilt: 0, idle: 0, card: null, skip: false, active: false, threads: [], lo: 1, hi: 1, hover: null };
   window.__spiral = S; S.coils = TURNS * UMAX;
+  S.gapProbe = () => { // debug: screen span (CSS px) of the band cross-section at the year you are on
+    const P = band.geometry.attributes.position, AU = band.geometry.attributes.aU, w = new THREE.Vector3(); let lo = -1e9, hi = 1e9, xs = 0, n = 0;
+    group.updateMatrixWorld(true); for (let i = 0; i < P.count; i++) { if (Math.abs(AU.getX(i) - S.fU) > .0015) continue;
+      w.fromBufferAttribute(P, i).applyMatrix4(band.matrixWorld).project(cam); const y = (1 - w.y) / 2 * innerHeight; lo = Math.max(lo, y); hi = Math.min(hi, y); xs += (w.x + 1) / 2 * innerWidth; n++; }
+    return { bandTop: Math.round(hi), bandBot: Math.round(lo), x: Math.round(xs / n) }; };
   paint();
   function setLight(on) { S.light = on ? 1 : 0; q('.sp-light').classList.toggle('on', on); gsap.to(U.uLight, { value: S.light, duration: .9 }); }
   function nearestStop(u, win) { let best = null, bd = win; STOPS.forEach(o => { const d = Math.abs(o.u - u); if (d < bd) { bd = d; best = o; } }); return best; }
@@ -346,12 +377,13 @@ export function createSpiral(A) {
   // where the statue's spotlight rests: head (Babylon) → chest/arms → belly → legs → feet
   const SEC = { babylon: 100, persia: 80, greece: 60, rome: 34, divided: 11 };
   const secY = u => { const a = aOfU(Math.max(0, Math.min(1, u))); const e = D.eras.find(x => a >= astro(x.from) && a < astro(x.to)); return e && SEC[e.id] != null ? SEC[e.id] : 11; };
-  const topOf = (u, out) => out.set(0, AY + rad(Math.max(u, 0)) + 7, zOf(Math.max(u, -LEAD))); // the focused year always turns to the top
-  const DIR = new THREE.Vector3();
+    const DIR = new THREE.Vector3();
   // p8: the camera only dollies straight back along one line from the p7 start framing; the target never moves
-  const T0 = new THREE.Vector3(0, 101, 14), DIR0 = new THREE.Vector3(.07, .11, 1).normalize();
-  function pose(cu, mode, outP, outT) { const c = Math.max(0, Math.min(cu, 1.04)); const d = 100 + 170 * Math.pow(c, 1.1) * (mode === 2 ? 1.1 : 1); // p9
-    outT.copy(T0); outP.copy(T0).addScaledVector(DIR0, d); return topOf(c, new THREE.Vector3()); }
+  function pose(cu, mode, outP, outT) { const c = Math.max(0, Math.min(cu, 1.04)); const d = dOf(c) * (mode === 2 ? 1.1 : 1); // p10: the same dOf the coils are built on
+    outT.copy(T0); outP.copy(T0).addScaledVector(DIR0, d); }
+  // p10 dial: the angle (in the spiral's own frame) that points at the top of the screen; the year you are on turns to it
+  const upL = new THREE.Vector3(), qInv = QA.clone().invert();
+  const topAngle = () => { upL.set(0, 1, 0).applyQuaternion(cam.quaternion).applyQuaternion(qInv); return Math.atan2(upL.y, upL.x); };
   const BASE = new Map(); let mine = null;
   function lights(Lk, dt) { // the scene goes dark; the spotlights carry attention; "Light all" raises the ambient
     if (!mine) { mine = new Set(); fx.traverse(o => o.isLight && mine.add(o)); }
@@ -370,16 +402,15 @@ export function createSpiral(A) {
     const now = performance.now() / 1000, dt = Math.min(.25, Math.max(dt0, now - (S.wall || now))); S.wall = now;
     U.uTime.value = t; S.idle += dt;
     S.lk = (S.lk || 0) + (S.light - (S.lk || 0)) * (1 - Math.exp(-dt * 2)); const Lk = S.lk;
-    let M;
     if (S.introOn) {
       // from Assembled: settle close on the head, then pull back while the band draws out of the head to today
       S.intro += dt * (S.skip ? 4 : 1); const T1 = 1.4, T2 = 7.2, k = S.intro;
       const draw = ease(Math.max(0, Math.min(1, (k - T1 * .5) / (T2 - T1)))); U.uDraw.value = Math.min(UMAX, -LEAD + (S.tU + LEAD) * draw + 1e-4); U.uAlpha.value = Math.min(1, k / 1.2);
       const ud = Math.max(0, U.uDraw.value); S.fU = ud; S.lo = S.hi = ud;
-      M = pose(k < T1 ? 0 : ud, 0, camP, camT);
+      pose(k < T1 ? 0 : ud, 0, camP, camT);
       if (k < T1) { const e = ease(k / T1); cam.position.lerpVectors(from.p, camP, e); world.controls.target.lerpVectors(from.t, camT, e); }
       else { cam.position.copy(camP); world.controls.target.copy(camT); }
-      S.az = Math.PI / 2 - ang(ud) + S.azUser;
+      S.az = -ang(ud) + S.azUser;
       if (k >= T2) { S.introOn = false; U.uDraw.value = UMAX; el.classList.remove('intro'); }
     } else {
       { // p9: critically damped spring (no overshoot), smooth ease from rest instead of the exponential jump
@@ -388,12 +419,12 @@ export function createSpiral(A) {
         if (Math.abs(S.fU - S.tU) < 1e-5 && Math.abs(S.fV) < 1e-4) { S.fU = S.tU; S.fV = 0; } }
       const stretch = S.sel && S.sel !== 'par' || (S.sel === 'par' && S.era);
       const lo = stretch ? S.lo : S.fU, hi = stretch ? S.hi : S.fU; S.wLo = (S.wLo == null ? lo : S.wLo) + (lo - S.wLo) * (1 - Math.exp(-dt * 3)); S.wHi = (S.wHi == null ? hi : S.wHi) + (hi - S.wHi) * (1 - Math.exp(-dt * 3));
-      S.az = Math.PI / 2 - ang(S.fU) + S.azUser - (.9 + .7 * Math.min(S.fU, 1)) * Math.PI / 180; // p9: dial turns the year exactly under the fixed marker
+      S.az = -ang(S.fU) + S.azUser; // p10: dial — the year you are on turns to the top, exactly above the fixed marker
       const cu = Lk > .5 ? 1 : stretch ? (S.lo + S.hi) / 2 : S.fU; S.cU = cu; // p9: no extra lag
-      M = pose(S.cU, Lk > .5 ? 2 : stretch ? 1 : 0, camP, camT);
+      pose(S.cU, Lk > .5 ? 2 : stretch ? 1 : 0, camP, camT);
       cam.position.copy(camP); world.controls.target.copy(camT); // p9: camera follows the same smoothed u, no second lag
     }
-    group.rotation.z = S.az; cam.lookAt(world.controls.target); group.updateMatrixWorld();
+    cam.lookAt(world.controls.target); cam.updateMatrixWorld(); group.quaternion.copy(QA).multiply(QZ.setFromAxisAngle(ZAX, S.az + topAngle())); group.updateMatrixWorld();
     const stretchNow = !S.introOn && ((S.sel && S.sel !== 'par') || (S.sel === 'par' && S.era));
     U.uLo.value = S.introOn ? S.lo : S.wLo; U.uHi.value = S.introOn ? S.hi : S.wHi; U.uSoft.value = stretchNow ? .022 : .04; U.uAmb.value = .04 + .5 * Lk;
     // fog thickens as time runs on; veils settle in front of the statue once the kingdoms are spent (baptism, cross)
@@ -409,7 +440,7 @@ export function createSpiral(A) {
     U.uSpot.value.copy(spot.position);
     // the statue's own spotlight walks down the figure, and dims as the kingdoms pass
     statueSpot.target.position.lerp(v.set(0, secY(fu), 4), .08); statueSpot.intensity = 16 * (1 - .8 * sm(.18, .95, fu)); statueSpot.angle = .075 + .045 * sm(.4, 1, fu);
-    if (dof) { dof.enabled = true; dof.mat.uniforms.uFocus.value = cam.position.distanceTo(world.controls.target); dof.mat.uniforms.uRange.value = .32; }
+    if (dof) { dof.enabled = true; dof.mat.uniforms.uFocus.value = DS; /* p10: focus on the coil you are on */ dof.mat.uniforms.uRange.value = .32; }
     // lines, wedge, threads
     const ay = aOfU(fu), per = id => D.periods.find(p => p.id === id), inside = id => { const p = per(id); return ay >= astro(p.from) && ay <= astro(p.to); };
     Object.entries(OV).forEach(([id, m]) => { let w;
@@ -422,10 +453,10 @@ export function createSpiral(A) {
     today.material.opacity = (U.uDraw.value >= 1 ? .45 + .3 * Math.sin(t * 2.2) : 0); today.scale.setScalar(7 + 1.5 * Math.sin(t * 2.2));
     stone.material.opacity = U.uDraw.value >= UMAX - .001 ? .4 + .3 * Math.max(0, (fu - .9) * 5) + .2 * Lk : 0;
     // emblems: appear as you reach them, then recede and fade as later ones come forward
-    EMBLEMS.forEach(e => { const op = sm(e.u - .1, e.u - .02, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = AY + e.at[1] + Math.sin(t * .8 + e.u * 30) * .8; });
+    EMBLEMS.forEach(e => { const op = sm(e.u - .1, e.u - .02, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = T0.y - 30 + e.at[1] + DIR0.y * 22 + Math.sin(t * .8 + e.u * 30) * .8; });
     readout(); if (t - lastLabelT > .03) { lastLabelT = t; labels(); }
   }
-  S.dbg = { mk, wedge, OV, EMBLEMS, get dof() { return dof; }, group, Q, uOf, line: id => OV[id] };
+  S.dbg = { cam, band, bandLead, bandTail, mk, wedge, OV, EMBLEMS, get dof() { return dof; }, group, Q, uOf, line: id => OV[id] };
   function readout() {
     const a = aOfU(Math.min(S.fU, 1)); const n = q('.sp-yr .n'), s = q('.sp-yr .s');
     let big, sub;
