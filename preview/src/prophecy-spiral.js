@@ -114,11 +114,11 @@ export function createSpiral(A) {
     const g = new THREE.BufferGeometry(); const A3 = (k, a, s) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
     A3('position', pos, 3); A3('normal', nor, 3); A3('aT', tg, 3); A3('aB', bt, 3); A3('aU', au, 1); A3('aV', av, 1); A3('aX', ax, 1); A3('aId', aid, 1); A3('color', col, 3); g.setIndex(idx); return g;
   }
-  const BAND_OPT = { uniforms: { ...U, uTex: { value: etch } }, transparent: true, depthWrite: true, side: THREE.DoubleSide,
+  const BAND_OPT = { uniforms: { ...U, uTex: { value: etch }, uZCut: { value: 0 } }, transparent: true, depthWrite: true, side: THREE.DoubleSide,
     vertexShader: `attribute float aU; attribute float aV; attribute float aX; attribute float aId; attribute vec3 color; attribute vec3 aT; attribute vec3 aB;
       varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vB; varying float vD;
       void main(){ vU = aU; vV = aV; vX = aX; vId = aId; vC = color; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; mat3 M = mat3(modelMatrix); vN = normalize(M * normal); vT = normalize(M * aT); vB = normalize(M * aB); vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`,
-    fragmentShader: `uniform float uLo, uHi, uSoft, uLight, uDraw, uTime, uAlpha, uDens, uAmb; uniform vec3 uFog, uSpot; uniform sampler2D uTex;
+    fragmentShader: `uniform float uLo, uHi, uSoft, uLight, uDraw, uTime, uAlpha, uDens, uAmb, uZCut; uniform vec3 uFog, uSpot; uniform sampler2D uTex;
       varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vB; varying float vD; ${WIN}
       void main(){
         if (vU > uDraw) discard;
@@ -154,20 +154,20 @@ export function createSpiral(A) {
         if (lead < .002) discard;
         float head = (uDraw < ${UMAX.toFixed(2)} - .001) ? smoothstep(.02, 0., uDraw - vU) : 0.; c += vec3(1., .8, .5) * head * 1.4;
         float fogK = 1. - exp(-pow(uDens * .7 * vD, 2.)); c = mix(c, uFog, fogK * (1. - uLight * .5));
-        float tail = 1. - smoothstep(.985, ${(UMAX - .005).toFixed(3)}, vU); tail = tail * tail * tail; // p10: the stone end fades just as slowly
+        float tail = 1. - smoothstep(.975, ${(UMAX - .005).toFixed(3)}, vU); tail = tail * tail; // p10: the stone end fades just as slowly
         float nearK = smoothstep(7., 30., vD);                       // p10: coils that sweep right past the camera thin out
-        float a = tail * lead * nearK * uAlpha; if (a < .004) discard;
+        float a = tail * lead * nearK * uAlpha; if (a < max(.004, uZCut)) discard;
         gl_FragColor = vec4(c, a);
       }` };
   const bandMat = new THREE.ShaderMaterial(BAND_OPT);
   // p10: the fading ends (before the start, after the stone) are drawn last: a depth-only pass first (so their lips and back hide each
   // other properly - no seam), then the colour without writing depth. Being last, their invisible tails never cut the fog behind them.
-  const fadeDepth = new THREE.ShaderMaterial({ ...BAND_OPT, colorWrite: false, depthWrite: true });
+  const fadeDepth = new THREE.ShaderMaterial({ ...BAND_OPT, uniforms: { ...BAND_OPT.uniforms, uZCut: { value: .3 } }, colorWrite: false, depthWrite: true }); // only the solid part writes depth, so the faint tail never cuts fog behind it
   const fadeMat = new THREE.ShaderMaterial({ ...BAND_OPT, depthWrite: false });
   const band = new THREE.Mesh(bandGeo(0, 1, 1500), bandMat); band.renderOrder = 2; group.add(band);
   const gLead = bandGeo(-LEAD, 0, 1500), gTail = bandGeo(1, UMAX, 1500);
   const bandLead = new THREE.Mesh(gLead, fadeMat), bandTail = new THREE.Mesh(gTail, fadeMat), zLead = new THREE.Mesh(gLead, fadeDepth), zTail = new THREE.Mesh(gTail, fadeDepth);
-  zLead.renderOrder = zTail.renderOrder = 28; bandLead.renderOrder = bandTail.renderOrder = 29; group.add(zLead, zTail, bandLead, bandTail);
+  zLead.renderOrder = zTail.renderOrder = 2; bandLead.renderOrder = bandTail.renderOrder = 2.5; /* right after the band, before the fog wisps (so fog lies over both alike) */ group.add(zLead, zTail, bandLead, bandTail);
 
   // ---------- floating lines (detached from the band): tubes that follow the spiral beside it; clickable
   const LINE_V = `attribute float aU; varying float vU; varying float vD; varying vec3 vN; varying vec3 vW; void main(){ vU = aU; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`;
@@ -228,7 +228,7 @@ export function createSpiral(A) {
   STOPS.forEach(o => { o.spr = studAt(o.u, 1); });
   const today = studAt(1, 1.25);
   const studLight = new THREE.PointLight(0xffe2b8, 0, 90, 1.2); fx.add(studLight); // a small lamp just in front of the year you are on
-  const stone = sprite(20, .9); P(UMAX, 0, 3, stone.position);
+  const stone = sprite(9, .5); P(1.06, 0, 3, stone.position); // p10: a small soft glow where the band is already fading (B10)
 
   // ---------- the marker: a carved gold finial with an inset lapis gem, pointing at the year; it splits for a stretch
   // p8 marker: a low faceted amber stone pyramid (tetrahedron), bevelled faces with cracked, chipped plates, worn edges
@@ -286,9 +286,11 @@ export function createSpiral(A) {
   function makeCross() { const g = new THREE.Group(), m = glow(0x9a7650);
     const v = new THREE.Mesh(new THREE.BoxGeometry(2.2, 22, 2.2), m); g.add(v); const h = new THREE.Mesh(new THREE.BoxGeometry(13, 2.2, 2.2), m); h.position.y = 5.5; g.add(h); return g; }
   const EMBLEMS = [ // add more here: { id, year, make, at: [x, y offset from the axis] }
-    { id: 'baptism', year: 27, make: makeDove, at: [-24, 30], s: 1.7 },
-    { id: 'cross', year: 31, make: makeCross, at: [22, -4], s: 1.35 }];
-  EMBLEMS.forEach(e => { e.u = uOf(e.year); e.obj = e.make(); e.obj.scale.setScalar(e.s); e.obj.position.copy(T0).addScaledVector(DIR0, 22).add(new THREE.Vector3(e.at[0], e.at[1] - 30, 0)); fx.add(e.obj); e.mats = []; e.obj.traverse(o => o.material && e.mats.push(o.material)); });
+    { id: 'baptism', year: 27, make: makeDove, at: [0, 6], s: 1.7 },
+    { id: 'cross', year: 31, make: makeCross, at: [0, 0], s: 1.35 }];
+  // p10 B9/B14: both centred on the statue (on the camera line, in front of the figure); the dove passes quickly, the cross stays
+  const E_D = 40, E_Y = -30;
+  EMBLEMS.forEach(e => { e.u = uOf(e.year); e.obj = e.make(); e.obj.scale.setScalar(e.s); e.obj.position.copy(T0).addScaledVector(DIR0, E_D).add(new THREE.Vector3(e.at[0], e.at[1] + E_Y, 0)); fx.add(e.obj); e.mats = []; e.obj.traverse(o => { if (o.material) { e.mats.push(o.material); o.material.transparent = true; o.material.depthTest = false; } if (o.isMesh) o.renderOrder = 7; /* drawn over the coils that ring the statue, so the cross is never cut */ }); });
   // ---------- strategic fog: soft veils in front of the statue that thicken once the kingdoms are spent
   const fogTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(40,32,26,1)'); r.addColorStop(.55, 'rgba(30,24,20,.55)'); r.addColorStop(1, 'rgba(20,16,12,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   // p10 B4: fog wisps that float between the coils, at depths between them (in the spiral's frame, so they sit in the tunnel's gaps)
@@ -298,7 +300,11 @@ export function createSpiral(A) {
   const WISPS = [], WV = new THREE.Vector3(); { let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 34; i++) { const u = -.12 + 1.2 * (i + rnd() * .6) / 34, a = ang(u) + (rnd() - .5) * 1.6, r = rad(u) * (.55 + rnd() * .6), z = zOf(u) - 10 - rnd() * 40;
       const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: wispTex, transparent: true, depthWrite: false, opacity: 0, fog: false, rotation: rnd() * 6 }));
-      m.position.set(Math.cos(a) * r, Math.sin(a) * r, z); const sz = 34 + rnd() * 40; m.scale.set(sz * 1.6, sz, 1); m.renderOrder = 5; m.userData = { base: .22 + rnd() * .25, ph: rnd() * 6, p0: m.position.clone() }; group.add(m); WISPS.push(m); } }
+      m.position.set(Math.cos(a) * r, Math.sin(a) * r, z); const sz = 34 + rnd() * 40; m.scale.set(sz * 1.6, sz, 1); m.renderOrder = 1; /* drawn before the coils: fog shows in the gaps between them, never cut by a coil edge */ m.userData = { base: .22 + rnd() * .25, ph: rnd() * 6, p0: m.position.clone() }; group.add(m); WISPS.push(m); } }
+  // p10 B9: from the baptism on, pale haze settles over the statue (between it and the dove / cross) so it is very faint; two thin
+  // layers also drift in front of the cross later on (B14 "fog overlays")
+  const HAZE = [[-14, -30, 5, 70, .55], [16, -48, 7, 80, .55], [0, -12, 9, 64, .5], [-6, -70, 4, 90, .5], [10, -20, 11, 60, .45], [0, -40, 12, 100, .4], [-10, -36, E_D + 8, 46, .5, 1], [12, -28, E_D + 10, 40, .45, 1]]
+    .map(([x, y, d, sz, base, front]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: wispTex, transparent: true, depthWrite: false, opacity: 0, fog: false, rotation: x * .1 })); m.position.copy(T0).addScaledVector(DIR0, d).add(new THREE.Vector3(x, y, 0)); m.scale.set(sz * 1.5, sz, 1); m.renderOrder = front ? 8 : 1; /* drawn before the band: it veils the statue, and every coil paints over it cleanly (no sprite-plane cuts) */ m.userData = { base: base * 1.35, x0: m.position.x, front: !!front }; fx.add(m); return m; });
   const veils = [[-30, 40, 12, 150], [34, 70, 20, 160], [0, 20, 28, 190], [-8, 95, 34, 140]].map(([x, y, z, s]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogTex, transparent: true, depthWrite: false, opacity: 0, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); m.renderOrder = 1; fx.add(m); return m; });
 
   // ---------- shallow depth of field (cheap: depth-aware gather, near side blurs most); only while the spiral is up
@@ -493,9 +499,13 @@ export function createSpiral(A) {
     studLight.position.copy(spot.position); studLight.intensity = S.introOn ? 0 : 900;
     WISPS.forEach(m => { const d = m.getWorldPosition(WV).distanceTo(cam.position), o = m.userData; m.position.x = o.p0.x + Math.sin(t * .07 + o.ph) * 3; m.position.y = o.p0.y + Math.cos(t * .05 + o.ph) * 2;
       m.material.opacity = (S.introOn ? 0 : 1) * o.base * sm(DS + 12, DS + 60, d) * (1 - sm(230, 340, d)) * (1 - .5 * Lk); /* only behind the coil you are on: never over the year */ });
-    stone.material.opacity = U.uDraw.value >= UMAX - .001 ? .4 + .3 * Math.max(0, (fu - .9) * 5) + .2 * Lk : 0;
+    stone.material.opacity = U.uDraw.value >= UMAX - .001 ? .22 + .25 * Math.max(0, Math.min(1, (fu - .9) * 5)) + .1 * Lk : 0;
     // emblems: appear as you reach them, then recede and fade as later ones come forward
-    EMBLEMS.forEach(e => { const op = sm(e.u - .1, e.u - .02, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = T0.y - 30 + e.at[1] + DIR0.y * 22 + Math.sin(t * .8 + e.u * 30) * .8; });
+    EMBLEMS.forEach(e => { const dove = e.id === 'baptism';
+      const op = dove ? sm(e.u - .05, e.u - .015, fu) * (1 - sm(e.u + .012, e.u + .04, fu)) : sm(e.u - .035, e.u - .008, fu) * (1 - .3 * sm(e.u + .08, UMAX, fu));
+      e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); if (!dove) e.obj.scale.setScalar(e.s * (1 - .28 * sm(e.u, UMAX, fu)));
+      e.obj.rotation.y = (dove ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * (dove ? .25 : .12); e.obj.position.y = T0.y + E_Y + e.at[1] + DIR0.y * E_D + Math.sin(t * .8 + e.u * 30) * .8; });
+    { const k = (S.introOn ? 0 : 1) * sm(uOf(-5), uOf(27), fu) * (1 - .45 * Lk); HAZE.forEach((m, i) => { const late = m.userData.front ? sm(uOf(31) + .08, 1, fu) * .55 : 1; m.material.opacity = k * late * m.userData.base * (.85 + .15 * Math.sin(t * .25 + i)); m.position.x = m.userData.x0 + Math.sin(t * .06 + i * 1.7) * 4; }); }
     readout(); if (t - lastLabelT > .03) { lastLabelT = t; labels(); }
   }
   S.dbg = { cam, band, bandLead, bandTail, mk, wedge, OV, EMBLEMS, get dof() { return dof; }, group, Q, uOf, line: id => OV[id] };
