@@ -225,3 +225,56 @@ body.prophecy #ui .modes button.pr-mode.on { background: rgba(232, 194, 122, .16
 #proph .jt:nth-of-type(even) .l { margin-top: 26px; } #proph .jr-thread { height: 64px; bottom: 34px; } #proph .jr-hint { bottom: 8px; }
 @media (max-height: 940px) { #proph .vc-sym, #proph .vc-sym img { height: 54px; } #proph .vc-sym .disc { width: 50px; height: 50px; } #proph .vc-sym .num { font-size: 40px; } #proph .vc h3 { font-size: 18px; margin: 2px 0 6px; } #proph .vc blockquote p { font-size: 15px; -webkit-line-clamp: 2; } #proph .vc { padding: 12px 14px 10px; } }
 #proph .pr-deep { visibility: hidden; transition: transform .6s cubic-bezier(.2,.8,.2,1), visibility 0s .6s; } #proph .pr-deep.on { visibility: visible; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+/* ---------- p4: Spiral of Time (spiral within a well) ---------- */
+#proph[data-layout=spiral] .lay-spiral { display: block; }
+#proph .lay-spiral { position: absolute; inset: 0; pointer-events: none; }
+#proph .sp-catch { position: absolute; inset: 96px 0 0 0; pointer-events: auto; cursor: grab; }
+#proph .sp-catch.grab { cursor: grabbing; }
+#proph .sp-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#proph .sp-l { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 1px; padding: 5px 11px 6px; border-radius: 12px; background: rgba(10, 7, 5, .62); border: 1px solid rgba(232, 194, 122, .28); white-space: nowrap; opacity: 0; transition: opacity .5s ease; margin: -16px 0 0 14px; backdrop-filter: blur(3px); }
+#proph .sp-l.on { opacity: 1; }
+#proph .sp-l em { font-style: normal; font-family: Cinzel; font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+#proph .sp-l b { font-weight: 500; font-family: 'Cormorant Garamond', serif; font-size: 16px; color: #f6ead2; }
+#proph .sp-l.here { border-color: rgba(255, 240, 210, .45); }
+#proph .sp-l.bead b, #proph .sp-l.per b, #proph .sp-l.thread b { font-family: Cinzel; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+#proph .sp-l.bead em, #proph .sp-l.per em, #proph .sp-l.thread em { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 14.5px; letter-spacing: 0; text-transform: none; color: #d8c6a0; }
+#proph .sp-bottom { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#proph .sp-read { display: flex; align-items: center; gap: 22px; }
+#proph .sp-read > button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(232, 194, 122, .45); background: rgba(12, 8, 5, .55); color: var(--gold); font-size: 20px; line-height: 1; }
+#proph .sp-read > button:hover { background: rgba(232, 194, 122, .18); }
+#proph .sp-yr { text-align: center; min-width: 300px; text-shadow: 0 2px 24px rgba(0, 0, 0, .9); }
+#proph .sp-yr .n { font-family: Cinzel; font-size: 50px; letter-spacing: .08em; line-height: 1; background: linear-gradient(180deg, #fff4d6 10%, #e8c27a 60%, #9b6f2c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 18px rgba(0, 0, 0, .8)); }
+#proph .sp-yr .s { margin-top: 6px; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 17px; color: #e3d1aa; min-height: 20px; }
+#proph .sp-chips { display: flex; gap: 8px; align-items: center; }
+#proph .sp-chips button, #proph .sp-kings button, #proph .sp-ends button { border: 1px solid rgba(232, 194, 122, .42); background: rgba(12, 8, 5, .66); color: #efdcb4; border-radius: 18px; padding: 8px 15px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; backdrop-filter: blur(4px); transition: .25s; }
+#proph .sp-chips button:hover, #proph .sp-kings button:hover, #proph .sp-ends button:hover { border-color: var(--gold); color: #fff; }
+#proph .sp-chips button.on, #proph .sp-kings button.on, #proph .sp-ends button.on { background: rgba(232, 194, 122, .88); color: #1a1008; border-color: var(--gold); }
+#proph .sp-chips button.dim:not(.on) { opacity: .6; }
+#proph .sp-chips .sp-sep { width: 1px; height: 22px; background: rgba(232, 194, 122, .25); margin: 0 4px; }
+#proph .sp-chips .sp-light.on { background: rgba(255, 238, 200, .9); }
+#proph .sp-kings { display: none; gap: 6px; order: -1; }
+#proph .lay-spiral.kings .sp-kings { display: flex; }
+#proph .sp-ends { position: absolute; right: 34px; bottom: 34px; display: flex; gap: 0; }
+#proph .sp-ends button:first-child { border-radius: 18px 0 0 18px; } #proph .sp-ends button:last-child { border-radius: 0 18px 18px 0; border-left: none; }
+#proph .sp-card { position: absolute; right: 34px; top: 112px; width: 400px; max-height: calc(100vh - 290px); overflow: auto; padding: 22px 24px 18px; background: rgba(13, 9, 6, .8); border: 1px solid rgba(232, 194, 122, .26); border-radius: 8px; pointer-events: auto; opacity: 0; transform: translateX(16px); transition: opacity .5s, transform .5s; visibility: hidden; backdrop-filter: blur(6px); }
+#proph .sp-card.on { opacity: 1; transform: none; visibility: visible; }
+#proph .sp-card .k { font-family: Cinzel; font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
+#proph .sp-card h2 { font-family: Cinzel; font-weight: 400; font-size: 23px; letter-spacing: .05em; margin: 6px 0 12px; color: #fff3dc; line-height: 1.2; }
+#proph .sp-card blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 2px solid rgba(232, 194, 122, .55); }
+#proph .sp-card blockquote p { margin: 0; font-style: italic; font-size: 18px; line-height: 1.4; color: #f8ecd6; }
+#proph .sp-card cite { display: block; margin-top: 5px; font-style: normal; font-family: Cinzel; font-size: 10.5px; letter-spacing: .16em; color: var(--gold); }
+#proph .sp-card h3 { font-family: Cinzel; font-weight: 600; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); margin: 12px 0 4px; opacity: .85; }
+#proph .sp-card .r { margin: 0; font-size: 16.5px; line-height: 1.45; color: rgba(243, 230, 204, .9); }
+#proph .sp-card details { margin-top: 10px; font-size: 15.5px; color: #b8c4cf; } #proph .sp-card summary { cursor: pointer; font-family: Cinzel; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #9fb4c8; }
+#proph .sp-card .sp-deep { margin-top: 14px; border: 1px solid rgba(232, 194, 122, .45); background: none; color: var(--gold); padding: 7px 14px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; border-radius: 16px; }
+#proph .sp-par { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+#proph .sp-par .pp { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start; padding-left: 10px; border-left: 2px solid var(--c); }
+#proph .sp-par img { width: 38px; height: 38px; object-fit: contain; filter: sepia(1) saturate(1.4) brightness(1.1); opacity: .9; } #proph .sp-par .dot { width: 14px; height: 14px; margin: 10px; border-radius: 50%; background: var(--c); }
+#proph .sp-par b { display: block; font-family: Cinzel; font-weight: 400; font-size: 11px; letter-spacing: .1em; color: var(--c); text-transform: uppercase; }
+#proph .sp-par q { display: block; font-style: italic; font-size: 15px; line-height: 1.35; color: #f2e4c4; margin-top: 3px; } #proph .sp-par cite { font-size: 9.5px; margin-top: 2px; }
+#proph .sp-hint { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 15px; color: rgba(227, 209, 170, .7); transition: opacity 1s; opacity: 1; pointer-events: none; }
+#proph .lay-spiral.intro .sp-hint, #proph .lay-spiral.kings .sp-hint { opacity: 0; }
+#proph .sp-skip { position: absolute; right: 34px; bottom: 90px; border: 1px solid rgba(232, 194, 122, .35); background: rgba(12, 8, 5, .5); color: #d8c6a0; padding: 7px 14px; border-radius: 16px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: 0; visibility: hidden; transition: opacity .4s; }
+#proph .lay-spiral.intro .sp-skip { opacity: 1; visibility: visible; }
+#proph .lay-spiral.intro .sp-chips, #proph .lay-spiral.intro .sp-ends, #proph .lay-spiral.intro .sp-read > button { opacity: 0; pointer-events: none; }
+#proph .sp-chips, #proph .sp-ends, #proph .sp-read > button { transition: opacity .8s; }
