@@ -4,9 +4,9 @@
 // The "Investigative judgment" switch is a temporary draft control so the two framings of 1844 can be compared.
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-const V = '20261209p6';
-import { createLayouts } from './prophecy-layouts.js?v=20261209p6';
-import { createSpiral } from './prophecy-spiral.js?v=20261209p6';
+const V = '20261209p7';
+import { createLayouts } from './prophecy-layouts.js?v=20261209p7';
+import { createSpiral } from './prophecy-spiral.js?v=20261209p7';
 export async function createProphecy({ world, director, history, ui, params }) {
   const D = await fetch('data/prophecy.json?v=' + V).then(r => r.json());
   { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'src/prophecy.css?v=' + V; document.head.appendChild(l); }
