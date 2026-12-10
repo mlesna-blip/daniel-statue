@@ -284,10 +284,3 @@ body.prophecy #ui .modes button.pr-mode.on { background: rgba(232, 194, 122, .16
 #proph .sp-top .sp-yr .n { font-size: 46px; }
 #proph .sp-catch.pick { cursor: pointer; }
 #proph .sp-bottom .sp-kings { order: 0; }
-/* p10: ‹ › sit tight beside the year and line up with the number, not the caption; fixed width so they never move */
-#proph .sp-top .sp-read { align-items: flex-start; gap: 6px; }
-#proph .sp-top .sp-read > button { margin-top: 4px; flex: none; }
-#proph .sp-top .sp-yr { min-width: 0; width: 220px; position: relative; }
-#proph .sp-top .sp-yr .n { white-space: nowrap; }
-#proph .sp-top .sp-yr .n.long { font-size: 31px; padding-top: 8px; height: 46px; box-sizing: border-box; }
-#proph .sp-top .sp-yr .s { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); white-space: nowrap; }
