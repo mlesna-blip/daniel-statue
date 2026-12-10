@@ -13,7 +13,7 @@ export function createSpiral(A) {
   const scene = world.scene, cam = world.camera;
   // ---------- time ↔ spiral (astronomical years: 605 BC = -604; data years use -605 for 605 BC)
   const astro = y => (y < 0 ? y + 1 : y);
-  const Y0 = -604, Y1 = 2026, SPAN = Y1 - Y0, TAIL = 0.1, UMAX = 1 + TAIL, LEAD = .24, UTAIL = 1.12, UGEOM = 1.15; /* p13: the tail fade reaches 0 at UTAIL, the band geometry runs on to UGEOM (invisible) so no end of the mesh shows */ LEADX = .42; /* p11: LEADX = the drawn lead-in, extended so the arc keeps curving down and around while it dissolves */
+  const Y0 = -604, Y1 = 2026, SPAN = Y1 - Y0, TAIL = 0.1, UMAX = 1 + TAIL, LEAD = .24, UTAIL = 1.12, UGEOM = 1.15, LEADX = .42; /* p13: the tail fade reaches 0 at UTAIL, the band geometry runs on to UGEOM (invisible) so no end of the mesh shows */ /* p11: LEADX = the drawn lead-in, extended so the arc keeps curving down and around while it dissolves */
   // p8: a cheated, roughly proportional scale — close events get room, long gaps shrink (each leg of a similar scroll length)
   const KEYS = [[-604, 0], [-538, .09], [-330, .21], [-167, .32], [27, .46], [31, .53], [1798, .75], [1844, .84], [2026, 1]];
   const seg = (arr, k, v) => { let i = 1; while (i < arr.length - 1 && v > arr[i][k]) i++; return i; };
@@ -128,7 +128,7 @@ export function createSpiral(A) {
   // p11/p12: the band's depth for the v17 fog and DOF. p12: written for the whole band (only the intro draw-in clips it), never
   // clipped by the end fades: any alpha-based depth boundary along the band became a hard fog cut (605 BC top, 2026) or a dark ghost arc
   const bandDepth = new THREE.Mesh(band.geometry, new THREE.ShaderMaterial({ uniforms: U, colorWrite: false, side: THREE.DoubleSide,
-    vertexShader: bandMat.vertexShader, fragmentShader: `uniform float uDraw, uAlpha; varying float vU; void main(){ if (vU > uDraw && uDraw < ${UMAX.toFixed(2)} - .001) discard; /* p13 */
+    vertexShader: bandMat.vertexShader, fragmentShader: `uniform float uDraw, uAlpha; varying float vU; void main(){ if (vU > uDraw) discard; /* p13: depth only up to uDraw (<= UMAX): the invisible tail extension must not occlude the stone orb */
       gl_FragColor = vec4(0.); }` }));
   bandDepth.renderOrder = 1.9; group.add(bandDepth);
 
