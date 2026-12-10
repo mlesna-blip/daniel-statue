@@ -4,16 +4,18 @@
 // The "Investigative judgment" switch is a temporary draft control so the two framings of 1844 can be compared.
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-const V = '20261209p3';
-import { createLayouts } from './prophecy-layouts.js?v=20261209p3';
+const V = '20261209p4';
+import { createLayouts } from './prophecy-layouts.js?v=20261209p4';
+import { createSpiral } from './prophecy-spiral.js?v=20261209p4';
 export async function createProphecy({ world, director, history, ui, params }) {
   const D = await fetch('data/prophecy.json?v=' + V).then(r => r.json());
   { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'src/prophecy.css?v=' + V; document.head.appendChild(l); }
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
-  const LAYS = [['timeline', 'Timeline'], ['journey', 'Journey'], ['visions', 'Visions'], ['numbers', 'Numbers']];
-  const st = { active: false, cur: 'intro', ij: params.get('ij') !== '0', lanes: new Set(D.lanes.map(l => l.id)), t0: 0, layout: 'timeline', focus: -1 };
-  try { const l = params.get('layout') || localStorage.getItem('dan2-proph-layout'); if (LAYS.some(x => x[0] === l)) st.layout = l; } catch (e) { }
+  const LAYS = [['spiral', 'Spiral of Time'], ['timeline', 'Timeline'], ['journey', 'Journey'], ['visions', 'Visions'], ['numbers', 'Numbers']];
+  const st = { active: false, cur: 'intro', ij: params.get('ij') !== '0', lanes: new Set(D.lanes.map(l => l.id)), t0: 0, layout: 'spiral', focus: -1 };
+  // p4: the Spiral of Time is the new default; a layout saved before p4 is ignored once
+  try { if (localStorage.getItem('dan2-proph-lv') !== '4') { localStorage.removeItem('dan2-proph-layout'); localStorage.setItem('dan2-proph-lv', '4'); } const l = params.get('layout') || localStorage.getItem('dan2-proph-layout'); if (LAYS.some(x => x[0] === l)) st.layout = l; } catch (e) { }
   try { const s = localStorage.getItem('dan2-proph-ij'); if (s !== null && !params.has('ij')) st.ij = s === '1'; } catch (e) { }
   // ---------- scale: piecewise year → 0..1 (eras spaced for reading)
   const S = D.scale; const X = y => { if (y <= S[0][0]) return 0; for (let i = 1; i < S.length; i++) if (y <= S[i][0]) { const [y0, f0] = S[i - 1], [y1, f1] = S[i]; return f0 + (f1 - f0) * (y - y0) / (y1 - y0); } return 1; };
@@ -166,7 +168,7 @@ export async function createProphecy({ world, director, history, ui, params }) {
     cam.setViewOffset(w, h, off.x, off.y, w, h);
   }
   function update(t, dt) {
-    if (!st.active) { if (off.x || off.y) setOffset(0, dt); return; } frame(t); const a = 1 - Math.exp(-dt * (st.glide > 0 ? .9 : 2.2)); if (st.glide > 0) st.glide -= dt;
+    if (!st.active) { if (off.x || off.y) setOffset(0, dt); return; } if (lay && lay.drive) { lay.drive(t, dt); setOffset(1, dt); return; } frame(t); const a = 1 - Math.exp(-dt * (st.glide > 0 ? .9 : 2.2)); if (st.glide > 0) st.glide -= dt;
     world.camera.position.lerp(goalP, a); world.controls.target.lerp(goalT, a); setOffset(1, dt);
   }
   function enter() {
@@ -188,7 +190,7 @@ export async function createProphecy({ world, director, history, ui, params }) {
   }
   ui.on('prophecy', () => (st.active ? null : enter()));
   const api = { D, st, q, root, esc, $, yr, ICON, byId, order, view, cardHTML, go, step, openDeep, closeDeep, secOf, X, world, director, isP };
-  layouts = await createLayouts(api);
+  layouts = await createLayouts(api); layouts.spiral = createSpiral(api);
   if (params.get('mode') === 'prophecy') { enter(); if (params.get('stop')) go(params.get('stop')); }
   return { enter, exit, update, go, setIJ, setLayout, st, get active() { return st.active; }, X, D, layouts };
 }
