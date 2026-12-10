@@ -13,7 +13,7 @@ export function createSpiral(A) {
   const scene = world.scene, cam = world.camera;
   // ---------- time ↔ spiral (astronomical years: 605 BC = -604; data years use -605 for 605 BC)
   const astro = y => (y < 0 ? y + 1 : y);
-  const Y0 = -604, Y1 = 2026, SPAN = Y1 - Y0, TAIL = 0.1, UMAX = 1 + TAIL, LEAD = .24, LEADX = .42; /* p11: LEADX = the drawn lead-in, extended so the arc keeps curving down and around while it dissolves */
+  const Y0 = -604, Y1 = 2026, SPAN = Y1 - Y0, TAIL = 0.1, UMAX = 1 + TAIL, LEAD = .24, UTAIL = 1.12, UGEOM = 1.15; /* p13: the tail fade reaches 0 at UTAIL, the band geometry runs on to UGEOM (invisible) so no end of the mesh shows */ LEADX = .42; /* p11: LEADX = the drawn lead-in, extended so the arc keeps curving down and around while it dissolves */
   // p8: a cheated, roughly proportional scale — close events get room, long gaps shrink (each leg of a similar scroll length)
   const KEYS = [[-604, 0], [-538, .09], [-330, .21], [-167, .32], [27, .46], [31, .53], [1798, .75], [1844, .84], [2026, 1]];
   const seg = (arr, k, v) => { let i = 1; while (i < arr.length - 1 && v > arr[i][k]) i++; return i; };
@@ -98,7 +98,7 @@ export function createSpiral(A) {
     fragmentShader: `uniform float uLo, uHi, uSoft, uLight, uDraw, uTime, uAlpha, uDens, uAmb; uniform vec3 uFog, uSpot; uniform sampler2D uTex;
       varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vB; varying float vD; ${WIN}
       void main(){
-        if (vU > uDraw) discard;
+        if (vU > uDraw && uDraw < ${UMAX.toFixed(2)} - .001) discard; /* p13: the intro draw-in still clips; once fully drawn the invisible extension past UMAX is kept */
         float w = win(vU);
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
         vec3 alb; float ao = 1., gloss = .25;
@@ -120,15 +120,15 @@ export function createSpiral(A) {
         if (lead < .003) discard; // p9: before the start the band fades to nothing, with no depth-written ghost
         float head = (uDraw < ${UMAX.toFixed(2)} - .001) ? smoothstep(.02, 0., uDraw - vU) : 0.; c += vec3(1., .8, .5) * head * 1.4;
         float fogK = 1. - exp(-pow(uDens * .7 * vD, 2.)); c = mix(c, uFog, fogK * (1. - uLight * .5));
-        float tail = 1. - smoothstep(1., ${UMAX.toFixed(2)}, vU); tail *= tail * (3. - 2. * tail); /* p12: 100% at 2026, smooth gradual fall to exactly 0 at the stone end */
+        float tail = 1. - smoothstep(1., ${UTAIL.toFixed(2)}, vU); tail *= tail * (3. - 2. * tail); /* p12/p13: 100% at 2026, smooth gradual fall to exactly 0 at u ${UTAIL}, before the geometry end */
         float endA = tail * lead; if (endA < .003) discard; /* p11: no depth-written ghost at the ends */
         gl_FragColor = vec4(c, endA * uAlpha);
       }` });
-  const band = new THREE.Mesh(bandGeo(-LEADX, UMAX, 1900), bandMat); band.renderOrder = 2; group.add(band);
+  const band = new THREE.Mesh(bandGeo(-LEADX, UGEOM, 1900), bandMat); /* p13: geometry past UMAX */ band.renderOrder = 2; group.add(band);
   // p11/p12: the band's depth for the v17 fog and DOF. p12: written for the whole band (only the intro draw-in clips it), never
   // clipped by the end fades: any alpha-based depth boundary along the band became a hard fog cut (605 BC top, 2026) or a dark ghost arc
   const bandDepth = new THREE.Mesh(band.geometry, new THREE.ShaderMaterial({ uniforms: U, colorWrite: false, side: THREE.DoubleSide,
-    vertexShader: bandMat.vertexShader, fragmentShader: `uniform float uDraw, uAlpha; varying float vU; void main(){ if (vU > uDraw) discard;
+    vertexShader: bandMat.vertexShader, fragmentShader: `uniform float uDraw, uAlpha; varying float vU; void main(){ if (vU > uDraw && uDraw < ${UMAX.toFixed(2)} - .001) discard; /* p13 */
       gl_FragColor = vec4(0.); }` }));
   bandDepth.renderOrder = 1.9; group.add(bandDepth);
 
