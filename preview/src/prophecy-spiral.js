@@ -1,166 +1,254 @@
-// Prophecy draft, round 4 (p5): "Spiral of Time" — a carved band of time receding into the fog.
-// You look (almost level) into a spiral of 2½ coils: today, 2026, is the wide coil nearest you; 605 BC is the small coil
-// far back, in front of the statue, which stands still in the fog. The band is a thick, carved metal ribbon with gold lips,
-// a dark face and year numbers + ticks etched along it. Prophecy periods are thin glowing grooves inlaid in the face.
-// Scroll travels back in time (the camera moves in, the statue clears); drag turns the spiral only; the statue never turns.
+// Prophecy draft, round 5 (p6): "Spiral of Time" — a thick carved band of time that grows out of the statue's head.
+// The spiral is small (2½ coils): it starts at the top of the innermost coil, where a tapering lead-in comes out of the
+// statue's head, and widens toward you until 2026. The year you are on always turns to the top, under the readout, where a
+// carved gold marker points at it and a spotlight follows. Everything else stays dark; a shallow depth of field softens
+// near pieces. Prophecy periods float beside the band as thin lines you can click; time, times and half a time is a
+// glowing wedge from the axis. The camera starts close on the head and pulls back over time while a second spotlight walks
+// down the statue (head → chest → belly → legs → feet). Event emblems (a dove, a cross) hang in the well of the spiral.
 import * as THREE from 'three';
 import { gsap } from 'gsap';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 export function createSpiral(A) {
   const { world, D, byId, esc, $, root } = A;
   const scene = world.scene, cam = world.camera;
   // ---------- time ↔ spiral (astronomical years: 605 BC = -604; data years use -605 for 605 BC)
   const astro = y => (y < 0 ? y + 1 : y);
-  const Y0 = -604, Y1 = 2026, SPAN = Y1 - Y0, TAIL = 0.1, UMAX = 1 + TAIL;
+  const Y0 = -604, Y1 = 2026, SPAN = Y1 - Y0, TAIL = 0.1, UMAX = 1 + TAIL, LEAD = .05;
   const uOf = y => (astro(y) - Y0) / SPAN, aOfU = u => Y0 + u * SPAN;
   const showY = a => { a = Math.round(a); return a <= 0 ? `${1 - a} BC` : a < 1000 ? `AD ${a}` : String(a); };
-  // axis runs along z toward the viewer; the far (605 BC) end sits just in front of the statue
-  const TURNS = 2.5, R0 = 74, R1 = 186, ZB = 46, ZT = 250, HB = 32, TK = 5, LIP = 2.2, AY = 60, TAU = Math.PI * 2;
-  const ang = u => -u * TURNS * TAU, rad = u => R0 + (R1 - R0) * u, zOf = u => ZB + (ZT - ZB) * u;
-  const sAt = u => TURNS * TAU * (R0 * u + (R1 - R0) * u * u / 2), STOT = sAt(UMAX);
-  // local point on the band: side −1 (back edge) … 1 (front edge); lift = inward toward the axis
-  // the band's face is tilted toward you (a shallow cone, like a carved washer): T runs across the face back→front, NF is its normal
-  const TH_ = 58 * Math.PI / 180, Tr = Math.sin(TH_), Tz = Math.cos(TH_), Nr = -Math.cos(TH_), Nz = Math.sin(TH_);
-  const P = (u, side = 0, lift = 0, out = new THREE.Vector3()) => { const a = ang(u), r = rad(u) + side * HB / 2 * Tr + lift * Nr; return out.set(Math.cos(a) * r, Math.sin(a) * r, zOf(u) + side * HB / 2 * Tz + lift * Nz); };
+  // half the p5 size; the axis runs along z toward the viewer; the lead-in (u < 0) runs straight back into the head
+  const TURNS = 2.5, R0 = 36, R1 = 94, ZB = 40, ZT = 144, HB = 16, TK = 4.5, AY = 60, TAU = Math.PI * 2;
+  const ang = u => -Math.max(u, 0) * TURNS * TAU;
+  const rad = u => u >= 0 ? R0 + (R1 - R0) * u : R0 + 3 * (u / -LEAD);
+  const zOf = u => u >= 0 ? ZB + (ZT - ZB) * u : ZB + (u / LEAD) * (ZB - 10);
+  const sc = u => u >= 0 ? 1 : .2 + .8 * Math.pow(1 + u / LEAD, .7); // the lead-in tapers into the statue
+  const sAt = u => u >= 0 ? TURNS * TAU * (R0 * u + (R1 - R0) * u * u / 2) : u * R0 * TURNS * TAU, S0 = sAt(-LEAD), STOT = sAt(UMAX) - S0;
+  // face of the band, tilted 30° off the axis: a deep wall rather than a flat washer
+  const TH_ = 30 * Math.PI / 180, Tr = Math.sin(TH_), Tz = Math.cos(TH_), Nr = -Math.cos(TH_), Nz = Math.sin(TH_);
+  // Q: a point beside the path (dr radial, + = outward; dz along the axis, + = toward you)
+  const Q = (u, dr = 0, dz = 0, out = new THREE.Vector3()) => { const a = ang(u), r = rad(u) + dr; return out.set(Math.cos(a) * r, Math.sin(a) * r, zOf(u) + dz); };
+  const P = (u, side = 0, lift = 0, out) => Q(u, side * HB / 2 * Tr * sc(u) + lift * Nr, side * HB / 2 * Tz * sc(u) + lift * Nz, out);
   // ---------- metal colours, blended (kept subtle inside the material)
   const MC = [[-604, '#e9c06a'], [-546, '#e9c06a'], [-532, '#cfd2d8'], [-338, '#cfd2d8'], [-324, '#d09460'], [-175, '#d09460'], [-160, '#b3b6bc'], [460, '#b3b6bc'], [500, '#aa9d90'], [1900, '#b88a5c'], [2026, '#c9a06c'], [2290, '#f0e2c4']].map(([y, c]) => [y, new THREE.Color(c)]);
   const colAt = a => { for (let i = 1; i < MC.length; i++) if (a <= MC[i][0]) { const k = (a - MC[i - 1][0]) / (MC[i][0] - MC[i - 1][0]); return MC[i - 1][1].clone().lerp(MC[i][1], Math.max(0, Math.min(1, k))); } return MC[MC.length - 1][1].clone(); };
-  const FOG = new THREE.Color(0x060403);
-  const U = { uFocus: { value: 1 }, uSpan: { value: .17 }, uLight: { value: 0 }, uDraw: { value: UMAX }, uTime: { value: 0 }, uFog: { value: FOG }, uAlpha: { value: 1 }, uDens: { value: .0022 } };
+  const FOG = new THREE.Color(0x050403);
+  const U = { uLo: { value: 1 }, uHi: { value: 1 }, uSoft: { value: .035 }, uLight: { value: 0 }, uDraw: { value: UMAX }, uTime: { value: 0 }, uFog: { value: FOG }, uAlpha: { value: 1 }, uDens: { value: .002 }, uSpot: { value: new THREE.Vector3() }, uAmb: { value: .05 } };
+  const WIN = `float win(float u){ float d = max(max(uLo - u, u - uHi), 0.) / uSoft; return exp(-d * d); }`;
   const group = new THREE.Group(); group.name = 'spiralOfTime'; group.visible = false; group.position.set(0, AY, 0); scene.add(group);
+  const fx = new THREE.Group(); fx.name = 'spiralFx'; fx.visible = false; scene.add(fx); // marker, lights, emblems, veils (world space; never turned)
 
-  // ---------- etched face: year numbers, ticks and faint wedge-script, laid out by arc length so text keeps its shape
-  const TW = 8192, TV = 128, cv = document.createElement('canvas'); cv.width = TW; cv.height = TV;
-  const etch = new THREE.CanvasTexture(cv); etch.colorSpace = THREE.NoColorSpace; etch.anisotropy = 8;
-  const xOf = u => sAt(u) / STOT * TW, yOfV = v => (1 - v) * TV; // v: 0 back edge … 1 front edge
-  function paint() {
-    const g = cv.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, TW, TV); g.globalCompositeOperation = 'lighter';
-    // faint wedge-script (green channel), deterministic
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = 'rgb(0,255,0)'; g.strokeStyle = 'rgb(0,255,0)'; g.lineWidth = 1.2;
-    for (let x = 6; x < xOf(1) - 4; x += 5 + rnd() * 9) { const y = yOfV(.12 + rnd() * .34), s = 3 + rnd() * 3, k = rnd();
-      g.beginPath(); if (k < .5) { g.moveTo(x, y - s); g.lineTo(x + s * .9, y - s); g.lineTo(x + s * .45, y - s * .3); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x + s * .45, y - s * .4); g.lineTo(x + s * .45, y + s); g.stroke(); }
-      else { g.moveTo(x - s * .2, y); g.lineTo(x + s * .7, y - s * .45); g.lineTo(x + s * .7, y + s * .45); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x + s * .6, y); g.lineTo(x + s * 1.6, y); g.stroke(); } }
-    // engraving (red channel): rules, ticks, numbers
-    g.fillStyle = 'rgb(255,0,0)'; g.strokeStyle = 'rgb(255,0,0)';
-    const x1 = xOf(1); g.fillRect(0, yOfV(.955) - 1, x1, 2); g.fillRect(0, yOfV(.5) - 1, x1, 1.4);
-    const font = document.fonts && document.fonts.check('600 30px Cinzel') ? 'Cinzel' : 'Georgia, serif';
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    for (let yr = -600; yr <= 2020; yr += 10) { if (yr === 0) continue; const x = xOf(uOf(yr)), major = yr % 100 === 0, mid = yr % 50 === 0;
-      const v0 = major ? .76 : mid ? .82 : .87; g.fillRect(x - (major ? 1.6 : 1), yOfV(.95), major ? 3.2 : 2, yOfV(v0) - yOfV(.95));
-      if (major && yr !== -600 && yr !== 2000) { g.font = `600 28px ${font}`; g.fillText(yr < 0 ? `${-yr} BC` : yr < 1000 ? `AD ${yr}` : String(yr), x, yOfV(.53)); } }
-    { const x = xOf(uOf(1)); g.fillRect(x - 2, yOfV(.95), 4, yOfV(.74) - yOfV(.95)); g.font = `600 22px ${font}`; g.fillText('BC · AD', x, yOfV(.53)); }
-    { const x = xOf(1); g.fillRect(x - 2.5, yOfV(.95), 5, yOfV(.5) - yOfV(.95)); g.font = `700 30px ${font}`; g.fillText('2026', x - 48, yOfV(.53)); }
-    g.font = `600 28px ${font}`; g.fillText('605 BC', xOf(0) + 62, yOfV(.53));
-    etch.needsUpdate = true;
+  // ---------- face texture: R = faint decade ticks (engraved), G = relief height (kingdom beasts, then rosettes)
+  const TW = 8192, TV = 128;
+  const xOfU = u => (sAt(u) - S0) / STOT * TW, yOfV = v => (1 - v) * TV;
+  const cvA = document.createElement('canvas'); cvA.width = TW; cvA.height = TV;
+  const etch = new THREE.CanvasTexture(cvA); etch.colorSpace = THREE.NoColorSpace; etch.anisotropy = 8;
+  const MOTIF = [['babylon', ['lion']], ['persia', ['bear', 'ram']], ['greece', ['leopard', 'goat']], ['rome', ['fourth']]];
+  const imgs = {}; const loadImg = k => imgs[k] || (imgs[k] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = `data/beasts/line/${k}.png`; }));
+  function rosette(g, x, y, s) { g.beginPath(); g.arc(x, y, s * .22, 0, TAU); g.fill(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.beginPath(); g.ellipse(x + Math.cos(a) * s * .5, y + Math.sin(a) * s * .5, s * .24, s * .11, a, 0, TAU); g.fill(); } g.lineWidth = 3; g.beginPath(); g.arc(x, y, s * .86, 0, TAU); g.stroke(); }
+  async function paint() {
+    const W = TW, H = TV;
+    const cr = document.createElement('canvas'); cr.width = W; cr.height = H; const r = cr.getContext('2d');
+    r.fillStyle = '#000'; r.fillRect(0, 0, W, H); r.fillStyle = '#fff';
+    for (let yr = -600; yr <= 2020; yr += 10) { if (!yr) continue; const x = xOfU(uOf(yr)), big = yr % 100 === 0; r.fillRect(x - (big ? 1.4 : .8), yOfV(.97), big ? 2.8 : 1.6, yOfV(big ? .88 : .92) - yOfV(.97)); }
+    r.fillRect(xOfU(-LEAD), yOfV(.975), xOfU(1) - xOfU(-LEAD), 2);
+    const ch = document.createElement('canvas'); ch.width = W; ch.height = H; const h = ch.getContext('2d');
+    h.fillStyle = '#000'; h.fillRect(0, 0, W, H); h.fillStyle = '#fff'; h.strokeStyle = '#fff';
+    const ih = H * .62, iy = yOfV(.84);
+    for (const [era, keys] of MOTIF) { const e = D.eras.find(x => x.id === era); if (!e) continue; const x0 = xOfU(uOf(Math.max(e.from, -605))), x1 = xOfU(uOf(e.to)); const list = (await Promise.all(keys.map(loadImg))).filter(Boolean); if (!list.length) continue;
+      const step = Math.max(ih * 1.4, 150), n = Math.max(1, Math.floor((x1 - x0) / step)), gap = (x1 - x0) / n;
+      for (let i = 0; i < n; i++) { const im = list[i % list.length], w = ih * im.width / im.height, cx = x0 + gap * (i + .5);
+        h.save(); h.filter = 'blur(5px)'; h.globalAlpha = .55; h.drawImage(im, cx - w / 2, iy, w, ih); h.restore(); // soft mound
+        h.save(); h.filter = 'blur(1.2px)'; h.globalAlpha = 1; h.drawImage(im, cx - w / 2, iy, w, ih); h.restore(); } } // carved lines
+    { const e = D.eras.find(x => x.id === 'rome'); const x0 = xOfU(uOf(e ? e.to : 476)), x1 = xOfU(1); h.save(); h.filter = 'blur(1.5px)'; for (let x = x0 + 60; x < x1 - 40; x += 120) rosette(h, x, yOfV(.48), ih * .42); h.restore(); }
+    const a = r.getImageData(0, 0, W, H), b = h.getImageData(0, 0, W, H), o = cvA.getContext('2d').createImageData(W, H);
+    for (let i = 0; i < a.data.length; i += 4) { o.data[i] = a.data[i]; o.data[i + 1] = b.data[i]; o.data[i + 2] = 0; o.data[i + 3] = 255; }
+    cvA.getContext('2d').putImageData(o, 0, 0); etch.needsUpdate = true; S.reliefReady = true;
   }
-  paint(); if (document.fonts) document.fonts.load('600 30px Cinzel').then(paint).catch(() => {});
 
-  // ---------- the band: a swept profile (dark etched face, raised gold lips, dark back)
+  // ---------- the band: a swept, tapered profile (etched face with low relief, raised lips, dark back)
   function bandGeo(u0, u1, n) {
-    const h = HB / 2, L = 2.6, K = LIP; // corners in the (radial, z) plane; t = across the face, nn = out of the face
+    const h = HB / 2, L = 1.6, K = 1.6;
     const pt = (s, l) => [s * Tr + l * Nr, s * Tz + l * Nz];
-    const F0 = -h, F1 = h; // [start, end, normal(r,z), id]
-    const SEG = [[pt(F0 + L, 0), pt(F1 - L, 0), [Nr, Nz], 0],
-      [pt(F1 - L, 0), pt(F1 - L, K), [-Tr, -Tz], 1], [pt(F1 - L, K), pt(F1, K), [Nr, Nz], 1], [pt(F1, K), pt(F1, -TK), [Tr, Tz], 1],
-      [pt(F1, -TK), pt(F0, -TK), [-Nr, -Nz], 2],
-      [pt(F0, -TK), pt(F0, K), [-Tr, -Tz], 1], [pt(F0, K), pt(F0 + L, K), [Nr, Nz], 1], [pt(F0 + L, K), pt(F0 + L, 0), [Tr, Tz], 1]];
-    const N = Math.max(8, Math.round(n * (u1 - u0))), pos = [], nor = [], au = [], av = [], ax = [], aid = [], col = [], idx = [];
-    let base = 0;
+    const SEG = [[pt(-h + L, 0), pt(h - L, 0), [Nr, Nz], 0],
+      [pt(h - L, 0), pt(h - L, K), [-Tr, -Tz], 1], [pt(h - L, K), pt(h, K), [Nr, Nz], 1], [pt(h, K), pt(h, -TK), [Tr, Tz], 1],
+      [pt(h, -TK), pt(-h, -TK), [-Nr, -Nz], 2],
+      [pt(-h, -TK), pt(-h, K), [-Tr, -Tz], 1], [pt(-h, K), pt(-h + L, K), [Nr, Nz], 1], [pt(-h + L, K), pt(-h + L, 0), [Tr, Tz], 1]];
+    const N = Math.max(8, Math.round(n * (u1 - u0))), pos = [], nor = [], tg = [], bt = [], au = [], av = [], ax = [], aid = [], col = [], idx = [];
+    let base = 0; const e = 1e-4;
     for (const [p0, p1, [nr, nz], id] of SEG) {
-      for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, a = ang(u), ca = Math.cos(a), sa = Math.sin(a), R = rad(u), z = zOf(u), c = colAt(aOfU(u)), x = sAt(u) / STOT;
-        for (const [dr, dz] of [p0, p1]) { pos.push(ca * (R + dr), sa * (R + dr), z + dz); nor.push(ca * nr, sa * nr, nz); au.push(u); av.push(((dr * Tr + dz * Tz) + h) / HB); ax.push(x); aid.push(id); col.push(c.r, c.g, c.b); }
-        if (i < N) { const k = base + i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+      for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, a = ang(u), ca = Math.cos(a), sa = Math.sin(a), R = rad(u), z = zOf(u), c = colAt(aOfU(u)), x = (sAt(u) - S0) / STOT, k = sc(u);
+        const a2 = ang(u + e), R2 = rad(u + e); let tx = Math.cos(a2) * R2 - ca * R, ty = Math.sin(a2) * R2 - sa * R, tz = zOf(u + e) - z; const tl = Math.hypot(tx, ty, tz) || 1;
+        for (const [dr, dz] of [p0, p1]) { pos.push(ca * (R + dr * k), sa * (R + dr * k), z + dz * k); nor.push(ca * nr, sa * nr, nz); tg.push(tx / tl, ty / tl, tz / tl); bt.push(ca * Tr, sa * Tr, Tz); au.push(u); av.push(((dr * Tr + dz * Tz) + h) / HB); ax.push(x); aid.push(id); col.push(c.r, c.g, c.b); }
+        if (i < N) { const q = base + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
       base += (N + 1) * 2; }
     const g = new THREE.BufferGeometry(); const A3 = (k, a, s) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
-    A3('position', pos, 3); A3('normal', nor, 3); A3('aU', au, 1); A3('aV', av, 1); A3('aX', ax, 1); A3('aId', aid, 1); A3('color', col, 3); g.setIndex(idx); return g;
+    A3('position', pos, 3); A3('normal', nor, 3); A3('aT', tg, 3); A3('aB', bt, 3); A3('aU', au, 1); A3('aV', av, 1); A3('aX', ax, 1); A3('aId', aid, 1); A3('color', col, 3); g.setIndex(idx); return g;
   }
-  const FALL = `float fall(float u){ float d = (u - uFocus) / uSpan; return exp(-d * d); }`;
   const bandMat = new THREE.ShaderMaterial({ uniforms: { ...U, uTex: { value: etch } }, transparent: true, depthWrite: true, side: THREE.DoubleSide,
-    vertexShader: `attribute float aU; attribute float aV; attribute float aX; attribute float aId; attribute vec3 color;
-      varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying float vD;
-      void main(){ vU = aU; vV = aV; vX = aX; vId = aId; vC = color; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`,
-    fragmentShader: `uniform float uFocus, uSpan, uLight, uDraw, uTime, uAlpha, uDens; uniform vec3 uFog; uniform sampler2D uTex;
-      varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying float vD; ${FALL}
+    vertexShader: `attribute float aU; attribute float aV; attribute float aX; attribute float aId; attribute vec3 color; attribute vec3 aT; attribute vec3 aB;
+      varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vB; varying float vD;
+      void main(){ vU = aU; vV = aV; vX = aX; vId = aId; vC = color; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; mat3 M = mat3(modelMatrix); vN = normalize(M * normal); vT = normalize(M * aT); vB = normalize(M * aB); vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`,
+    fragmentShader: `uniform float uLo, uHi, uSoft, uLight, uDraw, uTime, uAlpha, uDens, uAmb; uniform vec3 uFog, uSpot; uniform sampler2D uTex;
+      varying float vU; varying float vV; varying float vX; varying float vId; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec3 vT; varying vec3 vB; varying float vD; ${WIN}
       void main(){
         if (vU > uDraw) discard;
-        float f = fall(vU), b = max(mix(.1, 1., f), uLight * .82);
-        vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.) N = -N;
-        vec3 L = normalize(vec3(-.45, .8, .55)), L2 = normalize(vec3(.6, -.2, -.8));
-        float dif = max(dot(N, L), 0.), back = max(dot(N, L2), 0.), rim = pow(1. - max(dot(N, V), 0.), 3.);
-        float spec = pow(max(dot(reflect(-L, N), V), 0.), 28.);
-        vec3 metal = vC, c;
-        if (vId < .5) {                       // the face: dark metal, gold-filled engraving, faint wedge-script
-          vec4 tx = texture2D(uTex, vec2(vX, vV));
-          vec3 base = mix(vec3(.028, .024, .021), metal * .07, .6) * (.55 + .9 * dif) + metal * .05 * rim;
-          c = base + metal * tx.r * (.42 + .75 * dif + .35 * f) + metal * tx.g * .075;
-        } else if (vId < 1.5) {               // raised gold / bronze lips with a soft rim light
-          c = metal * (.2 + .85 * dif + .25 * back) + metal * rim * .8 + vec3(1., .88, .68) * spec * .55;
-        } else {                              // the dark back of the band
-          c = vec3(.022, .018, .015) + metal * (.06 * dif + .22 * rim);
-        }
-        c *= .22 + .95 * b;
-        float head = (uDraw < ${UMAX.toFixed(2)} - .001) ? smoothstep(.02, 0., uDraw - vU) : 0.; c += vec3(1., .8, .5) * head * 1.6;
-        float fogK = 1. - exp(-pow(uDens * vD, 2.)); fogK = max(fogK * (1. - uLight * .5), (1. - b) * .5);
-        c = mix(uFog, c, 1. - fogK);
+        float w = win(vU);
+        vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+        vec3 alb; float ao = 1., gloss = .25;
+        if (vId < .5) {                                  // the face: low relief (bump from the height map) + engraved ticks
+          vec2 uv = vec2(vX, vV); float h = texture2D(uTex, uv).g;
+          float hx = texture2D(uTex, uv + vec2(1. / ${TW}., 0.)).g - h, hv = texture2D(uTex, uv + vec2(0., 1. / ${TV}.)).g - h;
+          N = normalize(N - 2.4 * (hx * normalize(vT) + hv * normalize(vB)));
+          float tick = texture2D(uTex, uv).r;
+          alb = mix(vec3(.07, .058, .048), vC * .34, .35 + .55 * h) * (1. - .55 * tick); ao = .6 + .4 * h; gloss = .15 + .5 * h;
+        } else if (vId < 1.5) { alb = vC * .95; gloss = .7; }   // raised gold / bronze lips
+        else { alb = vec3(.05, .042, .035) + vC * .05; }        // the dark back
+        if (dot(N, V) < 0.) N = -N;
+        vec3 Ls = normalize(uSpot - vW); float ls = length(uSpot - vW);
+        float dif = max(dot(N, Ls), 0.), fill = max(dot(N, normalize(vec3(-.4, .7, .6))), 0.), rim = pow(1. - max(dot(N, V), 0.), 3.);
+        float spec = pow(max(dot(reflect(-Ls, N), V), 0.), 30.) * gloss;
+        float lit = w * (.1 + .85 * dif) / (1. + ls * ls * .00002);
+        vec3 c = alb * ao * (uAmb * (.35 + .9 * fill) + lit) + vC * spec * w * .7 + vC * rim * (.08 * w + .25 * uAmb);
+        float lead = smoothstep(${(-LEAD).toFixed(3)}, 0., vU);
+        c += vC * (1. - lead) * .25 * (1. - smoothstep(0., .6, uLight));
+        float head = (uDraw < ${UMAX.toFixed(2)} - .001) ? smoothstep(.02, 0., uDraw - vU) : 0.; c += vec3(1., .8, .5) * head * 1.4;
+        float fogK = 1. - exp(-pow(uDens * .7 * vD, 2.)); c = mix(c, uFog, fogK * (1. - uLight * .5));
         float tail = vU > 1. ? 1. - smoothstep(1., ${UMAX.toFixed(2)}, vU) * .9 : 1.;
-        gl_FragColor = vec4(c, tail * uAlpha);
+        gl_FragColor = vec4(c, tail * lead * uAlpha);
       }` });
-  const band = new THREE.Mesh(bandGeo(0, UMAX, 1500), bandMat); band.renderOrder = 2; group.add(band);
+  const band = new THREE.Mesh(bandGeo(-LEAD, UMAX, 1700), bandMat); band.renderOrder = 2; group.add(band);
 
-  // ---------- thin strips riding on the face (grooves, beads, threads)
-  function stripGeo(u0, u1, s0, s1, lift, n, sideFn, liftFn) {
-    const N = Math.max(8, Math.round(n * (u1 - u0))), pos = [], au = [], as = [], idx = [], v = new THREE.Vector3();
-    for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, so = sideFn ? sideFn(u) : 0, lo = liftFn ? liftFn(u) : 0;
-      for (const [s, k] of [[s0, -1], [s1, 1]]) { P(u, s + so, lift + lo, v); pos.push(v.x, v.y, v.z); au.push(u); as.push(k); }
-      if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(as, 1)); g.setIndex(idx); return g;
-  }
-  const OVS_V = `attribute float aU; attribute float aSide; varying float vU; varying float vS; varying float vD; void main(){ vU = aU; vS = aSide; vec4 m = modelViewMatrix * vec4(position, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`;
-  const OVS = `uniform float uFocus, uSpan, uLight, uDraw, uOn, uDens; uniform vec3 uCol; varying float vU; varying float vS; varying float vD; ${FALL}
-    void main(){ if (vU > uDraw || uOn < .003) discard; float f = fall(vU); float k = uOn * mix(.4, 1., max(f, uLight * .8)) * smoothstep(1., .25, abs(vS));
-      k *= .25 + .75 * exp(-pow(uDens * vD, 2.)); gl_FragColor = vec4(uCol * k * 1.35, 1.); }`;
-  function overlay(u0, u1, s0, s1, color, lift = .3, sideFn, liftFn, n = 1200) {
-    const m = new THREE.ShaderMaterial({ uniforms: { ...U, uOn: { value: 0 }, uCol: { value: new THREE.Color(color) } }, vertexShader: OVS_V, fragmentShader: OVS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(stripGeo(u0, u1, s0, s1, lift, n, sideFn, liftFn), m); mesh.renderOrder = 3; group.add(mesh); mesh.userData.on = 0; mesh.userData.want = 0; return mesh;
+  // ---------- floating lines (detached from the band): tubes that follow the spiral beside it; clickable
+  const LINE_V = `attribute float aU; varying float vU; varying float vD; varying vec3 vN; varying vec3 vW; void main(){ vU = aU; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`;
+  const LINE_F = `uniform float uLo, uHi, uSoft, uLight, uDraw, uOn, uHover, uDens, uU0, uU1; uniform vec3 uCol, uFog; varying float vU; varying float vD; varying vec3 vN; varying vec3 vW; ${WIN}
+    void main(){ if (vU > uDraw || uOn + uHover < .003) discard; vec3 V = normalize(cameraPosition - vW); float core = pow(max(dot(normalize(vN), V), 0.), 1.5);
+      float ends = smoothstep(uU0, uU0 + .004, vU) * smoothstep(uU1, uU1 - .004, vU);
+      float k = (uOn + uHover * .6) * mix(.35, 1., max(win(vU), uLight * .7)) * (.35 + .9 * core) * (.4 + .6 * ends);
+      k *= .3 + .7 * exp(-pow(uDens * vD, 2.)); gl_FragColor = vec4(uCol * k * 1.5, 1.); }`;
+  function tube(u0, u1, off, radius, color, n = 900) {
+    const N = Math.max(12, Math.round(n * (u1 - u0))), pts = []; for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, [dr, dz] = off(u); pts.push(Q(u, dr, dz)); }
+    const curve = new THREE.CatmullRomCurve3(pts), RS = 8, geo = new THREE.TubeGeometry(curve, N, radius, RS, false);
+    const au = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= RS; j++) au.push(u0 + (u1 - u0) * i / N); geo.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1));
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { ...U, uOn: { value: 0 }, uHover: { value: 0 }, uU0: { value: u0 }, uU1: { value: u1 }, uCol: { value: new THREE.Color(color) } }, vertexShader: LINE_V, fragmentShader: LINE_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.renderOrder = 3; m.userData.on = 0; m.userData.want = 0; m.userData.hover = 0; m.userData.curve = curve; group.add(m); return m;
   }
   const pU = id => { const p = D.periods.find(x => x.id === id); return [uOf(p.from), uOf(p.to), p.color]; };
-  // grooves in the lower (back) half of the face, one lane each; numbers + ticks live in the front half
-  const LANE = { p1290: [-.74, -.66], p1335: [-.74, -.66], p2300: [-.6, -.51], p70: [-.45, -.36], p69: [-.45, -.36], p1: [-.45, -.36], p1260: [-.3, -.21] };
-  const OV = {};
-  ['p2300', 'p69', 'p1', 'p1260', 'p1290'].forEach(id => { const [a, b, c] = pU(id); OV[id] = overlay(a, b, LANE[id][0], LANE[id][1], c); });
-  { const [, , c] = pU('p1335'); OV.p1335 = overlay(uOf(1798), uOf(1844) - .0004, LANE.p1335[0], LANE.p1335[1], c); }
-  // 1,260 as 3½ beads of 360 years: a time, times (two), half a time — raised pills across the groove lanes
+  // inward of the band (between it and the axis) at their own depth; 1,290/1,335 float just outside, dimmed
+  const LOFF = { p2300: [-9, 5], p69: [-13.5, -1], p1: [-13.5, -1], p1290: [9, -4], p1335: [9, -4] };
+  const OV = {}, PICK = [];
+  ['p2300', 'p69', 'p1', 'p1290'].forEach(id => { const [a, b, c] = pU(id); OV[id] = tube(a, b, () => LOFF[id], id === 'p1290' ? .45 : .6, c); });
+  { const [, , c] = pU('p1335'); OV.p1335 = tube(uOf(1798), uOf(1844), () => LOFF.p1335, .45, c, 4000); }
+  const pickMat = new THREE.MeshBasicMaterial({ visible: false });
+  Object.entries(OV).forEach(([id, m]) => { const p = new THREE.Mesh(new THREE.TubeGeometry(m.userData.curve, 200, 3.2, 6, false), pickMat); p.userData.pick = id === 'p69' || id === 'p1' ? 'p70' : id === 'p1335' ? 'p1290' : id; p.userData.line = m; group.add(p); PICK.push(p); });
+  // ---------- time, times and half a time: a glowing wedge from the axis sweeping the 1,260-year arc, cut 1 + 2 + ½
   const BEAD = [[538, 898, '#f6e2b0', 'A time'], [898, 1258, '#eab45a', 'Times'], [1258, 1618, '#eab45a', 'Times'], [1618, 1798, '#ea8a70', 'Half a time']];
-  const beads = BEAD.map(([a, b, c]) => overlay(uOf(a) + .003, uOf(b) - .003, -.68, -.16, c, .9));
-  // ---------- markers
+  const wedge = (() => {
+    const [a, b] = [uOf(538), uOf(1798)], N = 700, pos = [], au = [], ar = [], col = [], idx = [];
+    for (let i = 0; i <= N; i++) { const u = a + (b - a) * i / N, y = aOfU(u), bd = BEAD.find(x => y <= astro(x[1])) || BEAD[3], c = new THREE.Color(bd[2]);
+      for (const [dr, k] of [[-(rad(u) - 3), 0], [-6, 1]]) { const v = Q(u, dr, k ? 0 : -2); pos.push(v.x, v.y, v.z); au.push(u); ar.push(k); col.push(c.r, c.g, c.b); }
+      if (i < N) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aR', new THREE.Float32BufferAttribute(ar, 1)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+    const cuts = BEAD.slice(0, 3).map(x => uOf(x[1]));
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, uOn: { value: 0 }, uCuts: { value: new THREE.Vector3(...cuts) }, uA: { value: a }, uB: { value: b } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: `attribute float aU; attribute float aR; attribute vec3 color; varying float vU; varying float vR; varying vec3 vC; varying float vD; void main(){ vU = aU; vR = aR; vC = color; vec4 m = modelViewMatrix * vec4(position, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`,
+      fragmentShader: `uniform float uOn, uDraw, uDens, uA, uB; uniform vec3 uCuts; varying float vU; varying float vR; varying vec3 vC; varying float vD;
+        void main(){ if (uOn < .003 || vU > uDraw) discard;
+          float spoke = 0.; for (int i = 0; i < 3; i++) spoke = max(spoke, exp(-pow((vU - uCuts[i]) / .0016, 2.)));
+          spoke = max(spoke, max(exp(-pow((vU - uA) / .0016, 2.)), exp(-pow((vU - uB) / .0016, 2.))));
+          float body = .05 + .42 * pow(vR, 2.2) + .5 * smoothstep(.9, 1., vR);
+          float k = uOn * (body + spoke * (.25 + .75 * vR) * 1.4) * (.35 + .65 * exp(-pow(uDens * vD, 2.)));
+          gl_FragColor = vec4(vC * k, 1.); }` }));
+    m.renderOrder = 3; group.add(m); m.userData.on = 0; m.userData.want = 0; return m;
+  })();
+  // ---------- stop studs and end glows
   const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,246,220,1)'); r.addColorStop(.25, 'rgba(255,214,150,.75)'); r.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const sprite = (s, op = 1) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: op, fog: false })); m.scale.setScalar(s); m.renderOrder = 4; group.add(m); return m; };
+  const sprite = (s, op = 1, parent = group) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: op, fog: false })); m.scale.setScalar(s); m.renderOrder = 4; parent.add(m); return m; };
   const STOPS = D.stops.filter(s => s.id !== 'coming').map(s => ({ id: s.id, u: uOf(s.year), s }));
-  STOPS.forEach(o => { o.spr = sprite(7, 0); P(o.u, .1, 1.2, o.spr.position); });
-  const today = sprite(16, 1); P(1, 0, 1.5, today.position);
-  const stone = sprite(34, .9); P(UMAX, 0, 6, stone.position);
+  STOPS.forEach(o => { o.spr = sprite(3.5, 0); P(o.u, 0, .8, o.spr.position); });
+  const today = sprite(8, 1); P(1, 0, 1, today.position);
+  const stone = sprite(20, .9); P(UMAX, 0, 3, stone.position);
 
-  // ---------- DOM
+  // ---------- the marker: a carved gold finial with an inset lapis gem, pointing at the year; it splits for a stretch
+  const gold = new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: .9, roughness: .3, envMap: world.envMap || null, envMapIntensity: .9, emissive: 0x2a1604, emissiveIntensity: .35 });
+  const gemMat = new THREE.MeshStandardMaterial({ color: 0x2b5cff, metalness: .1, roughness: .12, emissive: 0x1a3cc8, emissiveIntensity: 1.1, envMap: world.envMap || null, envMapIntensity: 1.2 });
+  function makeMarker() {
+    const g = new THREE.Group();
+    const prof = [[0, 0], [.5, 1.6], [1.15, 3.6], [1.9, 6], [2.5, 7.6], [2.7, 8.6], [2.2, 9.6], [1.3, 10.2], [1.25, 11.2], [2.1, 11.7], [2.3, 12.4], [1.9, 13], [1.1, 13.4], [.9, 15.6], [1.5, 16.2], [1.5, 16.8], [.8, 17.3], [.35, 19.2], [0, 20]].map(([x, y]) => new THREE.Vector2(x, y));
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 8), gold); g.add(body); // eight facets: carved, not turned
+    for (let i = 0; i < 4; i++) { const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.9, 0), gemMat); const a = i / 4 * TAU + Math.PI / 8; gem.position.set(Math.cos(a) * 2.35, 8.1, Math.sin(a) * 2.35); gem.scale.set(.7, 1.15, .7); g.add(gem); }
+    const top = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), gemMat); top.position.y = 20.6; top.scale.set(.8, 1.3, .8); g.add(top);
+    const halo = sprite(16, .0, g); halo.position.y = 2; g.userData.halo = halo;
+    g.scale.setScalar(.55); fx.add(g); return g;
+  }
+  const mk = [makeMarker(), makeMarker()]; mk[1].visible = false;
+  // the spotlight over the marker(s): it lights the band through uSpot (the band's own shading), and small local lamps light the markers
+  const spot = new THREE.Object3D(); spot.target = new THREE.Object3D(); spot.angle = .2; fx.add(spot); fx.add(spot.target);
+  mk.forEach(m => { const l = new THREE.PointLight(0xffe2b0, 5, 34, 1); l.position.set(6, 14, 16); m.add(l); });
+  const statueSpot = new THREE.SpotLight(0xffe7c4, 0, 0, .16, .8, 0); fx.add(statueSpot); fx.add(statueSpot.target); statueSpot.position.set(10, 230, 190);
+
+  // ---------- event emblems that live along the timeline (placeholders: a dove at the baptism, a cross at the crucifixion)
+  const glow = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55, metalness: .05, emissive: c, emissiveIntensity: .18, transparent: true });
+  function makeDove() { const g = new THREE.Group(), m = glow(0xf4f1ea);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), m); b.scale.set(3.4, 1.5, 1.6); g.add(b);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 10), m); hd.position.set(3.4, .9, 0); g.add(hd);
+    const bk = new THREE.Mesh(new THREE.ConeGeometry(.35, 1.1, 6), glow(0xd9a34a)); bk.rotation.z = -Math.PI / 2; bk.position.set(4.9, .8, 0); g.add(bk);
+    const ws = new THREE.Shape(); ws.moveTo(0, 0); ws.quadraticCurveTo(2.5, 3.5, 1.2, 8.5); ws.quadraticCurveTo(-1.2, 5, -2.6, 1.4); ws.lineTo(0, 0);
+    const wg = new THREE.ExtrudeGeometry(ws, { depth: .25, bevelEnabled: false });
+    for (const s of [1, -1]) { const w = new THREE.Mesh(wg, m); w.rotation.x = s * (Math.PI / 2 - .45); w.position.set(-.2, .6, s * .6); g.add(w); }
+    const tl = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3.2, 4), m); tl.rotation.z = Math.PI / 2; tl.scale.z = .3; tl.position.set(-4.2, .1, 0); g.add(tl);
+    g.rotation.y = -.35; return g; }
+  function makeCross() { const g = new THREE.Group(), m = glow(0x9a7650);
+    const v = new THREE.Mesh(new THREE.BoxGeometry(2.2, 22, 2.2), m); g.add(v); const h = new THREE.Mesh(new THREE.BoxGeometry(13, 2.2, 2.2), m); h.position.y = 5.5; g.add(h); return g; }
+  const EMBLEMS = [ // add more here: { id, year, make, at: [x, y offset from the axis] }
+    { id: 'baptism', year: 27, make: makeDove, at: [-24, 30], s: 1.7 },
+    { id: 'cross', year: 31, make: makeCross, at: [22, -4], s: 1.35 }];
+  EMBLEMS.forEach(e => { e.u = uOf(e.year); e.obj = e.make(); e.obj.scale.setScalar(e.s); e.obj.position.set(e.at[0], AY + e.at[1], zOf(e.u) - 6); fx.add(e.obj); e.mats = []; e.obj.traverse(o => o.material && e.mats.push(o.material)); });
+  // ---------- strategic fog: soft veils in front of the statue that thicken once the kingdoms are spent
+  const fogTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(40,32,26,1)'); r.addColorStop(.55, 'rgba(30,24,20,.55)'); r.addColorStop(1, 'rgba(20,16,12,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const veils = [[-30, 40, 12, 150], [34, 70, 20, 160], [0, 20, 28, 190], [-8, 95, 34, 140]].map(([x, y, z, s]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogTex, transparent: true, depthWrite: false, opacity: 0, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); m.renderOrder = 1; fx.add(m); return m; });
+
+  // ---------- shallow depth of field (cheap: depth-aware gather, near side blurs most); only while the spiral is up
+  class DofPass extends Pass {
+    constructor() { super(); this.needsSwap = true; this.enabled = false;
+      this.mat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: .5 }, uFar: { value: 6000 }, uFocus: { value: 120 }, uRange: { value: .3 }, uMax: { value: 9 }, uRes: { value: new THREE.Vector2(1, 1) } },
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+        fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float uNear, uFar, uFocus, uRange, uMax; uniform vec2 uRes; varying vec2 vUv;
+          float lin(float d){ float z = d * 2. - 1.; return 2. * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
+          float coc(vec2 uv){ float z = lin(texture2D(tDepth, uv).x); float c = (z - uFocus) / (uFocus * uRange); return c < 0. ? clamp(-c * 1.3, 0., 1.) : clamp((c - .8) * .3, 0., .45); }
+          void main(){ float c = coc(vUv); vec4 acc = texture2D(tDiffuse, vUv); float ws = 1.;
+            if (c > .03) { for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, r = sqrt(float(i) + .5) / 4.; vec2 uv = vUv + vec2(cos(a), sin(a)) * r * c * uMax / uRes; float cs = coc(uv); float w = cs >= c * .5 ? 1. : cs * 2.; acc += texture2D(tDiffuse, uv) * w; ws += w; } }
+            gl_FragColor = acc / ws; }` });
+      this.fsq = new FullScreenQuad(this.mat); }
+    render(renderer, writeBuffer, readBuffer) { const u = this.mat.uniforms; u.tDiffuse.value = readBuffer.texture; u.tDepth.value = readBuffer.depthTexture; u.uNear.value = cam.near; u.uFar.value = cam.far; u.uRes.value.set(readBuffer.width, readBuffer.height);
+      if (this.renderToScreen) renderer.setRenderTarget(null); else { renderer.setRenderTarget(writeBuffer); if (this.clear) renderer.clear(); } this.fsq.render(renderer); }
+  }
+  let dof = null;
+  function ensureDof() { if (dof || !world.composer) return; const C = world.composer;
+    try { for (const rt of [C.renderTarget1, C.renderTarget2]) { if (!rt.depthTexture) { rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height); rt.dispose(); } }
+      dof = new DofPass(); C.insertPass(dof, 1); } catch (e) { console.warn('dof off', e); dof = null; } }
+
+  // ---------- DOM (the year readout and ‹ › now sit at the top, over the marker)
   const CHIPS = [['p70', '70 Weeks'], ['p1260', 'Time, Times & Half'], ['p2300', '2,300 Days'], ['p1290', '1,290 & 1,335'], ['par', 'Parallels']];
   const ERAS = [['babylon', 'Babylon'], ['persia', 'Medo-Persia'], ['greece', 'Greece'], ['rome', 'Rome'], ['divided', 'Divided kingdoms']];
   const el = $(`<section class="lay lay-spiral">
     <div class="sp-catch"></div><div class="sp-labels"></div>
+    <div class="sp-top"><div class="sp-read"><button type="button" class="sp-prev" aria-label="Earlier">‹</button><div class="sp-yr"><div class="n">2026</div><div class="s">you are here</div></div><button type="button" class="sp-next" aria-label="Later">›</button></div></div>
     <div class="sp-bottom">
-      <div class="sp-read"><button type="button" class="sp-prev" aria-label="Earlier">‹</button><div class="sp-yr"><div class="n">2026</div><div class="s">you are here</div></div><button type="button" class="sp-next" aria-label="Later">›</button></div>
-      <div class="sp-chips">${CHIPS.map(([k, n]) => `<button type="button" data-sp="${k}"${k === 'p1290' ? ' class="dim"' : ''}>${n}</button>`).join('')}<span class="sp-sep"></span><button type="button" class="sp-light" title="Light the whole spiral">Light all</button></div>
       <div class="sp-kings">${ERAS.map(([k, n]) => `<button type="button" data-era="${k}">${n}</button>`).join('')}</div>
+      <div class="sp-chips">${CHIPS.map(([k, n]) => `<button type="button" data-sp="${k}"${k === 'p1290' ? ' class="dim"' : ''}>${n}</button>`).join('')}<span class="sp-sep"></span><button type="button" class="sp-light" title="Raise the light on everything">Light all</button></div>
     </div>
     <div class="sp-ends"><button type="button" data-end="1" class="on">Today</button><button type="button" data-end="0">605 BC</button></div>
     <aside class="sp-card"></aside>
-    <div class="sp-hint">Scroll to travel back in time · drag to turn the spiral</div>
+    <div class="sp-hint">Scroll to travel through time · drag to turn the spiral · click a floating line</div>
     <button type="button" class="sp-skip">Skip ›</button>
   </section>`);
   root.prepend(el); const q = s => el.querySelector(s);
   const LBL = {}; const lab = (key, html, cls = '') => { let e = LBL[key]; if (!e) { e = LBL[key] = $(`<div class="sp-l ${cls}"></div>`); q('.sp-labels').appendChild(e); } if (e._h !== html) { e.innerHTML = html; e._h = html; } return e; };
 
   // ---------- state
-  const S = { tU: 1, fU: 1, span: .17, tSpan: .17, light: 0, sel: null, era: null, intro: 0, introOn: false, az: 0, azUser: 0, tilt: 0, idle: 0, card: null, skip: false, active: false, threads: [] };
-  window.__spiral = S;
+  const S = { tU: 1, fU: 1, light: 0, sel: null, era: null, intro: 0, introOn: false, az: 0, azUser: 0, tilt: 0, idle: 0, card: null, skip: false, active: false, threads: [], lo: 1, hi: 1, hover: null };
+  window.__spiral = S; S.coils = TURNS * UMAX;
+  paint();
   function setLight(on) { S.light = on ? 1 : 0; q('.sp-light').classList.toggle('on', on); gsap.to(U.uLight, { value: S.light, duration: .9 }); }
   function nearestStop(u, win) { let best = null, bd = win; STOPS.forEach(o => { const d = Math.abs(o.u - u); if (d < bd) { bd = d; best = o; } }); return best; }
   // card: KJV first, then the Adventist reading, other readings folded
@@ -178,39 +266,40 @@ export function createSpiral(A) {
   }
   const THREAD_COL = { 'Daniel 2': '#f0d9a0', 'Daniel 7': '#eba95a', 'Daniel 8': '#e88a78', 'Daniel 11': '#8fb4d6', 'Daniel 12': '#8fb4d6', 'Revelation': '#b79ad8' };
   function clearThreads() { S.threads.forEach(m => { group.remove(m); m.geometry.dispose(); m.material.dispose(); }); S.threads = []; Object.keys(LBL).filter(k => k.startsWith('th')).forEach(k => { LBL[k].remove(); delete LBL[k]; }); }
+  // parallels: one floating thread per vision, leaving the band where the kingdom begins and rejoining where it ends
   function pickEra(era) {
     clearThreads(); S.era = era; el.querySelectorAll('[data-era]').forEach(b => b.classList.toggle('on', b.dataset.era === era)); if (!era) return;
     const e = D.eras.find(x => x.id === era); const u0 = uOf(Math.max(e.from, -605)), u1 = uOf(Math.min(e.to, 2026)); const s = byId[era], list = (s && s.parallels) || [];
-    const n = list.length, fan = u => { const k = Math.min((u - u0) / .03, (u1 - u) / .03, 1); const x = Math.max(0, k); return x * x * (3 - 2 * x); };
-    list.forEach((p, i) => { const base = n > 1 ? -1 + 2 * i / (n - 1) : 0, col = THREAD_COL[p[0]] || '#e8c27a';
-      const m = overlay(u0, u1, -.05, .05, col, .6, u => -.3 + base * .25 * fan(u), u => fan(u) * (5 + i * 6), 1400); m.userData.want = 1; m.userData.thread = { i, n, base, u0, u1, p, col }; S.threads.push(m); });
-    S.tU = (u0 + u1) / 2; S.tSpan = Math.max(.09, (u1 - u0) * .62); parCard(era); A.st.cur !== era && goQuiet(era);
+    const n = list.length, span = u1 - u0, fan = u => { const k = Math.min((u - u0) / (span * .22), (u1 - u) / (span * .22), 1); const x = Math.max(0, k); return x * x * (3 - 2 * x); };
+    list.forEach((p, i) => { const col = THREAD_COL[p[0]] || '#e8c27a';
+      const m = tube(u0, u1, u => [-fan(u) * (5 + i * 3.6), fan(u) * (i - (n - 1) / 2) * 3.2], .42, col, 2600); m.userData.want = 1; m.userData.thread = { i, n, u0, u1, p, col, off: u => [-fan(u) * (5 + i * 3.6), fan(u) * (i - (n - 1) / 2) * 3.2] }; S.threads.push(m); });
+    S.tU = (u0 + u1) / 2; S.lo = u0; S.hi = u1; parCard(era); A.st.cur !== era && goQuiet(era);
   }
   let quiet = false; const goQuiet = id => { quiet = true; A.go(id); quiet = false; };
+  const rangeOf = k => { const ids = k === 'p70' ? ['p69', 'p1'] : k === 'p1290' ? ['p1290', 'p1335'] : [k]; return [Math.min(...ids.map(i => pU(i)[0])), Math.max(...ids.map(i => pU(i)[1]))]; };
   function select(k) {
-    if (k === 'par') { const on = S.sel !== 'par'; S.sel = on ? 'par' : null; el.classList.toggle('kings', on); if (on) pickEra(S.era || 'rome'); else { pickEra(null); showCard(null); S.tSpan = .17; } refreshChips(); return; }
+    if (k === 'par') { const on = S.sel !== 'par'; S.sel = on ? 'par' : null; el.classList.toggle('kings', on); if (on) pickEra(S.era || 'rome'); else { pickEra(null); showCard(null); } refreshChips(); return; }
     el.classList.remove('kings'); pickEra(null);
-    if (S.sel === k) { S.sel = null; showCard(null); S.tSpan = .17; refreshChips(); return; }
-    S.sel = k; const ids = k === 'p70' ? ['p69', 'p1'] : k === 'p1290' ? ['p1290', 'p1335'] : [k];
-    const lo = Math.min(...ids.map(i => pU(i)[0])), hi = Math.max(...ids.map(i => pU(i)[1])); S.tU = (lo + hi) / 2; S.tSpan = Math.max(.06, (hi - lo) * .62);
+    if (S.sel === k) { S.sel = null; showCard(null); refreshChips(); return; }
+    S.sel = k; const [lo, hi] = rangeOf(k); S.lo = lo; S.hi = hi; S.tU = (lo + hi) / 2;
     showCard(k === 'p1290' ? 'p1290' : k === 'p70' ? 'p70' : k); goQuiet(k === 'p1290' ? 'p1290' : k); refreshChips();
   }
   function refreshChips() { el.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', b.dataset.sp === S.sel)); }
-  // stepping between stops (‹ earlier, › later)
   const SEQ = [...STOPS.map(o => ({ id: o.id, u: o.u })), { id: 'today', u: 1 }, { id: 'coming', u: UMAX }].sort((a, b) => a.u - b.u);
   function stepStop(d) { endIntro(); const cur = S.tU; let t = d < 0 ? [...SEQ].reverse().find(o => o.u < cur - .002) : SEQ.find(o => o.u > cur + .002); if (!t) return; focusStop(t.id, t.u); }
-  function focusStop(id, u) { if (S.sel) { S.sel = null; el.classList.remove('kings'); pickEra(null); refreshChips(); } S.tU = u; S.tSpan = .17; if (id === 'today') { showCard(null); return; } showCard(id); goQuiet(id); }
+  function focusStop(id, u) { if (S.sel) { S.sel = null; el.classList.remove('kings'); pickEra(null); refreshChips(); } S.tU = u; if (id === 'today') { showCard(null); return; } showCard(id); goQuiet(id); }
 
-  S.coils = TURNS * UMAX; // what reads as circles on screen: 2½ coils + the short tail
   // ---------- input
   function endIntro() { if (S.introOn) { S.skip = true; } }
   const onWheel = e => { if (!S.active || (e.target.closest && e.target.closest('.sp-card, .pr-deep, .pr-tray'))) return; endIntro(); S.idle = 0; S.tU = Math.max(0, Math.min(UMAX, S.tU - e.deltaY * .00032)); if (S.sel && !S.era) { S.sel = null; refreshChips(); } if (S.card && !S.sel) { const n = nearestStop(S.tU, .02); if (!n || n.id !== S.card) showCard(null); } };
   addEventListener('wheel', onWheel, { passive: true });
-  // drag turns the spiral only (the statue never moves); a little vertical drag raises or lowers the eye
-  let drag = null; const catcher = q('.sp-catch');
-  catcher.addEventListener('pointerdown', e => { endIntro(); drag = { x: e.clientX, y: e.clientY, az: S.azUser, tilt: S.tilt }; catcher.setPointerCapture(e.pointerId); catcher.classList.add('grab'); });
-  catcher.addEventListener('pointermove', e => { if (!drag) return; S.azUser = drag.az + (e.clientX - drag.x) * .005; S.tilt = Math.max(-1, Math.min(1, drag.tilt + (e.clientY - drag.y) * .004)); S.idle = 0; });
-  catcher.addEventListener('pointerup', () => { drag = null; catcher.classList.remove('grab'); });
+  // drag turns the spiral only (the statue never moves); a little vertical drag raises or lowers the eye; a click picks a floating line
+  let drag = null; const catcher = q('.sp-catch'), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pickAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(PICK, false).filter(i => i.object.userData.line.userData.on > .02 || S.light); return h.length ? h[0].object.userData.pick : null; };
+  catcher.addEventListener('pointerdown', e => { endIntro(); drag = { x: e.clientX, y: e.clientY, az: S.azUser, tilt: S.tilt, moved: 0 }; catcher.setPointerCapture(e.pointerId); catcher.classList.add('grab'); });
+  catcher.addEventListener('pointermove', e => { if (!drag) { const now = performance.now(); if (now - (S.lastPick || 0) > 90) { S.lastPick = now; S.hover = pickAt(e.clientX, e.clientY); catcher.classList.toggle('pick', !!S.hover); } return; }
+    drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)); S.azUser = drag.az + (e.clientX - drag.x) * .005; S.tilt = Math.max(-1, Math.min(1, drag.tilt + (e.clientY - drag.y) * .004)); S.idle = 0; });
+  catcher.addEventListener('pointerup', e => { const d = drag; drag = null; catcher.classList.remove('grab'); if (d && d.moved < 5) { const id = pickAt(e.clientX, e.clientY); if (id) select(id); } });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('sp-skip')) { endIntro(); return; }
@@ -221,59 +310,91 @@ export function createSpiral(A) {
     if (b.classList.contains('sp-prev')) { stepStop(-1); return; } if (b.classList.contains('sp-next')) { stepStop(1); return; }
   });
 
-  // ---------- camera + per-frame
-  const v = new THREE.Vector3(), camP = new THREE.Vector3(), camT = new THREE.Vector3(), from = { p: new THREE.Vector3(), t: new THREE.Vector3() };
+  // ---------- camera, light and per-frame
+  const v = new THREE.Vector3(), v2 = new THREE.Vector3(), camP = new THREE.Vector3(), camT = new THREE.Vector3(), from = { p: new THREE.Vector3(), t: new THREE.Vector3() };
   const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-  const FOCUS_AT = Math.PI * .94; // the focused stretch turns round to the left of the screen (the card sits on the right)
-  // eye nearly level, a little above and to the right of the axis; near 605 BC it is close to the statue, at 2026 far back
-  function pose(cu, back, outP, outT) { const c = Math.min(cu, 1.04), d = (150 + 172 * c) * (1 + .12 * back); const z = zOf(c) + d;
-    outP.set(.15 * d, AY + .1 * d + S.tilt * .22 * d, z); outT.set(0, AY - 16, zOf(c) - 150); }
-  function camU() { // keep a whole selected arc in frame: aim at its near (later) end
-    if (S.light) return 1;
-    if (S.sel === 'par' && S.era) { const e = D.eras.find(x => x.id === S.era); return Math.min(1, uOf(Math.min(e.to, 2026)) + .03); }
-    if (S.sel && S.sel !== 'par') { const ids = S.sel === 'p70' ? ['p69', 'p1'] : S.sel === 'p1290' ? ['p1290', 'p1335'] : [S.sel]; return Math.min(1, Math.max(...ids.map(i => pU(i)[1])) + .03); }
-    return S.tU;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // where the statue's spotlight rests: head (Babylon) → chest/arms → belly → legs → feet
+  const SEC = { babylon: 100, persia: 80, greece: 60, rome: 34, divided: 11 };
+  const secY = u => { const a = aOfU(Math.max(0, Math.min(1, u))); const e = D.eras.find(x => a >= astro(x.from) && a < astro(x.to)); return e && SEC[e.id] != null ? SEC[e.id] : 11; };
+  const topOf = (u, out) => out.set(0, AY + rad(Math.max(u, 0)) + 7, zOf(Math.max(u, -LEAD))); // the focused year always turns to the top
+  const DIR = new THREE.Vector3();
+  function pose(cu, mode, outP, outT) { // mode: 0 = follow the year, 1 = frame a stretch [lo, hi], 2 = light all
+    const c = Math.max(0, Math.min(cu, 1.04)), sy = secY(c); const st = v2.set(0, sy, 0);
+    const M = topOf(c, new THREE.Vector3()), C = new THREE.Vector3(0, AY, zOf(c));
+    let d = 95 + 150 * Math.pow(c, .85), T;
+    if (mode === 0) T = st.clone().lerp(M, Math.max(.35, Math.min(.85, .35 + c * 1.6)));
+    else { T = st.clone().lerp(C, .82); d = Math.max(d, rad(Math.min(1, S.hi)) * 2.05) * (mode === 2 ? 1.08 : 1); }
+    DIR.set(.07, .11 + S.tilt * .3, 1).normalize(); outT.copy(T); outP.copy(T).addScaledVector(DIR, d); return M;
   }
+  const BASE = new Map(); let mine = null;
+  function lights(Lk, dt) { // the scene goes dark; the spotlights carry attention; "Light all" raises the ambient
+    if (!mine) { mine = new Set(); fx.traverse(o => o.isLight && mine.add(o)); }
+    scene.traverse(o => { if (!o.isLight || mine.has(o) || o === world.hemi || o === world.key) return; if (!BASE.has(o)) BASE.set(o, o.intensity); o.intensity = BASE.get(o) * (.08 + .7 * Lk); });
+    world.hemi.intensity = .025 + .5 * Lk; world.key.intensity = .5 + 5 * Lk;
+  }
+  function restoreLights() { BASE.forEach((b, o) => (o.intensity = b)); BASE.clear(); world.hemi.intensity = .12; world.key.intensity = 8; }
+  const mW = [new THREE.Vector3(), new THREE.Vector3()], rW = new THREE.Vector3(), qY = new THREE.Quaternion(), qS = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  function placeMarker(m, u, t, k) { Q(u, 9.5, 0, v).applyMatrix4(group.matrixWorld); m.position.lerp(v, k); Q(u, 1, 0, rW).applyMatrix4(group.matrixWorld).sub(Q(u, 0, 0, v2).applyMatrix4(group.matrixWorld)).normalize();
+    qS.setFromUnitVectors(UP, rW); qY.setFromAxisAngle(UP, t * .35); m.quaternion.copy(qS).multiply(qY); m.position.addScaledVector(rW, Math.sin(t * 1.6) * .35); }
   let lastLabelT = 0;
   function drive(t, dt0) {
-    // wall-clock step so slow frames don't stretch the intro or the glides
     const now = performance.now() / 1000, dt = Math.min(.25, Math.max(dt0, now - (S.wall || now))); S.wall = now;
-    U.uTime.value = t; S.idle += dt; U.uDens.value = scene.fog.density;
+    U.uTime.value = t; S.idle += dt;
+    S.lk = (S.lk || 0) + (S.light - (S.lk || 0)) * (1 - Math.exp(-dt * 2)); const Lk = S.lk;
+    let M;
     if (S.introOn) {
-      // from Assembled: ease in to face the statue, then pull back through the spiral while it draws 605 BC → today
-      S.intro += dt * (S.skip ? 4 : 1); const T1 = 1.4, T2 = 7, k = S.intro;
-      const draw = Math.max(0, Math.min(1, (k - T1 * .6) / (T2 - T1 - .4))); U.uDraw.value = Math.min(UMAX, ease(draw) * S.tU + 1e-4); U.uAlpha.value = Math.min(1, k / 1.4);
-      Object.values(OV).forEach(m => (m.userData.want = .7));
-      S.cU = S.tU; pose(S.tU, 0, camP, camT);
-      const near = new THREE.Vector3(8, AY + 6, ZB + 70), nearT = new THREE.Vector3(0, AY - 2, -60);
-      if (k < T1) { const e = ease(k / T1); cam.position.lerpVectors(from.p, near, e); world.controls.target.lerpVectors(from.t, nearT, e); }
-      else { const e = ease(Math.min(1, (k - T1) / (T2 - T1))); cam.position.lerpVectors(near, camP, e); world.controls.target.lerpVectors(nearT, camT, e); }
-      S.fU = U.uDraw.value; U.uFocus.value = S.fU; U.uSpan.value = .2;
-      S.az = S.azUser + FOCUS_AT - ang(S.tU) - (S.tU - U.uDraw.value) * .6; group.rotation.z = S.az;
-      if (k >= T2) { S.introOn = false; U.uDraw.value = UMAX; el.classList.remove('intro'); Object.values(OV).forEach(m => (m.userData.want = 0)); }
+      // from Assembled: settle close on the head, then pull back while the band draws out of the head to today
+      S.intro += dt * (S.skip ? 4 : 1); const T1 = 1.4, T2 = 7.2, k = S.intro;
+      const draw = ease(Math.max(0, Math.min(1, (k - T1 * .5) / (T2 - T1)))); U.uDraw.value = Math.min(UMAX, -LEAD + (S.tU + LEAD) * draw + 1e-4); U.uAlpha.value = Math.min(1, k / 1.2);
+      const ud = Math.max(0, U.uDraw.value); S.fU = ud; S.lo = S.hi = ud;
+      M = pose(k < T1 ? 0 : ud, 0, camP, camT);
+      if (k < T1) { const e = ease(k / T1); cam.position.lerpVectors(from.p, camP, e); world.controls.target.lerpVectors(from.t, camT, e); }
+      else { cam.position.copy(camP); world.controls.target.copy(camT); }
+      S.az = Math.PI / 2 - ang(ud) + S.azUser;
+      if (k >= T2) { S.introOn = false; U.uDraw.value = UMAX; el.classList.remove('intro'); }
     } else {
-      S.fU += (S.tU - S.fU) * (1 - Math.exp(-dt * 3)); S.span += (S.tSpan - S.span) * (1 - Math.exp(-dt * 2.5));
-      U.uFocus.value = S.fU; U.uSpan.value = S.span;
-      if (S.idle > 6 && !drag) S.azUser += dt * .02; // very slow turn when idle
-      const wantAz = S.azUser + FOCUS_AT - ang(S.fU);
-      S.az += (wantAz - S.az) * (1 - Math.exp(-dt * 2.2)); group.rotation.z = S.az;
-      S.lk = (S.lk || 0) + (S.light - (S.lk || 0)) * (1 - Math.exp(-dt * 2));
-      S.cU = (S.cU == null ? S.fU : S.cU) + (camU() - (S.cU == null ? S.fU : S.cU)) * (1 - Math.exp(-dt * 2.4));
-      pose(S.cU, S.lk, camP, camT);
-      const a = 1 - Math.exp(-dt * 2.4); cam.position.lerp(camP, a); world.controls.target.lerp(camT, a);
+      S.fU += (S.tU - S.fU) * (1 - Math.exp(-dt * 3));
+      const stretch = S.sel && S.sel !== 'par' || (S.sel === 'par' && S.era);
+      const lo = stretch ? S.lo : S.fU, hi = stretch ? S.hi : S.fU; S.wLo = (S.wLo == null ? lo : S.wLo) + (lo - S.wLo) * (1 - Math.exp(-dt * 3)); S.wHi = (S.wHi == null ? hi : S.wHi) + (hi - S.wHi) * (1 - Math.exp(-dt * 3));
+      S.az = Math.PI / 2 - ang(S.fU) + S.azUser; // the year you are on always sits at the top
+      const cu = Lk > .5 ? 1 : stretch ? (S.lo + S.hi) / 2 : S.fU; S.cU = (S.cU == null ? cu : S.cU) + (cu - S.cU) * (1 - Math.exp(-dt * 2.4));
+      M = pose(S.cU, Lk > .5 ? 2 : stretch ? 1 : 0, camP, camT);
+      const a = 1 - Math.exp(-dt * 2.2); cam.position.lerp(camP, a); world.controls.target.lerp(camT, a);
     }
-    cam.lookAt(world.controls.target); group.updateMatrixWorld();
-    // grooves: quiet when nothing is chosen (a faint line where the focused year sits inside them); a chip lights its own
-    const ay = aOfU(S.fU);
-    const per = id => D.periods.find(p => p.id === id);
-    const inside = id => { const p = per(id); return ay >= astro(p.from) && ay <= astro(p.to); };
-    if (!S.introOn) Object.entries(OV).forEach(([id, m]) => { let w = 0; if (S.sel) { w = (S.sel === id || (S.sel === 'p70' && (id === 'p69' || id === 'p1')) || (S.sel === 'p1290' && id === 'p1335')) ? 1 : 0; if (S.sel === 'p2300' && (id === 'p69' || id === 'p1')) w = .3; if (S.sel === 'p1260' && id === 'p1260') w = .15; if (S.sel === 'par') w = 0; }
-      else { w = inside(id) ? .35 : .06; if (id === 'p1290' || id === 'p1335') w *= .45; } w = Math.max(w, S.light * .4); m.userData.want = w; });
-    beads.forEach(m => (m.userData.want = S.sel === 'p1260' ? 1 : 0));
-    [...Object.values(OV), ...beads, ...S.threads].forEach(m => { m.userData.on += (m.userData.want - m.userData.on) * (1 - Math.exp(-dt * 3)); m.material.uniforms.uOn.value = m.userData.on; m.material.uniforms.uDraw.value = U.uDraw.value; });
-    STOPS.forEach(o => { const near = Math.exp(-Math.pow((o.u - S.fU) / .05, 2)); o.spr.material.opacity = S.introOn ? (o.u < U.uDraw.value ? .45 : 0) : Math.max(near, S.light * .45) * .9; });
-    today.material.opacity = (U.uDraw.value >= 1 ? .55 + .35 * Math.sin(t * 2.2) : 0); today.scale.setScalar(14 + 3 * Math.sin(t * 2.2));
-    stone.material.opacity = U.uDraw.value >= UMAX - .001 ? .45 + .3 * Math.max(0, (S.fU - .9) * 5) + .2 * S.light : 0;
+    group.rotation.z = S.az; cam.lookAt(world.controls.target); group.updateMatrixWorld();
+    const stretchNow = !S.introOn && ((S.sel && S.sel !== 'par') || (S.sel === 'par' && S.era));
+    U.uLo.value = S.introOn ? S.lo : S.wLo; U.uHi.value = S.introOn ? S.hi : S.wHi; U.uSoft.value = stretchNow ? .022 : .04; U.uAmb.value = .04 + .5 * Lk;
+    // fog thickens as time runs on; veils settle in front of the statue once the kingdoms are spent (baptism, cross)
+    const fu = S.fU; scene.fog.density = (.0014 + .0014 * sm(0, 1, fu)) * (1 - .45 * Lk); U.uDens.value = scene.fog.density;
+    const veil = (sm(.2, .27, fu) * .5 + sm(.27, 1, fu) * .35) * (1 - .6 * Lk); veils.forEach((s, i) => { s.material.opacity = veil * (.75 + .25 * Math.sin(t * .2 + i)); s.position.x += Math.sin(t * .05 + i) * .01; });
+    lights(Lk, dt); HID.forEach(c => (c.visible = false));
+    // markers: one on the year; for a stretch it splits onto the two ends; a spotlight hovers over them and widens to the stretch
+    const two = stretchNow;
+    placeMarker(mk[0], S.introOn ? fu : two ? S.wLo : fu, t, S.introOn ? 1 : .35);
+    mk[1].visible = two || mk[1].scale.x > .02; const s1 = (mk[1].userData.s || 0) + ((two ? .55 : 0) - (mk[1].userData.s || 0)) * (1 - Math.exp(-dt * 4)); mk[1].userData.s = s1; mk[1].scale.setScalar(Math.max(.001, s1)); placeMarker(mk[1], S.wHi, t + 1.3, .35);
+    mk.forEach(m => (m.userData.halo.material.opacity = .25 + .1 * Math.sin(t * 2)));
+    const mid = two ? mW[0].copy(mk[0].position).lerp(mk[1].position, .5) : mW[0].copy(mk[0].position);
+    const spread = two ? mk[0].position.distanceTo(mk[1].position) : 0;
+    const sp = mW[1].copy(mid).add(v.set(10, 34 + spread * .25, 70 + spread * .35)); spot.position.lerp(sp, .2); spot.target.position.lerp(mid, .25);
+    const dist = spot.position.distanceTo(spot.target.position); spot.angle += (Math.min(.75, (two ? Math.atan(spread * .62 / dist) + .12 : .2)) - spot.angle) * (1 - Math.exp(-dt * 3)); 
+    U.uSpot.value.copy(spot.position);
+    // the statue's own spotlight walks down the figure, and dims as the kingdoms pass
+    statueSpot.target.position.lerp(v.set(0, secY(fu), 4), .08); statueSpot.intensity = 16 * (1 - .8 * sm(.18, .95, fu)); statueSpot.angle = .075 + .045 * sm(.4, 1, fu);
+    if (dof) { dof.enabled = true; dof.mat.uniforms.uFocus.value = cam.position.distanceTo(two || Lk > .5 ? v.set(0, AY, zOf((S.wLo + S.wHi) / 2)) : v.copy(mk[0].position).lerp(v2.set(0, secY(fu), 0), .5 * (1 - sm(0, .3, fu)))); dof.mat.uniforms.uRange.value = .32; }
+    // lines, wedge, threads
+    const ay = aOfU(fu), per = id => D.periods.find(p => p.id === id), inside = id => { const p = per(id); return ay >= astro(p.from) && ay <= astro(p.to); };
+    Object.entries(OV).forEach(([id, m]) => { let w;
+      if (S.introOn) w = .45; else if (S.sel) { const grp = S.sel === 'p70' ? ['p69', 'p1'] : S.sel === 'p1290' ? ['p1290', 'p1335'] : [S.sel]; w = grp.includes(id) ? 1 : (S.sel === 'p2300' && (id === 'p69' || id === 'p1')) ? .3 : 0; if (S.sel === 'par' || S.sel === 'p1260') w = 0; }
+      else { w = inside(id) ? .3 : .08; if (id === 'p1290' || id === 'p1335') w *= .5; }
+      m.userData.want = Math.max(w, Lk * .45); const pk = PICK.find(p => p.userData.line === m); m.userData.hover += ((S.hover && pk && pk.userData.pick === S.hover ? 1 : 0) - m.userData.hover) * (1 - Math.exp(-dt * 8)); m.material.uniforms.uHover.value = m.userData.hover; });
+    wedge.userData.want = S.sel === 'p1260' ? 1 : Lk * .2;
+    [...Object.values(OV), wedge, ...S.threads].forEach(m => { m.userData.on += (m.userData.want - m.userData.on) * (1 - Math.exp(-dt * 3)); m.material.uniforms.uOn.value = m.userData.on; m.material.uniforms.uDraw.value = U.uDraw.value; });
+    STOPS.forEach(o => { const near = Math.exp(-Math.pow((o.u - fu) / .04, 2)); o.spr.material.opacity = S.introOn ? (o.u < U.uDraw.value ? .3 : 0) : Math.max(near, Lk * .45) * .8; });
+    today.material.opacity = (U.uDraw.value >= 1 ? .45 + .3 * Math.sin(t * 2.2) : 0); today.scale.setScalar(7 + 1.5 * Math.sin(t * 2.2));
+    stone.material.opacity = U.uDraw.value >= UMAX - .001 ? .4 + .3 * Math.max(0, (fu - .9) * 5) + .2 * Lk : 0;
+    // emblems: appear as you reach them, then recede and fade as later ones come forward
+    EMBLEMS.forEach(e => { const op = sm(e.u - .06, e.u - .008, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = AY + e.at[1] + Math.sin(t * .8 + e.u * 30) * .8; });
     readout(); if (t - lastLabelT > .03) { lastLabelT = t; labels(); }
   }
   function readout() {
@@ -286,23 +407,23 @@ export function createSpiral(A) {
     el.querySelectorAll('[data-end]').forEach(b => b.classList.toggle('on', (b.dataset.end === '1' && S.tU > .99) || (b.dataset.end === '0' && S.tU < .01)));
   }
   const scr = new THREE.Vector3();
-  function place(e, p3) { scr.copy(p3).applyMatrix4(group.matrixWorld).project(cam); const x = (scr.x * .5 + .5) * innerWidth, y = (-scr.y * .5 + .5) * innerHeight; e._x = x; e._y = y; e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; return scr.z < 1 && x > -40 && x < innerWidth + 40 && y > 60 && y < innerHeight - 40; }
+  function place(e, p3, world_ = false) { scr.copy(p3); if (!world_) scr.applyMatrix4(group.matrixWorld); scr.project(cam); const x = (scr.x * .5 + .5) * innerWidth, y = (-scr.y * .5 + .5) * innerHeight; e._x = x; e._y = y; e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; return scr.z < 1 && x > -40 && x < innerWidth + 40 && y > 60 && y < innerHeight - 40; }
   function labels() {
     const show = [];
-    const add = (k, e, p3) => { if (place(e, p3)) show.push([k, e]); };
+    const add = (k, e, p3, w) => { if (place(e, p3, w)) show.push([k, e]); };
     if (!S.introOn) {
-      if (S.sel === 'p1260') BEAD.forEach(([a, b, c, n], i) => add('b' + i, lab('b' + i, `<b style="color:${c}">${n}</b><em>${a}–${b}</em>`, 'bead'), P((uOf(a) + uOf(b)) / 2, -.45, 14, v)));
-      if (S.sel && S.sel !== 'par' && S.sel !== 'p1260') { const ids = S.sel === 'p70' ? ['p69', 'p1'] : S.sel === 'p1290' ? ['p1290', 'p1335'] : [S.sel]; ids.forEach(id => { const p = D.periods.find(x => x.id === id); const lbl = p.ijLabel ? p.ijLabel[A.st.ij ? 'on' : 'off'] : p.label; add('p' + id, lab('p' + id, `<b style="color:${p.color}">${esc(lbl)}</b><em>${esc(A.yr(p.from))} → ${esc(A.yr(p.to))}</em>`, 'per'), P((uOf(p.from) + uOf(p.to)) / 2, -.5, 16, v)); }); }
-      S.threads.forEach((m, i) => { const T = m.userData.thread; const u = T.u0 + (.2 + .6 * (T.n > 1 ? T.i / (T.n - 1) : .5)) * (T.u1 - T.u0); add('th' + i, lab('th' + i, `<b style="color:${T.col}">${esc(T.p[0])}</b><em>${esc(T.p[1])}</em>`, 'thread'), P(u, -.3 + T.base * .25, 6 + T.i * 6, v)); });
+      if (S.sel === 'p1260') BEAD.forEach(([a, b, c, n], i) => { const um = (uOf(a) + uOf(b)) / 2; add('b' + i, lab('b' + i, `<b style="color:${c}">${n}</b><em>${a}–${b}</em>`, 'bead'), Q(um, -rad(um) * .5, -2, v)); });
+      if (S.sel && S.sel !== 'par' && S.sel !== 'p1260') { const ids = S.sel === 'p70' ? ['p69', 'p1'] : S.sel === 'p1290' ? ['p1290', 'p1335'] : [S.sel]; ids.forEach(id => { const p = D.periods.find(x => x.id === id); const lbl = p.ijLabel ? p.ijLabel[A.st.ij ? 'on' : 'off'] : p.label; const um = id === 'p1335' ? (uOf(1798) + uOf(1844)) / 2 : (uOf(p.from) + uOf(p.to)) / 2; add('p' + id, lab('p' + id, `<b style="color:${p.color}">${esc(lbl)}</b><em>${esc(A.yr(p.from))} → ${esc(A.yr(p.to))}</em>`, 'per'), Q(um, LOFF[id][0] - 3, LOFF[id][1], v)); }); }
+      if (S.hover && !S.sel) { const p = D.periods.find(x => x.id === (S.hover === 'p70' ? 'p69' : S.hover)); if (p) { const id = S.hover === 'p70' ? 'p69' : S.hover; const um = (uOf(p.from) + uOf(p.to)) / 2; add('hv', lab('hv', `<b style="color:${p.color}">${esc(S.hover === 'p70' ? '70 weeks' : p.label)}</b><em>click to frame the whole stretch</em>`, 'per'), Q(um, LOFF[id][0] - 3, LOFF[id][1], v)); } }
+      S.threads.forEach((m, i) => { const T = m.userData.thread; const u = T.u0 + (.25 + .5 * (T.n > 1 ? T.i / (T.n - 1) : .5)) * (T.u1 - T.u0); const [dr, dz] = T.off(u); add('th' + i, lab('th' + i, `<b style="color:${T.col}">${esc(T.p[0])}</b><em>${esc(T.p[1])}</em>`, 'thread'), Q(u, dr, dz, v)); });
       const ends = S.sel === 'p70' ? ['decree', 'baptism', 'cross', 'stephen'] : S.sel === 'p2300' ? ['decree', 'y1844'] : S.sel === 'p1290' ? ['y1798', 'y1844'] : S.sel === 'p1260' ? ['papal', 'y1798'] : [];
-      ends.forEach(id => { const o = STOPS.find(x => x.id === id); if (!o) return; o.spr.material.opacity = .9; add('s' + id, lab('s' + id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short)}</b>`, 'stop'), P(o.u, .3, 12, v)); });
-      if ((S.fU > .9 && S.fU < .985) || S.light) add('today', lab('today', `<em>2026</em><b>You are here</b>`, 'here'), P(1, .2, 12, v));
-      if (S.fU > .97 || S.light) add('stone', lab('stone', `<em>Day and hour unknown</em><b>The stone</b>`, 'here'), P(UMAX, 0, 14, v));
-      // stops near the focus (reveal as you go); nearest first so the collision pass keeps the right ones
-      if (S.sel !== 'par') STOPS.filter(o => Math.abs(o.u - S.fU) < .05 || S.light > .5).sort((a, b) => Math.abs(a.u - S.fU) - Math.abs(b.u - S.fU)).forEach(o => { if (show.some(x => x[0] === 's' + o.id)) return; const d = A.view(o.id); add('s' + o.id, lab('s' + o.id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short || d.title)}</b>`, 'stop'), P(o.u, .3, 12, v)); });
+      ends.forEach(id => { const o = STOPS.find(x => x.id === id); if (!o) return; o.spr.material.opacity = .9; add('s' + id, lab('s' + id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short)}</b>`, 'stop'), Q(o.u, -12, 0, v)); });
+      if ((S.fU > .9 && S.fU < .985) || S.light) add('today', lab('today', `<em>2026</em><b>You are here</b>`, 'here'), Q(1, -12, 0, v));
+      if (S.fU > .97 || S.light) add('stone', lab('stone', `<em>Day and hour unknown</em><b>The stone</b>`, 'here'), Q(UMAX, -12, 0, v));
+      if (S.sel !== 'par') STOPS.filter(o => Math.abs(o.u - S.fU) < .045 || S.light > .5).sort((a, b) => Math.abs(a.u - S.fU) - Math.abs(b.u - S.fU)).forEach(o => { if (show.some(x => x[0] === 's' + o.id)) return; const d = A.view(o.id); add('s' + o.id, lab('s' + o.id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short || d.title)}</b>`, 'stop'), Q(o.u, -12, 0, v)); });
     }
-    // collision pass: nudge a label down or up once; if it still collides, leave it out
-    const boxes = [[innerWidth / 2 - 230, innerHeight - 175, innerWidth / 2 + 230, innerHeight]], keep = new Set(); // keep clear of the year readout
+    // collision pass: nudge once; if it still collides, leave it out. Keep clear of the readout (top), chips (bottom) and card
+    const boxes = [[innerWidth / 2 - 240, 0, innerWidth / 2 + 240, 170], [innerWidth / 2 - 420, innerHeight - 120, innerWidth / 2 + 420, innerHeight]], keep = new Set();
     if (S.card) { const r = q('.sp-card').getBoundingClientRect(); boxes.push([r.left - 8, r.top, r.right, r.bottom]); }
     for (const [k, e] of show) { const w = e.offsetWidth || 120, h = e.offsetHeight || 36; let ok = false;
       for (const dy of [0, h + 4, -(h + 4), 2 * (h + 4)]) { const x = e._x + 14, y = e._y - 16 + dy; if (!boxes.some(b => x < b[2] + 6 && b[0] < x + w + 6 && y < b[3] + 3 && b[1] < y + h + 3)) { boxes.push([x, y, x + w, y + h]); if (dy) e.style.transform = `translate(${e._x.toFixed(1)}px, ${(e._y + dy).toFixed(1)}px)`; ok = true; break; } }
@@ -312,13 +433,13 @@ export function createSpiral(A) {
 
   // ---------- lifecycle: only the spiral, the storm sky, the fog and the statue
   const FOG0 = { d: null }; let HID = [];
-  function clearStage() { HID = []; scene.children.forEach(c => { if (!c.visible || c === group || c.name === 'statue' || c.isLight || c.type === 'Object3D') return; if (c.isPoints) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); if (c.geometry.boundingBox.max.z > -700) return; } if (c.isMesh && c.material && c.material.isShaderMaterial) return; c.visible = false; HID.push(c); }); }
+  function clearStage() { HID = []; scene.children.forEach(c => { if (!c.visible || c === group || c === fx || c.name === 'statue' || c.isLight || c.type === 'Object3D') return; if (c.isPoints) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); if (c.geometry.boundingBox.max.z > -700) return; } if (c.isMesh && c.material && c.material.isShaderMaterial) return; c.visible = false; HID.push(c); }); }
   function show() {
-    S.active = true; group.visible = true; el.classList.add('intro'); FOG0.d = scene.fog.density; gsap.to(scene.fog, { density: .0021, duration: 2.5 }); clearStage();
-    from.p.copy(cam.position); from.t.copy(world.controls.target); S.intro = 0; S.wall = 0; S.introOn = true; S.skip = false; S.cU = null;
-    const st = A.st.cur; const o = STOPS.find(x => x.id === st); S.tU = o ? o.u : 1; S.fU = 0; U.uDraw.value = 0; U.uAlpha.value = 0; S.idle = 0; if (o) showCard(st); else showCard(null);
+    S.active = true; group.visible = true; fx.visible = true; el.classList.add('intro'); FOG0.d = scene.fog.density; clearStage(); ensureDof(); if (dof) dof.enabled = true;
+    from.p.copy(cam.position); from.t.copy(world.controls.target); S.intro = 0; S.wall = 0; S.introOn = true; S.skip = false; S.cU = null; S.wLo = S.wHi = null;
+    const st = A.st.cur; const o = STOPS.find(x => x.id === st); S.tU = o ? o.u : 1; S.fU = 0; U.uDraw.value = -LEAD; U.uAlpha.value = 0; S.idle = 0; if (o) showCard(st); else showCard(null);
   }
-  function hide() { S.active = false; group.visible = false; clearThreads(); S.sel = null; S.era = null; el.classList.remove('kings', 'intro'); refreshChips(); showCard(null); HID.forEach(c => (c.visible = true)); HID = []; if (FOG0.d != null) gsap.to(scene.fog, { density: FOG0.d, duration: 1.2 }); }
+  function hide() { S.active = false; group.visible = false; fx.visible = false; if (dof) dof.enabled = false; clearThreads(); S.sel = null; S.era = null; el.classList.remove('kings', 'intro'); refreshChips(); showCard(null); HID.forEach(c => (c.visible = true)); HID = []; restoreLights(); if (FOG0.d != null) scene.fog.density = FOG0.d; }
   function onGo(id) { if (quiet || !S.active) return; if (id === 'intro') return; const o = STOPS.find(x => x.id === id); if (o) { endIntro(); focusStop(id, o.u); return; } if (id === 'coming') { focusStop('coming', UMAX); return; } if (CHIPS.some(c => c[0] === id)) { if (S.sel !== id) select(id); } }
   function onKey(e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { stepStop(-1); return true; } if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { stepStop(1); return true; } return false; }
   function onIJ() { if (S.card && !S.card.startsWith('par:')) showCard(S.card); }
