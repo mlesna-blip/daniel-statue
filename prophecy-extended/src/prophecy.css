@@ -279,7 +279,7 @@ body.prophecy #ui .modes button.pr-mode.on { background: rgba(232, 194, 122, .16
 #proph .lay-spiral.intro .sp-chips, #proph .lay-spiral.intro .sp-ends, #proph .lay-spiral.intro .sp-read > button { opacity: 0; pointer-events: none; }
 #proph .sp-chips, #proph .sp-ends, #proph .sp-read > button { transition: opacity .8s; }
 /* ---------- p6: year readout at the top, over the marker */
-#proph .sp-top { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); pointer-events: none; }
+#proph .sp-top { position: absolute; left: 50%; top: calc(28vh + 22px); transform: translateX(-50%); pointer-events: none; }
 #proph .sp-top .sp-read { pointer-events: auto; }
 #proph .sp-top .sp-yr .n { font-size: 46px; }
 #proph .sp-catch.pick { cursor: pointer; }
