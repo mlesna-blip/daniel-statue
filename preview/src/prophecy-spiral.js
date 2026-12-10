@@ -178,17 +178,19 @@ export function createSpiral(A) {
       k *= .3 + .7 * exp(-pow(uDens * vD, 2.)); gl_FragColor = vec4(uCol * k * 1.5, 1.); }`;
   function tube(u0, u1, off, radius, color, n = 900) {
     const N = Math.max(12, Math.round(n * (u1 - u0))), pts = []; for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, [dr, dz] = off(u); pts.push(Q(u, dr, dz)); }
-    const curve = new THREE.CatmullRomCurve3(pts), RS = 8, geo = new THREE.TubeGeometry(curve, N, radius, RS, false);
+    const curve = new THREE.CatmullRomCurve3(pts), RS = 10, geo = new THREE.TubeGeometry(curve, N, radius, RS, false);
     const au = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= RS; j++) au.push(u0 + (u1 - u0) * i / N); geo.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1));
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { ...U, uOn: { value: 0 }, uHover: { value: 0 }, uU0: { value: u0 }, uU1: { value: u1 }, uCol: { value: new THREE.Color(color) } }, vertexShader: LINE_V, fragmentShader: LINE_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.renderOrder = 3; m.userData.on = 0; m.userData.want = 0; m.userData.hover = 0; m.userData.curve = curve; group.add(m); return m;
   }
   const pU = id => { const p = D.periods.find(x => x.id === id); return [uOf(p.from), uOf(p.to), p.color]; };
-  // inward of the band (between it and the axis) at their own depth; 1,290/1,335 float just outside, dimmed
-  const LOFF = { p2300: [-9, 5], p69: [-13.5, -1], p1: [-13.5, -1], p1290: [9, -4], p1335: [9, -4] };
+  // p10: the lines float just above the carved face (lifted along its normal), each in its own lane across the face, so they ride with
+  // the year, never cross the gap above the marker, and stay on screen; thicker, chunkier tubes (B2)
+  const LANE = { p2300: -.5, p69: -.08, p1: -.08, p1290: .42, p1335: .42 }, LIFT = 1.7;
+  const laneOff = id => u => { const k = HBf(u) / 2 * LANE[id] * sc(u); return [k * Tr + LIFT * Nr, k * Tz + LIFT * Nz]; };
   const OV = {}, PICK = [];
-  ['p2300', 'p69', 'p1', 'p1290'].forEach(id => { const [a, b, c] = pU(id); OV[id] = tube(a, b, () => LOFF[id], id === 'p1290' ? .45 : .6, c); });
-  { const [, , c] = pU('p1335'); OV.p1335 = tube(uOf(1798), uOf(1844), () => LOFF.p1335, .45, c, 4000); }
+  ['p2300', 'p69', 'p1', 'p1290'].forEach(id => { const [a, b, c] = pU(id); OV[id] = tube(a, b, laneOff(id), id === 'p1290' ? .85 : 1.05, c); });
+  { const [, , c] = pU('p1335'); OV.p1335 = tube(uOf(1798), uOf(1844), laneOff('p1335'), .85, c, 4000); }
   const pickMat = new THREE.MeshBasicMaterial({ visible: false });
   Object.entries(OV).forEach(([id, m]) => { const p = new THREE.Mesh(new THREE.TubeGeometry(m.userData.curve, 200, 3.2, 6, false), pickMat); p.userData.pick = id === 'p69' || id === 'p1' ? 'p70' : id === 'p1335' ? 'p1290' : id; p.userData.line = m; group.add(p); PICK.push(p); });
   // ---------- time, times and half a time: a glowing wedge from the axis sweeping the 1,260-year arc, cut 1 + 2 + ½
@@ -494,8 +496,8 @@ export function createSpiral(A) {
     const add = (k, e, p3, w) => { if (place(e, p3, w)) show.push([k, e]); };
     if (!S.introOn) {
       if (S.sel === 'p1260') BEAD.forEach(([a, b, c, n], i) => { const um = (uOf(a) + uOf(b)) / 2; add('b' + i, lab('b' + i, `<b style="color:${c}">${n}</b><em>${a}–${b}</em>`, 'bead'), Q(um, -rad(um) * .5, -2, v)); });
-      if (S.sel && S.sel !== 'par' && S.sel !== 'p1260') { const ids = S.sel === 'p70' ? ['p69', 'p1'] : S.sel === 'p1290' ? ['p1290', 'p1335'] : [S.sel]; ids.forEach(id => { const p = D.periods.find(x => x.id === id); const lbl = p.ijLabel ? p.ijLabel[A.st.ij ? 'on' : 'off'] : p.label; const um = id === 'p1335' ? (uOf(1798) + uOf(1844)) / 2 : (uOf(p.from) + uOf(p.to)) / 2; add('p' + id, lab('p' + id, `<b style="color:${p.color}">${esc(lbl)}</b><em>${esc(A.yr(p.from))} → ${esc(A.yr(p.to))}</em>`, 'per'), Q(um, LOFF[id][0] - 3, LOFF[id][1], v)); }); }
-      if (S.hover && !S.sel) { const p = D.periods.find(x => x.id === (S.hover === 'p70' ? 'p69' : S.hover)); if (p) { const id = S.hover === 'p70' ? 'p69' : S.hover; const um = (uOf(p.from) + uOf(p.to)) / 2; add('hv', lab('hv', `<b style="color:${p.color}">${esc(S.hover === 'p70' ? '70 weeks' : p.label)}</b><em>click to frame the whole stretch</em>`, 'per'), Q(um, LOFF[id][0] - 3, LOFF[id][1], v)); } }
+      if (S.sel && S.sel !== 'par' && S.sel !== 'p1260') { const ids = S.sel === 'p70' ? ['p69', 'p1'] : S.sel === 'p1290' ? ['p1290', 'p1335'] : [S.sel]; ids.forEach(id => { const p = D.periods.find(x => x.id === id); const lbl = p.ijLabel ? p.ijLabel[A.st.ij ? 'on' : 'off'] : p.label; const um = id === 'p1335' ? (uOf(1798) + uOf(1844)) / 2 : (uOf(p.from) + uOf(p.to)) / 2; add('p' + id, lab('p' + id, `<b style="color:${p.color}">${esc(lbl)}</b><em>${esc(A.yr(p.from))} → ${esc(A.yr(p.to))}</em>`, 'per'), Q(um, laneOff(id)(um)[0], laneOff(id)(um)[1], v)); }); }
+      if (S.hover && !S.sel) { const p = D.periods.find(x => x.id === (S.hover === 'p70' ? 'p69' : S.hover)); if (p) { const id = S.hover === 'p70' ? 'p69' : S.hover; const um = (uOf(p.from) + uOf(p.to)) / 2; add('hv', lab('hv', `<b style="color:${p.color}">${esc(S.hover === 'p70' ? '70 weeks' : p.label)}</b><em>click to frame the whole stretch</em>`, 'per'), Q(um, laneOff(id)(um)[0], laneOff(id)(um)[1], v)); } }
       S.threads.forEach((m, i) => { const T = m.userData.thread; const u = T.u0 + (.25 + .5 * (T.n > 1 ? T.i / (T.n - 1) : .5)) * (T.u1 - T.u0); const [dr, dz] = T.off(u); add('th' + i, lab('th' + i, `<b style="color:${T.col}">${esc(T.p[0])}</b><em>${esc(T.p[1])}</em>`, 'thread'), Q(u, dr, dz, v)); });
       const ends = S.sel === 'p70' ? ['decree', 'baptism', 'cross', 'stephen'] : S.sel === 'p2300' ? ['decree', 'y1844'] : S.sel === 'p1290' ? ['y1798', 'y1844'] : S.sel === 'p1260' ? ['papal', 'y1798'] : [];
       ends.forEach(id => { const o = STOPS.find(x => x.id === id); if (!o) return; o.spr.material.opacity = .9; add('s' + id, lab('s' + id, `<em>${esc(o.s.date)}</em><b>${esc(o.s.short)}</b>`, 'stop'), Q(o.u, -12, 0, v)); });
