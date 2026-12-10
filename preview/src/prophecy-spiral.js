@@ -377,7 +377,7 @@ export function createSpiral(A) {
   // the same stretch of time, not as wires.
   function ribbon(u0, u1, i, n, fan, color) {
     const N = Math.max(40, Math.round(2600 * (u1 - u0))), W = 8, pos = [], au = [], as = [], idx = [];
-    const lift = u => .5 + fan(u) * (3.2 + i * 3.4), mid = u => fan(u) * (i - (n - 1) / 2) * .16, half = .44, v = new THREE.Vector3();
+    const lift = u => .5 + fan(u) * (3.2 + i * 3.4), mid = u => fan(u) * (i - (n - 1) / 2) * .3, half = .36, v = new THREE.Vector3();
     for (let k = 0; k <= N; k++) { const u = u0 + (u1 - u0) * k / N; for (let j = 0; j <= W; j++) { const sj = -1 + 2 * j / W; P(u, mid(u) + sj * half, lift(u), v); pos.push(v.x, v.y, v.z); au.push(u); as.push(sj); }
       if (k < N) for (let j = 0; j < W; j++) { const q = k * (W + 1) + j; idx.push(q, q + 1, q + W + 1, q + 1, q + W + 2, q + W + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aS', new THREE.Float32BufferAttribute(as, 1)); g.setIndex(idx);
@@ -389,7 +389,7 @@ export function createSpiral(A) {
           float rim = smoothstep(.72, .97, e) * (1. - smoothstep(.97, 1., e)), body = .16 * (1. - e * e);
           float flow = .5 + .5 * sin((vU - uTime * .004) * 900. + vS * 2.); flow = pow(flow, 8.) * .18 * (1. - e);
           float ends = smoothstep(uU0, uU0 + .01, vU) * smoothstep(uU1, uU1 - .01, vU);
-          float k = uOn * (rim * .9 + body + flow) * (.35 + .65 * ends) * (.4 + .6 * exp(-pow(uDens * vD, 2.)));
+          float k = uOn * (rim * .55 + body * .7 + flow) * (.35 + .65 * ends) * (.4 + .6 * exp(-pow(uDens * vD, 2.)));
           gl_FragColor = vec4(uCol * k, 1.); }` }));
     m.renderOrder = 6; m.userData.on = 0; m.userData.off = u => { const l = lift(u), sd = mid(u) * HBf(u) / 2 * sc(u); return [sd * Tr + l * Nr, sd * Tz + l * Nz]; }; group.add(m); return m;
   }
