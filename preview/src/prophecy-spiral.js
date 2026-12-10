@@ -198,7 +198,7 @@ export function createSpiral(A) {
   const wedge = (() => {
     const [a, b] = [uOf(538), uOf(1798)], N = 700, pos = [], au = [], ar = [], col = [], idx = [];
     for (let i = 0; i <= N; i++) { const u = a + (b - a) * i / N, y = aOfU(u), bd = BEAD.find(x => y <= astro(x[1])) || BEAD[3], c = new THREE.Color(bd[2]);
-      for (const [dr, k] of [[-(rad(u) - 3), 0], [-6, 1]]) { const v = Q(u, dr, k ? 0 : -2); pos.push(v.x, v.y, v.z); au.push(u); ar.push(k); col.push(c.r, c.g, c.b); }
+      const hb = HBf(u) / 2; for (const [dr, k] of [[-(rad(u) - 3), 0], [-hb * Tr - .4, 1]]) { const v = Q(u, dr, k ? -hb * Tz - .3 : -hb * Tz - 6); /* p10: hangs from the band's inner edge */ pos.push(v.x, v.y, v.z); au.push(u); ar.push(k); col.push(c.r, c.g, c.b); }
       if (i < N) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aR', new THREE.Float32BufferAttribute(ar, 1)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
     const cuts = BEAD.slice(0, 3).map(x => uOf(x[1]));
@@ -209,7 +209,7 @@ export function createSpiral(A) {
           float spoke = 0.; for (int i = 0; i < 3; i++) spoke = max(spoke, exp(-pow((vU - uCuts[i]) / .0016, 2.)));
           spoke = max(spoke, max(exp(-pow((vU - uA) / .0016, 2.)), exp(-pow((vU - uB) / .0016, 2.))));
           float body = .05 + .42 * pow(vR, 2.2) + .5 * smoothstep(.9, 1., vR);
-          float k = uOn * (body + spoke * (.25 + .75 * vR) * 1.4) * (.35 + .65 * exp(-pow(uDens * vD, 2.)));
+          float k = uOn * (body + spoke * (.25 + .75 * vR) * 1.4) * (.35 + .65 * exp(-pow(uDens * vD, 2.))) * smoothstep(.45, .97, vR); /* p10 B11: fades to nothing halfway to the centre */
           gl_FragColor = vec4(vC * k, 1.); }` }));
     m.renderOrder = 3; group.add(m); m.userData.on = 0; m.userData.want = 0; return m;
   })();
@@ -371,13 +371,35 @@ export function createSpiral(A) {
   }
   const THREAD_COL = { 'Daniel 2': '#f0d9a0', 'Daniel 7': '#eba95a', 'Daniel 8': '#e88a78', 'Daniel 11': '#8fb4d6', 'Daniel 12': '#8fb4d6', 'Revelation': '#b79ad8' };
   function clearThreads() { S.threads.forEach(m => { group.remove(m); m.geometry.dispose(); m.material.dispose(); }); S.threads = []; Object.keys(LBL).filter(k => k.startsWith('th')).forEach(k => { LBL[k].remove(); delete LBL[k]; }); }
+  // p10 B12: parallels as translucent sheets of light. Each vision is a glowing ribbon the width of the face that peels up off the
+  // carved band where the kingdom begins, floats in its own layer (stacked toward you, a little offset so every layer shows), and lays
+  // back down where the kingdom ends. Bright rims, a soft see-through body, faint drifting light lines: you read them as layers of
+  // the same stretch of time, not as wires.
+  function ribbon(u0, u1, i, n, fan, color) {
+    const N = Math.max(40, Math.round(2600 * (u1 - u0))), W = 8, pos = [], au = [], as = [], idx = [];
+    const lift = u => .5 + fan(u) * (3.2 + i * 3.4), mid = u => fan(u) * (i - (n - 1) / 2) * .16, half = .44, v = new THREE.Vector3();
+    for (let k = 0; k <= N; k++) { const u = u0 + (u1 - u0) * k / N; for (let j = 0; j <= W; j++) { const sj = -1 + 2 * j / W; P(u, mid(u) + sj * half, lift(u), v); pos.push(v.x, v.y, v.z); au.push(u); as.push(sj); }
+      if (k < N) for (let j = 0; j < W; j++) { const q = k * (W + 1) + j; idx.push(q, q + 1, q + W + 1, q + 1, q + W + 2, q + W + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aS', new THREE.Float32BufferAttribute(as, 1)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, uOn: { value: 0 }, uHover: { value: 0 }, uU0: { value: u0 }, uU1: { value: u1 }, uCol: { value: new THREE.Color(color) } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: `attribute float aU; attribute float aS; varying float vU; varying float vS; varying float vD; void main(){ vU = aU; vS = aS; vec4 m = modelViewMatrix * vec4(position, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`,
+      fragmentShader: `uniform float uOn, uDraw, uDens, uTime, uU0, uU1; uniform vec3 uCol; varying float vU; varying float vS; varying float vD;
+        void main(){ if (uOn < .003 || vU > uDraw) discard; float e = abs(vS);
+          float rim = smoothstep(.72, .97, e) * (1. - smoothstep(.97, 1., e)), body = .16 * (1. - e * e);
+          float flow = .5 + .5 * sin((vU - uTime * .004) * 900. + vS * 2.); flow = pow(flow, 8.) * .18 * (1. - e);
+          float ends = smoothstep(uU0, uU0 + .01, vU) * smoothstep(uU1, uU1 - .01, vU);
+          float k = uOn * (rim * .9 + body + flow) * (.35 + .65 * ends) * (.4 + .6 * exp(-pow(uDens * vD, 2.)));
+          gl_FragColor = vec4(uCol * k, 1.); }` }));
+    m.renderOrder = 6; m.userData.on = 0; m.userData.off = u => { const l = lift(u), sd = mid(u) * HBf(u) / 2 * sc(u); return [sd * Tr + l * Nr, sd * Tz + l * Nz]; }; group.add(m); return m;
+  }
   // parallels: one floating thread per vision, leaving the band where the kingdom begins and rejoining where it ends
   function pickEra(era) {
     clearThreads(); S.era = era; el.querySelectorAll('[data-era]').forEach(b => b.classList.toggle('on', b.dataset.era === era)); if (!era) return;
     const e = D.eras.find(x => x.id === era); const u0 = uOf(Math.max(e.from, -605)), u1 = uOf(Math.min(e.to, 2026)); const s = byId[era], list = (s && s.parallels) || [];
     const n = list.length, span = u1 - u0, fan = u => { const k = Math.min((u - u0) / (span * .22), (u1 - u) / (span * .22), 1); const x = Math.max(0, k); return x * x * (3 - 2 * x); };
     list.forEach((p, i) => { const col = THREAD_COL[p[0]] || '#e8c27a';
-      const m = tube(u0, u1, u => [-fan(u) * (5 + i * 3.6), fan(u) * (i - (n - 1) / 2) * 3.2], .42, col, 2600); m.userData.want = 1; m.userData.thread = { i, n, u0, u1, p, col, off: u => [-fan(u) * (5 + i * 3.6), fan(u) * (i - (n - 1) / 2) * 3.2] }; S.threads.push(m); });
+      const m = ribbon(u0, u1, i, n, fan, col); m.userData.want = 1; m.userData.thread = { i, n, u0, u1, p, col, off: m.userData.off }; S.threads.push(m); });
     S.tU = (u0 + u1) / 2; S.lo = u0; S.hi = u1; parCard(era); A.st.cur !== era && goQuiet(era);
   }
   let quiet = false; const goQuiet = id => { quiet = true; A.go(id); quiet = false; };
@@ -492,7 +514,7 @@ export function createSpiral(A) {
       if (S.introOn) w = .45; else if (S.sel) { const grp = S.sel === 'p70' ? ['p69', 'p1'] : S.sel === 'p1290' ? ['p1290', 'p1335'] : [S.sel]; w = grp.includes(id) ? 1 : (S.sel === 'p2300' && (id === 'p69' || id === 'p1')) ? .3 : 0; if (S.sel === 'par' || S.sel === 'p1260') w = 0; }
       else { w = inside(id) ? .3 : .08; if (id === 'p1290' || id === 'p1335') w *= .5; }
       m.userData.want = Math.max(w, Lk * .45); const pk = PICK.find(p => p.userData.line === m); m.userData.hover += ((S.hover && pk && pk.userData.pick === S.hover ? 1 : 0) - m.userData.hover) * (1 - Math.exp(-dt * 8)); m.material.uniforms.uHover.value = m.userData.hover; });
-    wedge.userData.want = S.sel === 'p1260' ? 1 : Lk * .2;
+    wedge.userData.want = S.introOn ? 0 : S.sel === 'p1260' ? 1 : S.sel ? .1 : Math.max(.24, Lk * .4); /* p10 B11: present but quiet by default; lights up when chosen */
     [...Object.values(OV), wedge, ...S.threads].forEach(m => { m.userData.on += (m.userData.want - m.userData.on) * (1 - Math.exp(-dt * 3)); m.material.uniforms.uOn.value = m.userData.on; m.material.uniforms.uDraw.value = U.uDraw.value; });
     const stud = (m, uu, on) => { const near = Math.exp(-Math.pow((uu - fu) / .012, 2)); m.visible = on; m.material.opacity = 1; m.scale.setScalar(m.userData.s0 * (1 + .22 * near)); m.material.emissiveIntensity = .03 + .35 * near + .1 * Lk; };
     STOPS.forEach(o => stud(o.spr, o.u, !S.introOn || o.u < U.uDraw.value)); stud(today, 1, U.uDraw.value >= 1);
