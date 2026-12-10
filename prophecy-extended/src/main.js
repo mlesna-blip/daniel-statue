@@ -21,10 +21,10 @@ import { createUI } from './ui.js?v=20261208v26';
 import { STATUE_FX } from './statueGLB.js?v=20261208v26'; window.STATUE_FX = STATUE_FX;
 import { createHistory } from './history/history.js?v=20261208v26';
 import { createV16 } from './v16.js?v=20261208v26';
-import { createV17 } from './v17.js?v=20261209p9';
+import { createV17 } from './v17.js?v=20261210p10';
 import { createV18 } from './v18.js?v=20261208v26';
 import { createV24 } from './v24.js?v=20261208v26';
-import { createProphecy } from './prophecy.js?v=20261209p9';
+import { createProphecy } from './prophecy.js?v=20261210p10';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
