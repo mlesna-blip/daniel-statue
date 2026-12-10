@@ -26,7 +26,7 @@ export function createSpiral(A) {
   // round at the same depth, and its radius is solved so the band's lowest edge clears the fixed marker by the same gap every time.
   // Earlier coils lie deeper (smaller, fainter: the start is far away), later ones nearer (bigger), the end widens to cheat perspective.
   const TURNS = 1.1, TAU = Math.PI * 2, DS = 80, GAP_Y = 258, TK = 3, KL = .8;
-  const HBf = u => 10 + 7 * Math.max(0, Math.min(u, UMAX)); // face width grows toward today
+  const HBf = u => 13 + 8 * Math.max(0, Math.min(u, UMAX)); // face width grows toward today (p10 B7: wider for the reliefs)
   const ang = u => -u * TURNS * TAU;
   const dOf = u => 100 + 170 * Math.sign(u) * Math.pow(Math.abs(u), 1.1); // the camera's distance back from the head for year u
   const zOf = u => dOf(u) - DS; // axial position of the coil (along the camera line, + = toward you)
@@ -66,6 +66,7 @@ export function createSpiral(A) {
   function rosette(g, x, y, s) { g.beginPath(); g.arc(x, y, s * .22, 0, TAU); g.fill(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.beginPath(); g.ellipse(x + Math.cos(a) * s * .5, y + Math.sin(a) * s * .5, s * .24, s * .11, a, 0, TAU); g.fill(); } g.lineWidth = 3; g.beginPath(); g.arc(x, y, s * .86, 0, TAU); g.stroke(); }
   async function paint() {
     const W = TW, H = TV;
+    const AX = (TW / STOT) / (TV / 16); // texels per world unit along the band vs across it: draw everything pre-stretched so it lands in proportion
     const cr = document.createElement('canvas'); cr.width = W; cr.height = H; const r = cr.getContext('2d');
     r.fillStyle = '#000'; r.fillRect(0, 0, W, H); r.fillStyle = '#fff';
     for (let yr = -600; yr <= 2020; yr += 10) { if (!yr) continue; const x = xOfU(uOf(yr)), big = yr % 100 === 0; r.fillRect(x - (big ? 1.4 : .8), yOfV(.97), big ? 2.8 : 1.6, yOfV(big ? .88 : .92) - yOfV(.97)); }
@@ -74,13 +75,23 @@ export function createSpiral(A) {
     h.fillStyle = '#000'; h.fillRect(0, 0, W, H); h.fillStyle = '#fff'; h.strokeStyle = '#fff';
     const ih = H * .62, iy = yOfV(.84);
     for (const [era, keys] of MOTIF) { const e = D.eras.find(x => x.id === era); if (!e) continue; const x0 = xOfU(uOf(Math.max(e.from, -605))), x1 = xOfU(uOf(e.to)); const list = (await Promise.all(keys.map(loadImg))).filter(Boolean); if (!list.length) continue;
-      const step = Math.max(ih * 1.4, 150), n = Math.max(1, Math.floor((x1 - x0) / step)), gap = (x1 - x0) / n;
-      for (let i = 0; i < n; i++) { const im = list[i % list.length], w = ih * im.width / im.height, cx = x0 + gap * (i + .5);
-        h.save(); h.filter = 'blur(5px)'; h.globalAlpha = .55; h.drawImage(im, cx - w / 2, iy, w, ih); h.restore(); // soft mound
-        h.save(); h.filter = 'blur(1.2px)'; h.globalAlpha = 1; h.drawImage(im, cx - w / 2, iy, w, ih); h.restore(); } } // carved lines
-    { const e = D.eras.find(x => x.id === 'rome'); const x0 = xOfU(uOf(e ? e.to : 476)), x1 = xOfU(1); h.save(); h.filter = 'blur(1.5px)'; for (let x = x0 + 60; x < x1 - 40; x += 120) rosette(h, x, yOfV(.48), ih * .42); h.restore(); }
-    const a = r.getImageData(0, 0, W, H), b = h.getImageData(0, 0, W, H), o = cvA.getContext('2d').createImageData(W, H);
-    for (let i = 0; i < a.data.length; i += 4) { o.data[i] = a.data[i]; o.data[i + 1] = b.data[i]; o.data[i + 2] = 0; o.data[i + 3] = 255; }
+      const step = Math.max(ih * 1.4 * AX, 150), n = Math.max(1, Math.floor((x1 - x0) / step)), gap = (x1 - x0) / n;
+      for (let i = 0; i < n; i++) { const im = list[i % list.length], w = ih * im.width / im.height * AX, cx = x0 + gap * (i + .5); // p10: in proportion
+        // p10: no ctx.filter (it silently draws nothing on a canvas this wide in some browsers): a soft mound from offset copies, then the lines
+        h.save(); h.globalAlpha = .09; for (let k = 0; k < 8; k++) { const a0 = k / 8 * TAU; h.drawImage(im, cx - w / 2 + Math.cos(a0) * 5 * AX, iy + Math.sin(a0) * 5, w, ih); } h.restore();
+        h.save(); h.globalAlpha = 1; h.drawImage(im, cx - w / 2, iy, w, ih); h.restore(); } } // carved lines
+    { const e = D.eras.find(x => x.id === 'rome'); const x0 = xOfU(uOf(e ? e.to : 476)), x1 = xOfU(1); h.save(); for (let x = x0 + 60 * AX; x < x1 - 40 * AX; x += 120 * AX) { h.save(); h.translate(x, yOfV(.48)); h.scale(AX, 1); rosette(h, 0, 0, ih * .42); h.restore(); } h.restore(); }
+    // p10: B = wear (ancient carved wood / stone): grain streaks along the band, dark specks and short worn scratches; 255 = clean
+    const cw = document.createElement('canvas'); cw.width = W; cw.height = H; const wg = cw.getContext('2d'); wg.fillStyle = '#fff'; wg.fillRect(0, 0, W, H);
+    let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) { const y = rnd() * H, x = rnd() * W, l = 200 + rnd() * 1400; wg.fillStyle = `rgba(0,0,0,${.05 + rnd() * .12})`; wg.fillRect(x, y, l, .6 + rnd() * 1.6); } // grain
+    wg.save(); wg.scale(AX, 1);
+    for (let i = 0; i < 5200; i++) { const x = rnd() * W / AX, y = rnd() * H, s0 = .35 + Math.pow(rnd(), 3) * 2.6; wg.fillStyle = `rgba(0,0,0,${.35 + rnd() * .6})`; wg.beginPath(); wg.ellipse(x, y, s0 * (.7 + rnd()), s0 * (.7 + rnd() * .6), rnd() * 3, 0, TAU); wg.fill(); } // specks / pits
+    for (let i = 0; i < 260; i++) { const x = rnd() * W / AX, y = rnd() * H; wg.fillStyle = `rgba(0,0,0,${.55 + rnd() * .4})`; wg.beginPath(); wg.moveTo(x, y); for (let k = 0; k < 6; k++) wg.lineTo(x + (rnd() - .5) * 9, y + (rnd() - .5) * 9); wg.fill(); } // chipped flakes
+    wg.lineCap = 'round'; for (let i = 0; i < 1400; i++) { const x = rnd() * W / AX, y = rnd() * H, a0 = rnd() * TAU, l = 2 + rnd() * 9; wg.strokeStyle = `rgba(0,0,0,${.3 + rnd() * .5})`; wg.lineWidth = .5 + rnd() * .9; wg.beginPath(); wg.moveTo(x, y); wg.lineTo(x + Math.cos(a0) * l, y + Math.sin(a0) * l); wg.stroke(); } // scratches
+    wg.restore();
+    const a = r.getImageData(0, 0, W, H), b = h.getImageData(0, 0, W, H), wd = wg.getImageData(0, 0, W, H), o = cvA.getContext('2d').createImageData(W, H);
+    for (let i = 0; i < a.data.length; i += 4) { o.data[i] = a.data[i]; o.data[i + 1] = b.data[i]; o.data[i + 2] = wd.data[i]; o.data[i + 3] = 255; }
     cvA.getContext('2d').putImageData(o, 0, 0); etch.needsUpdate = true; S.reliefReady = true;
   }
 
@@ -113,21 +124,31 @@ export function createSpiral(A) {
         if (vU > uDraw) discard;
         float w = win(vU);
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
-        vec3 alb; float ao = 1., gloss = .25;
+        // p10 look: old carved wood / sandstone (matte, warm brown and tan, worn), tinted only a little by the kingdom's metal
+        vec2 uv = vec2(vX, vV); vec4 tx = texture2D(uTex, uv); float wear = tx.b;
+        float g1 = texture2D(uTex, vec2(vX * 3.1 + .37, vV * .21)).b;                  // a second, stretched wear lookup = broad mottling
+        vec3 tint = mix(vec3(1.), vC / max(max(vC.r, vC.g), vC.b), .22);
+        vec3 tan = vec3(.62, .43, .25) * tint, brown = vec3(.25, .15, .08) * tint;
+        vec3 alb; float ao = 1.;
         if (vId < .5) {                                  // the face: low relief (bump from the height map) + engraved ticks
-          vec2 uv = vec2(vX, vV); float h = texture2D(uTex, uv).g;
+          float h = tx.g;
           float hx = texture2D(uTex, uv + vec2(1. / ${TW}., 0.)).g - h, hv = texture2D(uTex, uv + vec2(0., 1. / ${TV}.)).g - h;
-          N = normalize(N - 2.4 * (hx * normalize(vT) + hv * normalize(vB)));
-          float tick = texture2D(uTex, uv).r;
-          alb = mix(vec3(.07, .058, .048), vC * .34, .35 + .55 * h) * (1. - .55 * tick); ao = .6 + .4 * h; gloss = .15 + .5 * h;
-        } else if (vId < 1.5) { alb = vC * .95; gloss = .7; }   // raised gold / bronze lips
-        else { alb = vec3(.05, .042, .035) + vC * .05; }        // the dark back
+          float wx = texture2D(uTex, uv + vec2(1. / ${TW}., 0.)).b - wear, wv = texture2D(uTex, uv + vec2(0., 1. / ${TV}.)).b - wear;
+          N = normalize(N - 2.4 * (hx * normalize(vT) + hv * normalize(vB)) + .5 * (wx * normalize(vT) + wv * normalize(vB)));
+          float tick = tx.r, edge = smoothstep(.62, .97, vV);                      // the face lightens toward its outer edge (like the ref)
+          alb = mix(brown, tan, .08 + .55 * edge + .5 * h) * (.75 + .25 * g1) * (1. - .5 * tick) * (.7 + .45 * h);
+          alb *= mix(.35, 1., wear); ao = .7 + .3 * h;
+        } else if (vId < 1.5) { alb = tan * 1.12 * (.8 + .2 * g1) * mix(.45, 1., wear) * (1. - .45 * tx.r); }   // worn lips, only a shade lighter
+        else { alb = brown * .45 * (.8 + .2 * g1); }    // the back: dark brown, never black
         if (dot(N, V) < 0.) N = -N;
-        vec3 Ls = normalize(uSpot - vW); float ls = length(uSpot - vW);
-        float dif = max(dot(N, Ls), 0.), fill = max(dot(N, normalize(vec3(-.4, .7, .6))), 0.), rim = pow(1. - max(dot(N, V), 0.), 3.);
-        float spec = pow(max(dot(reflect(-Ls, N), V), 0.), 30.) * gloss;
-        float lit = w * (.1 + .85 * dif) / (1. + ls * ls * .00002);
-        vec3 c = alb * ao * (uAmb * (.35 + .9 * fill) + lit) + vC * spec * w * .7 + vC * rim * (.08 * w + .25 * uAmb);
+        vec3 Ls = normalize(uSpot - vW);
+        vec3 Lh = normalize(cameraPosition + vec3(-12., -6., 0.) - vW);              // a soft lamp at your shoulder lights every coil you face
+        float dif = max(dot(N, Ls), 0.), hd = max(dot(N, Lh), 0.), rim = pow(1. - max(dot(N, V), 0.), 3.);
+        float spec = pow(max(dot(reflect(-Lh, N), V), 0.), 12.) * .05 * wear;     // matte: the faintest sheen
+        float deep = exp(-max(vD - ${DS}., 0.) * .011);                             // earlier coils sink into the dark
+        float lit = (.12 + .5 * hd) * (.4 + .6 * deep) + w * .45 * dif + uAmb * .6;
+        vec3 c = alb * ao * lit + tan * spec + tan * rim * .05 * deep;
+        c *= .35 + .65 * deep;
         // p10: a long, slow falloff along the band before the start (no end cap): ~a quarter turn, eased twice
         float lead = smoothstep(${(-LEAD * .96).toFixed(3)}, 0., vU); lead = lead * lead * lead;
         if (lead < .002) discard;
