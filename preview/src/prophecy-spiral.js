@@ -125,11 +125,11 @@ export function createSpiral(A) {
         gl_FragColor = vec4(c, endA * uAlpha);
       }` });
   const band = new THREE.Mesh(bandGeo(-LEADX, UMAX, 1900), bandMat); band.renderOrder = 2; group.add(band);
-  // p11: the band's depth, but only where it is still mostly solid, so the dissolved ends never cut the fog behind them
+  // p11/p12: the band's depth for the v17 fog and DOF. p12: written for the whole band (only the intro draw-in clips it), never
+  // clipped by the end fades: any alpha-based depth boundary along the band became a hard fog cut (605 BC top, 2026) or a dark ghost arc
   const bandDepth = new THREE.Mesh(band.geometry, new THREE.ShaderMaterial({ uniforms: U, colorWrite: false, side: THREE.DoubleSide,
     vertexShader: bandMat.vertexShader, fragmentShader: `uniform float uDraw, uAlpha; varying float vU; void main(){ if (vU > uDraw) discard;
-      float l = smoothstep(${(-LEADX).toFixed(3)}, 0., vU); l *= l * (3. - 2. * l); float t = 1. - smoothstep(1., ${UMAX.toFixed(2)}, vU); t *= t * (3. - 2. * t);
-      if (l < .999 && vU < 0.) discard; /* p12b: start lead-in: depth only where fully opaque; tail past 2026: depth for the whole tail (alpha never touches depth) */ gl_FragColor = vec4(0.); } /* p12: depth only where the band is fully opaque, so the v17 fog never draws a cut where the faded band's depth stops */` }));
+      gl_FragColor = vec4(0.); }` }));
   bandDepth.renderOrder = 1.9; group.add(bandDepth);
 
   // ---------- floating lines (detached from the band): tubes that follow the spiral beside it; clickable
