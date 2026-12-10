@@ -74,8 +74,8 @@ export function createSpiral(A) {
   const stone = sprite(70, .9); P(UMAX, 0, 10, stone.position);
   // ---------- the well: dark brick walls that fall off into darkness with depth (no outlines)
   const wallR = y => { const u = Math.max(0, Math.min(UMAX, (y - YB) / (YT - YB))); return rad(u) + hw(u) + 34; };
-  const WT = 385, WB = -6;
-  const wallMat = new THREE.ShaderMaterial({ uniforms: { uLight: U.uLight, uFog: U.uFog, uAlpha: U.uAlpha }, transparent: true, depthWrite: false, side: THREE.BackSide,
+  const WT = 900, WB = -6, WL = 385; // the shaft rises past the eye so nothing outside the well shows
+  const wallMat = new THREE.ShaderMaterial({ uniforms: { uLight: U.uLight, uFog: U.uFog, uAlpha: U.uAlpha }, transparent: true, depthWrite: true, side: THREE.DoubleSide,
     vertexShader: `varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`,
     fragmentShader: `uniform float uLight, uAlpha; uniform vec3 uFog; varying vec3 vW; varying float vD;
       float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7); }
@@ -85,12 +85,12 @@ export function createSpiral(A) {
         vec2 q = vec2(fract(x), fract(row)); float mortar = smoothstep(0., .07, q.x) * smoothstep(1., .93, q.x) * smoothstep(0., .12, q.y) * smoothstep(1., .88, q.y);
         float n = h(vec2(bid, rid)); vec3 brick = mix(vec3(.30, .19, .11), vec3(.40, .27, .15), n) * mix(.55, 1., mortar);
         float damp = .55 + .45 * sin(th * 37.7 + vW.y * .021) * sin(th * 13.1 - vW.y * .013); // fog-soaked patches
-        float lit = pow(smoothstep(${WB}., ${WT}., vW.y), 3.) * .17 * damp + .008; lit += uLight * .035;
-        vec3 c = brick * lit; float top = smoothstep(${WT}., ${WT - 40}., vW.y);
+        float lit = pow(smoothstep(${WB}., ${WL}., vW.y), 3.) * .17 * damp * smoothstep(${WL + 260}., ${WL}., vW.y) + .006; lit += uLight * .035;
+        vec3 c = brick * lit; float top = 1.;
         c = mix(uFog, c, exp(-vD * .0011) * .95);
         gl_FragColor = vec4(c, uAlpha * top);
       }` });
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(wallR(WT), wallR(WB), WT - WB, 128, 24, true), wallMat); wall.position.y = (WT + WB) / 2; wall.renderOrder = 1; group.add(wall);
+  const wall = new THREE.Mesh(new THREE.LatheGeometry(Array.from({ length: 41 }, (_, i) => { const y = WB + (WT - WB) * i / 40; return new THREE.Vector2(wallR(y), y); }), 128), wallMat); wall.renderOrder = 1; group.add(wall);
 
   // ---------- DOM
   const CHIPS = [['p70', '70 Weeks'], ['p1260', 'Time, Times & Half'], ['p2300', '2,300 Days'], ['p1290', '1,290 & 1,335'], ['par', 'Parallels']];
