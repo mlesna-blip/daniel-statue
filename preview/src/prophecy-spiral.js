@@ -14,10 +14,14 @@ export function createSpiral(A) {
   // ---------- time ↔ spiral (astronomical years: 605 BC = -604; data years use -605 for 605 BC)
   const astro = y => (y < 0 ? y + 1 : y);
   const Y0 = -604, Y1 = 2026, SPAN = Y1 - Y0, TAIL = 0.1, UMAX = 1 + TAIL, LEAD = .24;
-  const uOf = y => (astro(y) - Y0) / SPAN, aOfU = u => Y0 + u * SPAN;
+  // p8: a cheated, roughly proportional scale — close events get room, long gaps shrink (each leg of a similar scroll length)
+  const KEYS = [[-604, 0], [-538, .09], [-330, .21], [-167, .32], [27, .46], [31, .53], [1798, .75], [1844, .84], [2026, 1]];
+  const seg = (arr, k, v) => { let i = 1; while (i < arr.length - 1 && v > arr[i][k]) i++; return i; };
+  const uOf = y => { const a = astro(y), i = seg(KEYS, 0, a), [a0, u0] = KEYS[i - 1], [a1, u1] = KEYS[i]; return u0 + (a - a0) / (a1 - a0) * (u1 - u0); };
+  const aOfU = u => { const i = seg(KEYS, 1, u), [a0, u0] = KEYS[i - 1], [a1, u1] = KEYS[i]; return a0 + (u - u0) / (u1 - u0) * (a1 - a0); };
   const showY = a => { a = Math.round(a); return a <= 0 ? `${1 - a} BC` : a < 1000 ? `AD ${a}` : String(a); };
   // half the p5 size; the axis runs along z toward the viewer; the lead-in (u < 0) runs straight back into the head
-  const TURNS = 1.5, R0 = 80, R1 = 170, ZB = 30, ZT = 120, HB = 20, TK = 5.5, AY = 60, TAU = Math.PI * 2;
+  const TURNS = 1.1, R0 = 80, R1 = 170, ZB = 30, ZT = 120, HB = 20, TK = 5.5, AY = 60, TAU = Math.PI * 2;
   const ang = u => -u * TURNS * TAU;
   const rad = u => u >= 0 ? R0 + (R1 - R0) * u : R0 + (R1 - R0) * u - R0 * .5 * (u / LEAD) * (u / LEAD); // before the start it keeps the curve, then bends in toward the statue
   const zOf = u => u >= 0 ? ZB + (ZT - ZB) * u : ZB + (ZT - ZB) * u - 14 * (u / LEAD) * (u / LEAD);
@@ -162,28 +166,52 @@ export function createSpiral(A) {
   // ---------- stop studs and end glows
   const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,246,220,1)'); r.addColorStop(.25, 'rgba(255,214,150,.75)'); r.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const sprite = (s, op = 1, parent = group) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: op, fog: false })); m.scale.setScalar(s); m.renderOrder = 4; parent.add(m); return m; };
-  const SHOW = ['babylon', 'persia', 'greece', 'rome', 'baptism', 'cross', 'y1798']; // p7: only the main events for now
+  const SHOW = ['babylon', 'persia', 'greece', 'rome', 'baptism', 'cross', 'y1798', 'y1844']; // p7/p8: only the main events for now
   const STOPS = D.stops.filter(s => SHOW.includes(s.id)).map(s => ({ id: s.id, u: uOf(s.year), s }));
   STOPS.forEach(o => { o.spr = sprite(3.5, 0); P(o.u, 0, .8, o.spr.position); });
   const today = sprite(8, 1); P(1, 0, 1, today.position);
   const stone = sprite(20, .9); P(UMAX, 0, 3, stone.position);
 
   // ---------- the marker: a carved gold finial with an inset lapis gem, pointing at the year; it splits for a stretch
-  // a simple carved triangle (worn bronze / stone), still, pointing up
-  const wornTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#6d5636'; g.fillRect(0, 0, 128, 128); let sd = 3; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 700; i++) { const v = 70 + rn() * 70 | 0; g.fillStyle = `rgba(${v + 20},${v},${v - 25},${.18 + rn() * .2})`; g.fillRect(rn() * 128, rn() * 128, 1 + rn() * 5, 1 + rn() * 3); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const bronze = new THREE.MeshStandardMaterial({ color: 0xd2ac70, map: wornTex, metalness: .35, roughness: .6, emissive: 0x4a3418, emissiveIntensity: 1 });
+  // p8 marker: a low faceted amber stone pyramid (tetrahedron), bevelled faces with cracked, chipped plates, worn edges
+  function crackTex() {
+    const N = 256, c = document.createElement('canvas'), h = document.createElement('canvas'); c.width = c.height = h.width = h.height = N; const g = c.getContext('2d'), hg = h.getContext('2d');
+    let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const pts = Array.from({ length: 11 }, () => [rn() * N, rn() * N, .8 + rn() * .35]), fine = Array.from({ length: 70 }, () => [rn() * N, rn() * N]);
+    const im = g.createImageData(N, N), hm = hg.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let d1 = 1e9, d2 = 1e9, id = 0; for (let i = 0; i < pts.length; i++) for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { const dx = pts[i][0] + ox - x, dy = pts[i][1] + oy - y, d = Math.hypot(dx, dy); if (d < d1) { d2 = d1; d1 = d; id = i; } else if (d < d2) d2 = d; }
+      let f1 = 1e9, f2 = 1e9; for (const p of fine) for (const ox of [-N, 0, N]) { const d = Math.hypot(p[0] + ox - x, p[1] - y); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+      const crack = 1 - Math.min(1, Math.max(0, ((d2 - d1) - 1.2) / 3.2)), hair = 1 - Math.min(1, Math.max(0, ((f2 - f1) - .6) / 2.4));
+      const k = .78 + .22 * pts[id][2] * (((id * 37) % 7) / 7 + .5) * .7, n = rn() * .06;
+      let r = 236 * k, gg = 148 * k, b = 46 * k; const edge = Math.max(crack, hair * .3); r *= 1 - .82 * edge; gg *= 1 - .88 * edge; b *= 1 - .9 * edge; const i4 = (y * N + x) * 4;
+      im.data[i4] = Math.min(255, r * (1 + n)); im.data[i4 + 1] = Math.min(255, gg * (1 + n)); im.data[i4 + 2] = Math.min(255, b * (1 + n)); im.data[i4 + 3] = 255;
+      const hv = 255 * (.62 + .3 * (pts[id][2] - .8) / .35 - .55 * edge + n * .5); hm.data[i4] = hm.data[i4 + 1] = hm.data[i4 + 2] = hv; hm.data[i4 + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); hg.putImageData(hm, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    const b = new THREE.CanvasTexture(h); b.wrapS = b.wrapT = THREE.RepeatWrapping; return [t, b];
+  }
+  const [stoneMap, stoneBump] = crackTex();
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: stoneMap, emissive: 0xffffff, emissiveMap: stoneMap, emissiveIntensity: .42, bumpMap: stoneBump, bumpScale: 2.2, metalness: .15, roughness: .58 });
   function makeMarker() {
-    const g = new THREE.Group(), sh = new THREE.Shape(); sh.moveTo(0, 5.2); sh.lineTo(4.6, -3.6); sh.lineTo(-4.6, -3.6); sh.closePath();
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.2, bevelEnabled: true, bevelThickness: .7, bevelSize: .7, bevelSegments: 2 }); geo.translate(0, 0, -1.1);
-    g.add(new THREE.Mesh(geo, bronze));
-    const inset = new THREE.Shape(); inset.moveTo(0, 2.2); inset.lineTo(1.9, -1.6); inset.lineTo(-1.9, -1.6); inset.closePath();
-    const ig = new THREE.Mesh(new THREE.ExtrudeGeometry(inset, { depth: .5, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: 0x241a10, roughness: .9, metalness: .2 })); ig.position.z = 1.75; g.add(ig);
-    fx.add(g); return g;
+    const V = { A: [0, 6.4, 0], L: [-6.4, -3.8, -1.4], R: [6.4, -3.8, -1.4], F: [0, -1.4, 3.6] };
+    const faces = [['A', 'L', 'F'], ['A', 'F', 'R'], ['L', 'R', 'F'], ['A', 'R', 'L']].map(f => f.map(k => new THREE.Vector3(...V[k])));
+    const pos = [], nor = [], uv = [];
+    const tri = (a, b, c, n, ca, ex, ey, off) => { for (const p of [a, b, c]) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); const r = p.clone().sub(ca); uv.push(off[0] + r.dot(ex) / 9, off[1] + r.dot(ey) / 9); } };
+    faces.forEach((f, fi) => {
+      const [a, b, c] = f, n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), cen = a.clone().add(b).add(c).divideScalar(3), ex = b.clone().sub(a).normalize(), ey = n.clone().cross(ex).normalize(), off = [fi * .31, fi * .53];
+      const inn = f.map(p => cen.clone().add(p.clone().sub(cen).multiplyScalar(.84)).addScaledVector(n, .35));
+      tri(inn[0], inn[1], inn[2], n, cen, ex, ey, off);
+      for (let k = 0; k < 3; k++) { const p0 = f[k], p1 = f[(k + 1) % 3], i0 = inn[k], i1 = inn[(k + 1) % 3], mid = p0.clone().add(p1).multiplyScalar(.5), bn = n.clone().add(mid.sub(cen).normalize().multiplyScalar(.9)).normalize();
+        tri(p0, p1, i1, bn, cen, ex, ey, off); tri(p0, i1, i0, bn, cen, ex, ey, off); }
+    });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const g = new THREE.Group(), mesh = new THREE.Mesh(geo, stoneMat); mesh.material.side = THREE.DoubleSide; g.add(mesh); g.scale.setScalar(1 / 3); g.rotation.order = 'YXZ'; fx.add(g); return g;
   }
   const mk = [makeMarker(), makeMarker()]; mk[1].visible = false;
   // a static soft light stands in front of the band (no hovering)
   const spot = new THREE.Object3D(); spot.target = new THREE.Object3D(); spot.angle = .2; fx.add(spot); fx.add(spot.target);
-  mk.forEach(m => { const l = new THREE.PointLight(0xffe2b0, 14, 60, 1.2); l.position.set(0, -4, 16); m.add(l); });
   const statueSpot = new THREE.SpotLight(0xffe7c4, 0, 0, .16, .8, 0); fx.add(statueSpot); fx.add(statueSpot.target); statueSpot.position.set(10, 230, 190);
 
   // ---------- event emblems that live along the timeline (placeholders: a dove at the baptism, a cross at the crucifixion)
@@ -319,14 +347,10 @@ export function createSpiral(A) {
   const secY = u => { const a = aOfU(Math.max(0, Math.min(1, u))); const e = D.eras.find(x => a >= astro(x.from) && a < astro(x.to)); return e && SEC[e.id] != null ? SEC[e.id] : 11; };
   const topOf = (u, out) => out.set(0, AY + rad(Math.max(u, 0)) + 7, zOf(Math.max(u, -LEAD))); // the focused year always turns to the top
   const DIR = new THREE.Vector3();
-  function pose(cu, mode, outP, outT) { // mode: 0 = follow the year, 1 = frame a stretch [lo, hi], 2 = light all
-    const c = Math.max(0, Math.min(cu, 1.04)), sy = secY(c); const st = v2.set(0, sy, 0);
-    const M = topOf(c, new THREE.Vector3()), C = new THREE.Vector3(0, AY, zOf(c));
-    let d = 100 + 170 * Math.pow(c, .85), T;
-    if (mode === 0) { T = st.clone().lerp(M, Math.min(.95, c * 2.6)); T.y += 1 * (1 - Math.min(1, c * 4)); T.z += 14 * (1 - Math.min(1, c * 4)); }
-    else { T = st.clone().lerp(C, .82); d = Math.max(d, rad(Math.min(1, S.hi)) * 2.05) * (mode === 2 ? 1.08 : 1); }
-    DIR.set(.07, .11 + S.tilt * .3, 1).normalize(); outT.copy(T); outP.copy(T).addScaledVector(DIR, d); return M;
-  }
+  // p8: the camera only dollies straight back along one line from the p7 start framing; the target never moves
+  const T0 = new THREE.Vector3(0, 101, 14), DIR0 = new THREE.Vector3(.07, .11, 1).normalize();
+  function pose(cu, mode, outP, outT) { const c = Math.max(0, Math.min(cu, 1.04)); const d = 100 + 170 * Math.pow(c, .85) * (mode === 2 ? 1.1 : 1);
+    outT.copy(T0); outP.copy(T0).addScaledVector(DIR0, d); return topOf(c, new THREE.Vector3()); }
   const BASE = new Map(); let mine = null;
   function lights(Lk, dt) { // the scene goes dark; the spotlights carry attention; "Light all" raises the ambient
     if (!mine) { mine = new Set(); fx.traverse(o => o.isLight && mine.add(o)); }
@@ -335,7 +359,9 @@ export function createSpiral(A) {
   }
   function restoreLights() { BASE.forEach((b, o) => (o.intensity = b)); BASE.clear(); world.hemi.intensity = .12; world.key.intensity = 8; }
   const mW = [new THREE.Vector3(), new THREE.Vector3()], rW = new THREE.Vector3(), qY = new THREE.Quaternion(), qS = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
-  function placeMarker(m, u) { Q(u, -11.5, 0, v).applyMatrix4(group.matrixWorld); m.position.copy(v); Q(u, 1, 0, rW).applyMatrix4(group.matrixWorld).sub(Q(u, 0, 0, v2).applyMatrix4(group.matrixWorld)).normalize(); m.quaternion.setFromUnitVectors(UP, rW); }
+  // the marker, year, text and arrows sit at one fixed screen place at every year: the marker rides the camera
+  const MK_NDC_Y = .44, MK_DIST = 100, mkLight = new THREE.PointLight(0xffd9a0, 10, 60, 1.2); fx.add(mkLight);
+  function placeMarker(m) { cam.updateMatrixWorld(true); v.set(0, MK_NDC_Y, .5).unproject(cam).sub(cam.position).normalize(); m.position.copy(cam.position).addScaledVector(v, MK_DIST); m.quaternion.copy(cam.quaternion); mkLight.position.copy(m.position).addScaledVector(v, -16).add(v2.set(0, 2, 0)); }
   let lastLabelT = 0;
   function drive(t, dt0) {
     const now = performance.now() / 1000, dt = Math.min(.25, Math.max(dt0, now - (S.wall || now))); S.wall = now;
@@ -370,12 +396,10 @@ export function createSpiral(A) {
     lights(Lk, dt); HID.forEach(c => (c.visible = false));
     // markers: one on the year; for a stretch it splits onto the two ends; a spotlight hovers over them and widens to the stretch
     const two = stretchNow;
-    placeMarker(mk[0], S.introOn ? fu : two ? S.wLo : fu);
-    mk[1].visible = two || mk[1].scale.x > .02; const s1 = (mk[1].userData.s || 0) + ((two ? 1 : 0) - (mk[1].userData.s || 0)) * (1 - Math.exp(-dt * 4)); mk[1].userData.s = s1; mk[1].scale.setScalar(Math.max(.001, s1)); placeMarker(mk[1], S.wHi);
-    const mid = two ? mW[0].copy(mk[0].position).lerp(mk[1].position, .5) : mW[0].copy(mk[0].position);
-    const spread = two ? mk[0].position.distanceTo(mk[1].position) : 0;
+    placeMarker(mk[0]); mk[1].visible = false;
+    const wp = u => Q(u, 0, 0, new THREE.Vector3()).applyMatrix4(group.matrixWorld);
+    const mid = two ? wp(S.wLo).lerp(wp(S.wHi), .5) : wp(fu), spread = two ? wp(S.wLo).distanceTo(wp(S.wHi)) : 0;
     const sp = mW[1].copy(mid).add(v.set(10, 34 + spread * .25, 70 + spread * .35)); spot.position.copy(sp); spot.target.position.copy(mid);
-    const dist = spot.position.distanceTo(spot.target.position); spot.angle += (Math.min(.75, (two ? Math.atan(spread * .62 / dist) + .12 : .2)) - spot.angle) * (1 - Math.exp(-dt * 3)); 
     U.uSpot.value.copy(spot.position);
     // the statue's own spotlight walks down the figure, and dims as the kingdoms pass
     statueSpot.target.position.lerp(v.set(0, secY(fu), 4), .08); statueSpot.intensity = 16 * (1 - .8 * sm(.18, .95, fu)); statueSpot.angle = .075 + .045 * sm(.4, 1, fu);
@@ -392,8 +416,7 @@ export function createSpiral(A) {
     today.material.opacity = (U.uDraw.value >= 1 ? .45 + .3 * Math.sin(t * 2.2) : 0); today.scale.setScalar(7 + 1.5 * Math.sin(t * 2.2));
     stone.material.opacity = U.uDraw.value >= UMAX - .001 ? .4 + .3 * Math.max(0, (fu - .9) * 5) + .2 * Lk : 0;
     // emblems: appear as you reach them, then recede and fade as later ones come forward
-    EMBLEMS.forEach(e => { const op = sm(e.u - .06, e.u - .008, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = AY + e.at[1] + Math.sin(t * .8 + e.u * 30) * .8; });
-    { const r = q('.sp-top'); scr.copy(mk[0].position); scr.y -= 6.5; scr.project(cam); const ty = Math.max(56, Math.min(innerHeight - 330, (-scr.y * .5 + .5) * innerHeight + 10)); r.style.top = ty.toFixed(0) + 'px'; }
+    EMBLEMS.forEach(e => { const op = sm(e.u - .1, e.u - .02, fu) * (1 - .8 * sm(e.u + .02, e.u + .3, fu)); e.obj.visible = op > .01 && !S.introOn; e.mats.forEach(m => (m.opacity = op)); e.obj.rotation.y = (e.id === 'baptism' ? -.35 : 0) + Math.sin(t * .4 + e.u * 50) * .25; e.obj.position.y = AY + e.at[1] + Math.sin(t * .8 + e.u * 30) * .8; });
     readout(); if (t - lastLabelT > .03) { lastLabelT = t; labels(); }
   }
   S.dbg = { mk, wedge, OV, EMBLEMS, get dof() { return dof; }, group, Q, uOf, line: id => OV[id] };
@@ -443,6 +466,6 @@ export function createSpiral(A) {
   function onGo(id) { if (quiet || !S.active) return; if (id === 'intro') return; const o = STOPS.find(x => x.id === id); if (o) { endIntro(); focusStop(id, o.u); return; } if (id === 'coming') { focusStop('coming', UMAX); return; } if (CHIPS.some(c => c[0] === id)) { if (S.sel !== id) select(id); } }
   function onKey(e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { stepStop(-1); return true; } if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { stepStop(1); return true; } return false; }
   function onIJ() { if (S.card && !S.card.startsWith('par:')) showCard(S.card); }
-  const frame = () => ({ x: S.card ? .1 : 0, y: 0 });
+  const frame = () => ({ x: 0, y: 0 }); // p8: the scene never shifts sideways for the card
   return { el, show, hide, onGo, onKey, onIJ, drive, frame, S, uOf };
 }
