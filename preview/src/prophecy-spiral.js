@@ -575,7 +575,7 @@ export function createSpiral(A) {
   function groundOn() { const map = scene.getObjectByName('historyMap'); if (!map) return; const terr = map.children.find(c => c.material && c.material.uniforms && c.material.uniforms.uTA); if (!terr) return;
     const u = terr.material.uniforms; GROUND = { map, terr, vis: map.visible, kids: map.children.map(c => [c, c.visible]), TA: u.uTA.value, TB: u.uTB.value, rev: u.uReveal.value, dim: u.uDim.value };
     map.visible = true; map.children.forEach(c => (c.visible = c === terr)); groundKeep(); }
-  function groundKeep() { if (!GROUND) return; const u = GROUND.terr.material.uniforms; u.uTA.value = BLANK; u.uTB.value = BLANK; u.uReveal.value = .32; u.uDim.value = .5; GROUND.map.visible = true; GROUND.map.children.forEach(c => { if (c !== GROUND.terr) c.visible = false; }); /* map.js can re-show its route trails */ }
+  function groundKeep() { if (!GROUND) return; const u = GROUND.terr.material.uniforms; u.uTA.value = BLANK; u.uTB.value = BLANK; u.uReveal.value = .17; u.uDim.value = .4; GROUND.map.visible = true; GROUND.map.children.forEach(c => { if (c !== GROUND.terr) c.visible = false; }); /* map.js can re-show its route trails */ }
   function groundOff() { if (!GROUND) return; const g = GROUND, u = g.terr.material.uniforms; u.uTA.value = g.TA; u.uTB.value = g.TB; u.uReveal.value = g.rev; u.uDim.value = g.dim; g.kids.forEach(([c, v]) => (c.visible = v)); if (A.st.active) g.map.visible = false; /* on exit prophecy.js has already restored the map */ GROUND = null; }
   function show() {
     S.active = true; group.visible = true; fx.visible = true; el.classList.add('intro'); FOG0.d = scene.fog.density; clearStage(); groundOn(); ensureDof(); if (dof) dof.enabled = true;
