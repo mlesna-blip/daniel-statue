@@ -62,8 +62,8 @@ const $ = s => ui.querySelector(s), range = $('input'), yrEl = $('.yr'), bar = $
 
 // ---------- weighted rotation: jumps tween with ease-in-out (duration grows with angle, avg <= ~90 deg/s); slider/play follow a damped spring
 const rot = { shown: ab.phiOf(2026), tw: null }, offs = {}, offTw = {};
-const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const durFor = d => Math.min(3.6, Math.max(1.2, Math.abs(d) / 90));
+const easeIO = t => -(Math.cos(Math.PI * t) - 1) / 2; // sine ease-in-out: peak speed only ~1.6x the average, so it feels heavy but never snaps
+const durFor = d => Math.min(3.2, Math.max(1.4, Math.abs(d) / 55));
 function rotTo(phi) { const d = phi - rot.shown; if (Math.abs(d) < .05) { rot.tw = null; return; } rot.tw = { a: rot.shown, b: phi, t0: performance.now(), dur: durFor(d) }; }
 let follow = false;
 function setYear(y, fromSlider, jump = !fromSlider) { state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
