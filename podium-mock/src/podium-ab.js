@@ -303,7 +303,7 @@ function solidArc({ Rin, Rout, h, a0, a1, segs, bevel = .16, edge = .6, rows = 4
     g.computeVertexNormals(); const m = new THREE.Mesh(g, endMat || capMat); m.castShadow = m.receiveShadow = true; out.push(m); }
   return out;
 }
-function makeDisp(R, h, chips, depth, roughFrom, roughTo) {
+function makeDisp(R, h, chips, depth, roughFrom, roughTo, cover) {
   return (phi, y, r) => {
     let dr = 0, dy = 0; const hh = h / 2;
     if (r > R - .5) {
@@ -312,6 +312,9 @@ function makeDisp(R, h, chips, depth, roughFrom, roughTo) {
         dent = Math.min(dent, depth); dr -= dent * t; dy -= Math.sign(y) * dent * .55 * t; }
       const deg = phi / D2R; if (roughFrom != null && deg > roughFrom) { const a = Math.pow(Math.min(1, (deg - roughFrom) / (roughTo - roughFrom)), .8) * 1.1; dr -= a * (.35 + .65 * hash(Math.round(deg * 6), Math.round(y * 3))); }
     }
+    if (cover && r > RC + .3) { const deg = phi / D2R; let w = 0; // v8: blank stretches recede toward the core, bevelled step at the span ends
+      for (const [c0, c1] of cover) { const inA = c0 <= 0 ? deg >= c0 - 1 : deg >= c0 + .35 ? 1 : deg <= c0 - .35 ? 0 : (deg - (c0 - .35)) / .7; const inB = c1 >= END0 ? deg <= c1 + 9 : deg <= c1 - .35 ? 1 : deg >= c1 + .35 ? 0 : ((c1 + .35) - deg) / .7; const q = Math.min(typeof inA === 'number' ? inA : 1, typeof inB === 'number' ? inB : 1); w = Math.max(w, q); }
+      dr -= (1 - Math.max(0, Math.min(1, w))) * 1.5; }
     return [dr, dy];
   };
 }
@@ -426,8 +429,9 @@ function build() {
     const cracks = chips.map(c => [c.a / (2 * Math.PI) * W, c.edge ? 2 : Hh - 2, rr(Hh * .25, Hh * .8), c.edge ? Math.PI / 2 + rr(-.6, .6) : -Math.PI / 2 + rr(-.6, .6)]);
     for (let i = 0; i < Math.ceil(nChips / 3); i++) cracks.push([rnd() * W * .9, rr(0, Hh), rr(Hh * .2, Hh * .5), rr(0, 6.3)]);
     const maps = ringMaps(R, h, { paint, cracks, lip: h > 10 ? .55 : .35, normal: h > 10 ? 3.4 : 2.6 });
-    const disp = makeDisp(R, h, chips, h > 10 ? .7 : .45, END0 + .5, END1);
-    solidArc({ Rin: RC, Rout: R, h, a0: A0, a1: A1, segs: h > 10 ? 900 : 640, rows: h > 10 ? 10 : 4, sideMat: ringMat(maps), capMat, endMat, disp }).forEach(m => { m.position.y = y + h / 2; rg.add(m); });
+    const cover = rid === 'L' ? null : SPANS[rid].cells.map(c => [c[0] <= -605 ? 0 : phiOf(c[0]), c[1] >= 2200 ? END1 : phiOf(c[1])]); rg.userData.cover = cover;
+    const disp = makeDisp(R, h, chips, h > 10 ? .7 : .45, END0 + .5, END1, cover);
+    solidArc({ Rin: RC, Rout: R, h, a0: A0, a1: A1, segs: h > 10 ? 900 : 2600, rows: h > 10 ? 10 : 4, sideMat: ringMat(maps), capMat, endMat, disp }).forEach(m => { m.position.y = y + h / 2; rg.add(m); });
     // start cap: a raised bronze block with its plaque
     const cm = capMaps(12 * D2R * (R + .45), h, capPaint);
     solidArc({ Rin: RC, Rout: R + .45, h, a0: C0, a1: 0, segs: 40, rows: 2, sideMat: ringMat(cm, { metalness: .82 }), capMat, endMat, uA0: C0, uA1: 0 }).forEach(m => { m.position.y = y + h / 2; m.userData.cap = 1; rg.add(m); });

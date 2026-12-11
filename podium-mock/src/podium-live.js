@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261210pm5';
+const V = '20261211am1';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -51,7 +51,7 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="pm-ttl">Podium mock · v7</div>
+ui.innerHTML = `<div class="pm-ttl">Podium mock · v8</div>
 <div class="sw"><button data-m="h">History</button><button data-m="p">Prophecy</button></div>
 <div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
 <div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
@@ -123,7 +123,7 @@ function pickInfo(hit) { let o = hit.object; while (o && !(o.userData && o.userD
   if (isCap) return { rg, card: ring, eyebrow: 'Ring · ' + eyebrow, a0: CA[0], a1: CA[1] };
   if (deg >= END0 - .5) return { rg, card: CARDS.ERA.end, a0: END0 * D2R, a1: ab.END1 * D2R };
   const y = yOfPhi(deg), cells = ab.SPANS[rid].cells; const i = cells.findIndex(c => y >= c[0] && y < c[1]);
-  if (i < 0) return { rg, card: ring, eyebrow: 'Ring · ' + eyebrow, a0: 0, a1: END0 * D2R };
+  if (i < 0) return null; // v8: recessed blank stretches are not clickable
   const cc = CARDS.RINGS[rid + ':' + i] || ring; return { rg, card: cc, eyebrow: cc === ring ? 'Ring · ' + eyebrow : ring.title, a0: ab.phiOf(cells[i][0]) * D2R, a1: ab.phiOf(cells[i][1]) * D2R };
 }
 const THREE = await import('three'); const ray = new THREE.Raycaster(), ndc = { x: 0, y: 0 };
