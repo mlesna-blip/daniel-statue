@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261210pm3';
+const V = '20261210pm4';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -51,7 +51,7 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="pm-ttl">Podium mock · v5</div>
+ui.innerHTML = `<div class="pm-ttl">Podium mock · v6</div>
 <div class="sw"><button data-m="h">History</button><button data-m="p">Prophecy</button></div>
 <div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
 <div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
@@ -64,10 +64,14 @@ const $ = s => ui.querySelector(s), range = $('input'), yrEl = $('.yr'), bar = $
 const rot = { shown: ab.phiOf(2026), tw: null }, offs = {}, offTw = {};
 const easeIO = t => -(Math.cos(Math.PI * t) - 1) / 2; // sine ease-in-out: peak speed only ~1.6x the average, so it feels heavy but never snaps
 const durFor = d => Math.min(3.2, Math.max(1.4, Math.abs(d) / 55));
-function rotTo(phi) { const d = phi - rot.shown; if (Math.abs(d) < .05) { rot.tw = null; return; } rot.tw = { a: rot.shown, b: phi, t0: performance.now(), dur: durFor(d) }; }
+const RING_ORDER = ['y1290', 'y1260', 'd2300', 'w70', 'L', 'd7', 'd8', 'd11']; // bottom -> top; the stagger runs from the ring that moves first
+function rotTo(phi, stagger) { const d = phi - rot.shown; if (Math.abs(d) < .05) { rot.tw = null; return; } const now = performance.now();
+  const base = {}; RING_ORDER.forEach(id => (base[id] = rotAt(id, now)));
+  const order = d > 0 ? RING_ORDER.slice().reverse() : RING_ORDER; const delay = {}; let acc = 0; order.forEach((id, i) => { delay[id] = acc; acc += 40 + Math.random() * 40; });
+  rot.tw = { a: rot.shown, b: phi, t0: now, dur: durFor(d), stagger: !!stagger, delay, base }; if (stagger) grindStart(2.6); else grindStart(1); }
 let follow = false;
 function setYear(y, fromSlider, jump = !fromSlider) { state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
-  if (jump) { follow = false; rotTo(ab.phiOf(state.year)); } else { follow = true; rot.tw = null; } }
+  if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
@@ -78,7 +82,7 @@ function fadeTo(v) { if (fade.v1 === v) return; fade = { v0: music.volume, v1: v
 setInterval(() => { const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.min(1, (performance.now() - fade.t0) / 2000); // ~2 s fades on the wall clock
   music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)); if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
 function syncSnd() { sndBtn.textContent = muted ? '♪ Sound off' : '♪ Sound on'; sndBtn.classList.toggle('off', muted); }
-sndBtn.addEventListener('click', () => { muted = !muted; syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
+sndBtn.addEventListener('click', () => { muted = !muted; if (muted) [...active].forEach(a => a.pause()); syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
 function setMode(p) {
   state.target = p ? 1 : 0; bar.classList.toggle('off', !p);
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
@@ -89,9 +93,9 @@ function setMode(p) {
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
 range.addEventListener('input', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
 ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(+b.dataset.y); if (state.target === 0) setMode(true); }));
-const step = d => { const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
+let wantStagger = false; const step = d => { wantStagger = true; const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
 $('[data-a=prev]').addEventListener('click', () => step(-1)); $('[data-a=next]').addEventListener('click', () => step(1));
-playBtn.addEventListener('click', () => { state.playing = !state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); playBtn.textContent = state.playing ? '❚❚ Pause' : '▶ Play'; });
+playBtn.addEventListener('click', () => { state.playing = !state.playing; wantStagger = state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); playBtn.textContent = state.playing ? '❚❚ Pause' : '▶ Play'; });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeCard(); return; } if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return; if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } else if (e.key === ' ') { if (state.target) playBtn.click(); e.preventDefault(); } else if (e.key.toLowerCase() === 'p') setMode(state.target ? false : true); });
 ['pointerdown', 'wheel'].forEach(ev => world.renderer.domElement.addEventListener(ev, () => { fly = null; }, { passive: true }));
 
@@ -131,12 +135,33 @@ addEventListener('pointerdown', e => { if (e.target !== cvs || e.button !== 0) r
   let rg = h.object; while (rg && !(rg.userData && rg.userData.rid)) rg = rg.parent; e.stopPropagation(); e.preventDefault(); fly = null;
   drag = { rg, rid: rg.userData.rid, x0: e.clientX, y0: e.clientY, off0: offs[rg.userData.rid] || 0, moved: false, hit: h }; delete offTw[drag.rid]; }, { capture: true });
 addEventListener('pointermove', e => {
-  if (drag) { const dx = e.clientX - drag.x0; if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 5) { drag.moved = true; if (!pinned) ab.setHL(null); } if (drag.moved) { offs[drag.rid] = drag.off0 + dx * .0045; cvs.style.cursor = 'grabbing'; } return; }
+  if (drag) { const dx = e.clientX - drag.x0; if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 5) { drag.moved = true; grindStart(1); drag.grind = playSfx(SFX.grind[Math.floor(Math.random() * 5)], .4); if (!pinned) ab.setHL(null); } if (drag.moved) { offs[drag.rid] = drag.off0 + dx * .0045; cvs.style.cursor = 'grabbing'; } return; }
   if (e.target !== cvs) return; const t = performance.now(); if (t - hoverT < 50) return; hoverT = t; const h = hitAt(e.clientX, e.clientY);
   cvs.style.cursor = h ? 'pointer' : ''; if (pinned) return; const info = h && pickInfo(h); if (info) ab.setHL(info.rg, info.a0, info.a1); else ab.setHL(null); }, { capture: true });
 addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; cvs.style.cursor = '';
-  if (!d.moved) { const info = pickInfo(d.hit); if (info) openCard(info); return; }
-  const o = offs[d.rid] || 0; if (Math.abs(o) > 1e-3) offTw[d.rid] = { a: o, t0: performance.now(), dur: durFor(o / D2R) }; }, { capture: true });
+  if (d.moved) { fadeOutSfx(d.grind); } if (!d.moved) { const info = pickInfo(d.hit); if (info) openCard(info); return; }
+  const o = offs[d.rid] || 0; if (Math.abs(o) > 1e-3) { grindStart(1); offTw[d.rid] = { a: o, t0: performance.now(), dur: durFor(o / D2R) }; } }, { capture: true });
+
+// ---------- v6 sfx: grinding while rings turn, click on UI buttons (all respect the ♪ Sound toggle)
+const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/grind-${i}.mp3?v=${V}`); a.preload = 'auto'; return a; }), click: new Audio(`audio/sfx/click.mp3?v=${V}`) };
+SFX.click.preload = 'auto'; const active = new Set(); const sfxLog = window.__sfxLog = [];
+function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); a.volume = vol; a.play().then(() => sfxLog.push([Math.round(performance.now()), src.src.split('/').pop().split('?')[0], vol])).catch(e => sfxLog.push(['fail', e.message])); active.add(a); a.onended = () => active.delete(a); return a; }
+function fadeOutSfx(a, ms = 350) { if (!a) return; const v0 = a.volume, t0 = performance.now(); const k = setInterval(() => { const q = (performance.now() - t0) / ms; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(k); a.pause(); active.delete(a); } }, 30); }
+let grindTimers = [];
+function grindStart(n = 1) { grindTimers.forEach(clearTimeout); grindTimers = []; const pick = () => SFX.grind[Math.floor(Math.random() * 5)];
+  if (n > 1) grindStart.loop = setInterval(() => { if (!muted && ![...active].some(a => /grind/.test(a.src))) playSfx(pick(), .32); }, 1100);
+  grindTimers.push(setTimeout(() => playSfx(pick(), n > 1 ? .34 : .5), 0)); if (n > 1) for (let i = 1; i < 3; i++) grindTimers.push(setTimeout(() => playSfx(pick(), .22), 120 + i * (90 + Math.random() * 120))); }
+function grindStop() { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); [...active].forEach(a => { if (/grind/.test(a.src)) fadeOutSfx(a); }); }
+ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.classList.contains('pm-snd') && !b.classList.contains('x')) playSfx(SFX.click, .55); }, true);
+
+// ---------- v6 stagger helpers
+function rotAt(id, now) { const tw = rot.tw; if (!tw) return rot.shown; const el = (now - tw.t0) / 1000; if (!tw.stagger) return rot.shown; const q = (el - tw.delay[id] / 1000) / tw.dur; return q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); }
+let playOn = false; const hist2 = [];
+function playLag(now, stag) { // Play: continuous motion; each ring follows the stack with a small time lag (40-80 ms steps)
+  if (!playOn) { playOn = true; grindStart(2.2); }
+  hist2.push([now, rot.shown]); while (hist2.length > 2 && hist2[1][0] < now - 1200) hist2.shift();
+  let acc = 0; RING_ORDER.forEach((id, i) => { if (i) acc += 40 + ((i * 37) % 40); const t = now - acc; let v = hist2[0][1]; for (let j = 1; j < hist2.length; j++) { if (hist2[j][0] >= t) { const [ta, va] = hist2[j - 1], [tb, vb] = hist2[j]; v = va + (vb - va) * (tb > ta ? (t - ta) / (tb - ta) : 1); break; } v = hist2[j][1]; } stag[id] = v; });
+}
 
 // start: History, drum flush, statue low
 setYear(2026, false, false); rot.shown = ab.phiOf(2026); window.__ab.apply(0, 2026, rot.shown, offs); state.s = 0; syncSnd();
@@ -151,16 +176,22 @@ function tick(now) {
   if (state.playing && !rot.tw) { const f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f), false, false); if (state.year >= Y1) { state.playing = false; playBtn.textContent = '▶ Play'; } }
   // drum rotation
   const tgt = ab.phiOf(state.year);
-  if (rot.tw) { const q = (now - rot.tw.t0) / 1000 / rot.tw.dur; rot.shown = rot.tw.a + (rot.tw.b - rot.tw.a) * easeIO(Math.min(1, q)); if (q >= 1) { rot.shown = rot.tw.b; rot.tw = null; } }
-  else if (follow) { const k = 1 - Math.exp(-dt * 5); rot.shown += (tgt - rot.shown) * k; if (Math.abs(tgt - rot.shown) < .01) rot.shown = tgt; }
+  const stag = {};
+  if (rot.tw) { const tw = rot.tw, el = (now - tw.t0) / 1000; rot.shown = tw.a + (tw.b - tw.a) * easeIO(Math.min(1, el / tw.dur));
+    let done = el >= tw.dur;
+    if (tw.stagger) { RING_ORDER.forEach(id => { const q = (el - tw.delay[id] / 1000) / tw.dur; stag[id] = q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); if (q < 1) done = false; }); }
+    if (done) { rot.shown = tw.b; rot.tw = null; grindStop(); } }
+  else if (follow) { const k = 1 - Math.exp(-dt * 5); rot.shown += (tgt - rot.shown) * k; if (Math.abs(tgt - rot.shown) < .01) { rot.shown = tgt; if (!state.playing) grindStop(); } }
   else if (Math.abs(tgt - rot.shown) > .05) rotTo(tgt);
-  for (const id in offTw) { const q = offTw[id], k = (now - q.t0) / 1000 / q.dur; offs[id] = q.a * (1 - easeIO(Math.min(1, k))); if (k >= 1) { offs[id] = 0; delete offTw[id]; } }
+  if (state.playing) { playLag(now, stag); } else if (playOn) { playOn = false; grindStop(); }
+  offs.__stag = stag;
+  for (const id in offTw) { if (id === '__stag') continue; const q = offTw[id], k = (now - q.t0) / 1000 / q.dur; offs[id] = q.a * (1 - easeIO(Math.min(1, k))); if (k >= 1) { offs[id] = 0; delete offTw[id]; grindStop(); } }
   // music fade (~2 s)
   const ds = state.target - state.s; if (Math.abs(ds) > 1e-4) state.s += Math.sign(ds) * Math.min(Math.abs(ds), dt / 2.6); else state.s = state.target;
-  const key = state.s.toFixed(4) + '|' + state.year + '|' + rot.shown.toFixed(3) + '|' + Object.values(offs).map(v => v.toFixed(4)).join(','); if (key !== lastKey) { lastKey = key; window.__ab.apply(ease(state.s), state.year, rot.shown, offs); }
-  ab.fogTick(T);
+  const key = state.s.toFixed(4) + '|' + state.year + '|' + rot.shown.toFixed(3) + '|' + Object.entries(offs).map(([k, v]) => k === '__stag' ? Object.values(v).map(x => x.toFixed(3)).join(',') : (+v).toFixed(4)).join(','); if (key !== lastKey) { lastKey = key; window.__ab.apply(ease(state.s), state.year, rot.shown, offs); }
+  
   if (fly) { fly.t += dt / fly.dur; const k = ease(Math.min(1, fly.t)); world.camera.position.lerpVectors(fly.p0, fly.p1, k); world.controls.target.lerpVectors(fly.t0, fly.t1, k); if (fly.t >= 1) fly = null; }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__pmLive = { state, setYear, setMode, stopFly() { fly = null; }, rot, offs, music, openCard, pickInfo, hitAt, closeCard, get muted() { return muted; } };
+window.__pmLive = { state, setYear, setMode, stopFly() { fly = null; }, rot, offs, music, sfxLog: window.__sfxLog, openCard, pickInfo, hitAt, closeCard, get muted() { return muted; } };

@@ -255,6 +255,20 @@ function labelTexture(yr, king, note) {
   return mkTex(c);
 }
 
+
+// v6: flat 2D plaque texture (world-space plane, not billboarded)
+function plaqueTexture(yr, king, note) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, '#3a2a1c'); g.addColorStop(1, '#1d140d'); x.fillStyle = g; x.fillRect(0, 0, 1024, 300);
+  x.strokeStyle = '#b9964f'; x.lineWidth = 8; x.strokeRect(14, 14, 996, 272); x.strokeStyle = 'rgba(185,150,79,.45)'; x.lineWidth = 3; x.strokeRect(26, 26, 972, 248);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#f2d48a'; fitText(x, yr, 940, 140, 700); x.fillText(yr, 512, note ? 92 : 104);
+  x.fillStyle = '#e7d3a6'; fitText(x, king, 940, 52, 600); x.fillText(king, 512, note ? 190 : 208); if (note) { x.fillStyle = '#b9a67c'; fitText(x, note, 940, 36, 500, 'italic'); x.fillText(note, 512, 244); }
+  const t = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+}
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 // ---------- build the stack (v4): solid arc rings on a solid core, open slot = start/end of time
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const BELOW = ['y1290', 'y1260', 'd2300', 'w70'], ABOVE = ['d7', 'd8', 'd11'];
@@ -435,35 +449,23 @@ function build() {
   const fixed = new THREE.Group(); stack.add(fixed);
   const p1 = blockDisc(R_S + 1.2); p1.position.y = H - .5; fixed.add(p1); // rim block tops ~H+1.6, inner pavers ~H+1.0
   // v5 marker: matte bronze pyramid pushed to the wall; a small housing with a lit slit sends a beam up the drum face ("you are here")
-  const mk = makeMarker(); mk.scale.setScalar(.36); mk.position.set(0, TOP + 1.4, CZ + R_L + 6.2); add(mk);
+  const mk = makeMarker(); mk.scale.setScalar(.36); mk.position.set(0, TOP + 1.4, CZ + R_L + 1.4); add(mk);
   mk.children[0].material = new THREE.MeshStandardMaterial({ color: 0x3d2e20, roughness: .72, metalness: .45, map: grimeTex });
-  const hous = new THREE.Group(); hous.position.set(0, TOP, CZ + R_L + 2.6); add(hous);
-  const hm = new THREE.MeshStandardMaterial({ color: 0x2c2117, roughness: .65, metalness: .6, map: grimeTex });
-  for (const sx of [-1, 1]) { const blk = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.6, 2.8), hm); blk.position.set(sx * 1.05, 1.3, 0); blk.castShadow = blk.receiveShadow = true; hous.add(blk); }
-  const back = new THREE.Mesh(new THREE.BoxGeometry(.5, 2.6, .5), hm); back.position.set(0, 1.3, -1.15); hous.add(back);
-  const slitMat = new THREE.MeshBasicMaterial({ color: 0xffc37a, toneMapped: false, fog: false });
-  const slitF = new THREE.Mesh(new THREE.PlaneGeometry(.38, 2.5), slitMat); slitF.position.set(0, 1.3, .9); hous.add(slitF);
-  const slitT = new THREE.Mesh(new THREE.PlaneGeometry(.38, 2.4), slitMat); slitT.rotation.x = -Math.PI / 2; slitT.position.set(0, 2.55, -.1); hous.add(slitT);
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(.38, 2.5, 2), new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false, fog: false })); inner.position.set(0, 1.3, -.1); hous.add(inner);
   const bt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); const im = x.createImageData(128, 512);
     for (let yy = 0; yy < 512; yy++) for (let xx = 0; xx < 128; xx++) { const u = (xx - 63.5) / 64, v = 1 - yy / 511; const core = Math.exp(-u * u / .006), wing = Math.exp(-u * u / .09) * .35; const fall = Math.pow(1 - v, .5) * .75 + .25 * Math.exp(-v * 9); const a = Math.min(1, (core + wing) * fall); const i = (yy * 128 + xx) * 4; im.data[i] = 255; im.data[i + 1] = 214 + 30 * core; im.data[i + 2] = 150 + 70 * core; im.data[i + 3] = a * 255; }
     x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const beamMat = new THREE.MeshBasicMaterial({ map: bt, color: 0xffc888, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
-  const hair = new THREE.Group(); hair.position.set(0, TOP + 2.4, CZ + R_L + 1.35); add(hair); const BH = H - .8;
+  const hair = new THREE.Group(); hair.position.set(0, TOP + .05, CZ + R_L + .7); add(hair); const BH = H - .1;
   [[2.2, 0, 1], [2.2, Math.PI / 2, .5], [5.5, 0, .35]].forEach(([w, ry, op]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, BH), beamMat.clone()); m.material.opacity = .8 * op; m.geometry.translate(0, BH / 2, 0); m.rotation.y = ry; m.renderOrder = 45; hair.add(m); });
   const beamL = new THREE.SpotLight(0xffc37a, 170, 120, THREE.MathUtils.degToRad(1.6), .6, 1.2); beamL.position.set(0, TOP + 1, CZ + R_L + 9); beamL.target.position.set(0, TOP + H + 2, CZ + R_L - 1.5); add(beamL); add(beamL.target); hair.userData.light = beamL;
-  const lblMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false }); const lbl = new THREE.Sprite(lblMat); lbl.renderOrder = 46; lbl.scale.set(20, 5.9, 1); lbl.position.set(14.5, TOP + 3.2, CZ + R_L + 12); add(lbl);
-  const glow = new THREE.PointLight(0xffb050, 45, 14, 1.8); glow.position.set(0, TOP + 3, CZ + R_L + 4.5); add(glow);
-  // v5 fog: a few large soft sprites drifting around the base and lower drum (low opacity, kept off the front so ring text and the beam stay clear)
-  const fogT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-  const fogG = new THREE.Group(); fogG.position.z = CZ; add(fogG); const fogs = [];
-  for (let i = 0; i < 38; i++) { let a; do a = rr(-180, 180); while (Math.abs(a) < 12); const r = rr(50, 88), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogT, color: 0xa89a88, transparent: true, opacity: rr(.13, .24), depthWrite: false, fog: false }));
-    sp.scale.set(rr(30, 50), rr(7, 12), 1); sp.position.set(Math.sin(a * D2R) * r, TOP + rr(1, 5), Math.cos(a * D2R) * r); sp.renderOrder = 41; sp.userData = { a, r, w: rr(-1.2, 1.2) }; fogG.add(sp); fogs.push(sp); }
-  const hlMat = new THREE.MeshBasicMaterial({ color: 0xffdca8, transparent: true, opacity: .08, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
-  const hl = new THREE.Mesh(new THREE.BufferGeometry(), hlMat); hl.renderOrder = 44; hl.visible = false;
+  // v6: flat plaque at the top of the beam, centred on it, fixed in world space facing outward
+  const lblMat = new THREE.MeshBasicMaterial({ transparent: true, fog: false, toneMapped: false }); const lbl = new THREE.Mesh(new THREE.PlaneGeometry(26, 7.6), lblMat); lbl.renderOrder = 46; lbl.position.set(0, TOP + H + 4.0, CZ + R_L + 1.6); add(lbl);
+  const plBack = new THREE.Mesh(new THREE.BoxGeometry(26.5, 8.1, .5), new THREE.MeshStandardMaterial({ color: 0x2a1f14, roughness: .7, metalness: .5 })); plBack.position.set(0, 0, -.28); lbl.add(plBack); lbl.userData.back = plBack;
+  const glow = new THREE.PointLight(0xffb050, 14, 8, 1.8); glow.position.set(0, TOP + 1.2, CZ + R_L + 1.2); add(glow);
+  const hl = new THREE.Group(); hl.visible = false;
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
   const rimL = new THREE.DirectionalLight(0xffa860, 1.3); rimL.position.set(40, 160, -120); add(rimL);
-  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs, hl, hous, beamL };
+  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs: [], hl, beamL };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(k === id && lit ? 3.4 : 1.8)); }
@@ -472,9 +474,9 @@ function apply(s, year, phiShown, offs) {
   O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false;
   if (window.glyphs) { window.glyphs.update = () => {}; window.glyphs.slots.forEach(q => (q.sp.visible = false)); }
   b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = TOP - 1.2 + s * H;
-  b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => (rg.rotation.y = (offs && offs[rg.userData.rid]) || 0));
-  const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.hous.visible = b.beamL.visible = on;
-  if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = labelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
+  b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => { const id = rg.userData.rid, st = offs && offs.__stag && offs.__stag[id]; rg.rotation.y = ((offs && offs[id]) || 0) + (st != null ? -(st - (phiShown ?? phiOf(year))) * Math.PI / 180 : 0); });
+  const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on;
+  if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = plaqueTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   beastReset(); brazierRing(86, TOP, 40);
   for (const id in BEASTS) beastAt(id, BEASTS[id], 72, TOP, BEASTS[id] * Math.PI / 180, 1.25); // v4: face radially outward
   beastLight(on ? kingAt(year).beast : null, on);
@@ -482,6 +484,17 @@ function apply(s, year, phiShown, offs) {
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
 function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }
-function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.geometry.dispose(); hl.geometry = new THREE.CylinderGeometry(u.R + .75, u.R + .75, u.h + .1, Math.max(8, Math.round((a1 - a0) * 60)), 1, true, a0, a1 - a0); if (hl.parent !== rg) rg.add(hl); hl.position.y = u.y0 + u.h / 2; hl.visible = true; }
+const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .95, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
+function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.children.slice().forEach(c => { c.geometry.dispose(); hl.remove(c); });
+  const Ro = u.R + .35, hh = u.h / 2 - (u.h > 10 ? .8 : .35), d = a1 - a0, cr = Math.min(.12, (a1 - a0) * .1, hh * .4 / Ro); // corner radius in radians / units
+  const P = (a, y) => new THREE.Vector3(Math.sin(a) * Ro, y, Math.cos(a) * Ro); const pts = [];
+  // rounded rectangle on the cylinder: edges with quarter-ellipse corners
+  const segs = Math.max(6, Math.round(d * 80)), cs = 6;
+  const corner = (ca, cy, sa, sy, from) => { for (let k = 0; k <= cs; k++) { const t = from + k / cs * Math.PI / 2; pts.push(P(ca + Math.cos(t) * sa, cy + Math.sin(t) * sy)); } };
+  pts.push(P(a0, -hh + cr * hh)); pts.push(P(a0, hh - cr * hh)); corner(a0 + cr, hh - cr * hh, -cr, cr * hh, Math.PI);
+  for (let i = 1; i < segs; i++) pts.push(P(a0 + cr + (d - 2 * cr) * i / segs, hh)); corner(a1 - cr, hh - cr * hh, cr, cr * hh, Math.PI / 2);
+  pts.push(P(a1, -hh + cr * hh)); corner(a1 - cr, -hh + cr * hh, cr, -cr * hh, 0); for (let i = 1; i < segs; i++) pts.push(P(a1 - cr - (d - 2 * cr) * i / segs, -hh)); corner(a0 + cr, -hh + cr * hh, -cr, -cr * hh, -Math.PI / 2);
+  pts.push(pts[0].clone()); const lg = new LineGeometry(); lg.setPositions(pts.flatMap(v => [v.x, v.y, v.z])); const ln = new Line2(lg, hlLineMat); ln.computeLineDistances(); ln.renderOrder = 47; hl.add(ln);
+  if (hl.parent !== rg) rg.add(hl); hl.position.y = u.y0 + u.h / 2; hl.visible = true; }
 window.__ab = { get built() { return built; }, fogTick, setHL, END0, END1, SLOT1, SPANS, kingAt, label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, teardown() { added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
 export const ready = true;
