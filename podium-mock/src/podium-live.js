@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261211am1';
+const V = '20261211am2';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -51,7 +51,7 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="pm-ttl">Podium mock · v8</div>
+ui.innerHTML = `<div class="pm-ttl">Podium mock · v9</div>
 <div class="sw"><button data-m="h">History</button><button data-m="p">Prophecy</button></div>
 <div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
 <div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
@@ -84,6 +84,7 @@ setInterval(() => { const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.m
 function syncSnd() { sndBtn.textContent = muted ? '♪ Sound off' : '♪ Sound on'; sndBtn.classList.toggle('off', muted); }
 sndBtn.addEventListener('click', () => { muted = !muted; if (muted) [...active].forEach(a => a.pause()); syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
 function setMode(p) {
+  if ((p ? 1 : 0) !== state.target) playSfx(SFX.rise, .6); // v9: podium rise/lower sound
   state.target = p ? 1 : 0; bar.classList.toggle('off', !p);
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
   mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
@@ -143,7 +144,7 @@ addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = n
   const o = offs[d.rid] || 0; if (Math.abs(o) > 1e-3) { grindStart(1); offTw[d.rid] = { a: o, t0: performance.now(), dur: durFor(o / D2R) }; } }, { capture: true });
 
 // ---------- v6 sfx: grinding while rings turn, click on UI buttons (all respect the ♪ Sound toggle)
-const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/grind-${i}.mp3?v=${V}`); a.preload = 'auto'; return a; }), click: new Audio(`audio/sfx/click.mp3?v=${V}`) };
+const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/grind-${i}.mp3?v=${V}`); a.preload = 'auto'; return a; }), click: new Audio(`audio/sfx/click.mp3?v=${V}`), rise: new Audio(`audio/sfx/podium-rise.mp3?v=${V}`) };
 SFX.click.preload = 'auto'; const active = new Set(); const sfxLog = window.__sfxLog = [];
 function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); a.volume = vol; a.play().then(() => sfxLog.push([Math.round(performance.now()), src.src.split('/').pop().split('?')[0], vol])).catch(e => sfxLog.push(['fail', e.message])); active.add(a); a.onended = () => active.delete(a); return a; }
 function fadeOutSfx(a, ms = 350) { if (!a) return; const v0 = a.volume, t0 = performance.now(); const k = setInterval(() => { const q = (performance.now() - t0) / ms; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(k); a.pause(); active.delete(a); } }, 30); }

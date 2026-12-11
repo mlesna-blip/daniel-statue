@@ -314,7 +314,7 @@ function makeDisp(R, h, chips, depth, roughFrom, roughTo, cover) {
     }
     if (cover && r > RC + .3) { const deg = phi / D2R; let w = 0; // v8: blank stretches recede toward the core, bevelled step at the span ends
       for (const [c0, c1] of cover) { const inA = c0 <= 0 ? deg >= c0 - 1 : deg >= c0 + .35 ? 1 : deg <= c0 - .35 ? 0 : (deg - (c0 - .35)) / .7; const inB = c1 >= END0 ? deg <= c1 + 9 : deg <= c1 - .35 ? 1 : deg >= c1 + .35 ? 0 : ((c1 + .35) - deg) / .7; const q = Math.min(typeof inA === 'number' ? inA : 1, typeof inB === 'number' ? inB : 1); w = Math.max(w, q); }
-      dr -= (1 - Math.max(0, Math.min(1, w))) * 1.5; }
+      dr -= (1 - Math.max(0, Math.min(1, w))) * 3.0; }
     return [dr, dy];
   };
 }
