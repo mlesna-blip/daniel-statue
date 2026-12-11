@@ -496,7 +496,7 @@ function apply(s, year, phiShown, offs) {
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
 function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }
-const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .7, depthTest: true, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
+const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .4, depthTest: true, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
 function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.children.slice().forEach(c => { c.geometry.dispose(); hl.remove(c); });
   // v7: analytic rounded rectangle on the cylinder surface (independent of chips, dents, labels); offset outward past the raised relief
   const Ro = u.R + 1.6, hh = u.h / 2 - (u.h > 10 ? .7 : .28), dA = a1 - a0, halfW = dA / 2 * Ro, am = (a0 + a1) / 2;
