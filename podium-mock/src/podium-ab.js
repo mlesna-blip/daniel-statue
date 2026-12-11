@@ -72,7 +72,7 @@ function star(ctx, x, y, r, n = 8) { ctx.beginPath(); for (let i = 0; i < n * 2;
 function crescent(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(x, y - r * .38, r * .82, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // Build maps for one ring. spec.paint(hc, ac, u) draws height (gray, 128 = surface) and albedo; u = helpers.
 function ringMaps(R, h, spec) {
-  const W = PXW, H = Math.round(W * h / (2 * Math.PI * R)), ppu = H / h; const px = y => phiOf(y) / 360 * W;
+  const W = spec.W || PXW, H = Math.round(W * h / (2 * Math.PI * R)), ppu = H / h; const px = y => phiOf(y) / 360 * W;
   const hc = document.createElement('canvas'), ac = document.createElement('canvas'); hc.width = ac.width = W; hc.height = ac.height = H; const hx = hc.getContext('2d'), ax = ac.getContext('2d');
   hx.fillStyle = 'rgb(128,128,128)'; hx.fillRect(0, 0, W, H); ax.fillStyle = spec.base || T.base; ax.fillRect(0, 0, W, H);
   // casting pits + hammer marks
@@ -120,6 +120,11 @@ function motifs(u, x0, x1, y, s, kind) {
 }
 function compassArcs(u, x0, x1) { const { hx, H } = u; hx.save(); hx.strokeStyle = 'rgba(150,150,150,.55)'; hx.lineWidth = 2; for (let x = x0 + 300; x < x1 - 200; x += rr(500, 900)) { const r = rr(H * .6, H * 1.3); hx.beginPath(); hx.arc(x, H * rr(.3, 1.4), r, Math.PI * 1.1, Math.PI * 1.9); hx.stroke(); } hx.restore(); }
 
+// rough, unfinished rock: where the timeline runs out (end side of the slot)
+const END0 = 330, END1 = 338, SLOT1 = 348; // degrees: timeline ends at 330 (AD 2200 on the site scale), rough until 338, open slot 338-348, start cap 348-360
+function rough(u, x0, x1) { const { hx, ax, H } = u; const g = ax.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#6f685a'); g.addColorStop(1, '#4b453b'); ax.fillStyle = g; ax.fillRect(x0, 0, x1 - x0, H);
+  hx.save(); hx.beginPath(); hx.rect(x0, 0, x1 - x0, H); hx.clip(); for (let i = 0; i < (x1 - x0) * H / 260; i++) { const v = Math.round(rr(70, 200)); hx.fillStyle = `rgb(${v},${v},${v})`; hx.beginPath(); hx.ellipse(rr(x0, x1), rr(0, H), rr(4, 26), rr(3, 18), rr(0, 3), 0, 7); hx.fill(); } hx.restore();
+  ax.save(); ax.globalAlpha = .5; for (let i = 0; i < (x1 - x0) * H / 900; i++) { ax.fillStyle = rnd() < .5 ? '#2e2a24' : '#8a8270'; ax.beginPath(); ax.ellipse(rr(x0, x1), rr(0, H), rr(3, 14), rr(2, 9), rr(0, 3), 0, 7); ax.fill(); } ax.restore(); }
 // ---- ring content
 const MARKS = [[-605, '605 BC'], [-539, '539'], [-457, '457'], [-331, '331'], [-168, '168'], [31, 'AD 31'], [476, '476'], [538, '538'], [1798, '1798'], [1844, '1844'], [2026, 'TODAY']];
 function paintMain(chips) {
@@ -128,21 +133,19 @@ function paintMain(chips) {
     compassArcs(u, 0, W);
     KING.forEach((k, i) => {
       const X0 = px(k.y0), X1 = px(k.y1); ax.save();
-      if (k.fade) { const g = ax.createLinearGradient(X0, 0, X1, 0); g.addColorStop(0, ERA_T[k.id]); g.addColorStop(.45, ERA_T[k.id]); g.addColorStop(1, T.dark); ax.fillStyle = g; } else ax.fillStyle = ERA_T[k.id];
+      if (k.fade) { const g = ax.createLinearGradient(X0, 0, X1, 0); g.addColorStop(0, ERA_T[k.id]); g.addColorStop(.4, ERA_T[k.id]); g.addColorStop(1, '#6f685a'); ax.fillStyle = g; } else ax.fillStyle = ERA_T[k.id];
       ax.globalAlpha = .9; ax.fillRect(X0, 0, X1 - X0, H); ax.restore();
       if (k.id === 'divided') { noiseLayer(ax, W, H, 30, 0); ax.save(); ax.globalAlpha = .45; for (let j = 0; j < 160; j++) { ax.fillStyle = rnd() < .5 ? '#3f3a34' : '#7a6048'; ax.beginPath(); ax.ellipse(rr(X0, X1), rr(0, H), rr(20, 90), rr(10, 40), rr(0, 3), 0, 7); ax.fill(); } ax.restore(); }
       if (i) divider(u, X0);
       const cx = (X0 + X1) / 2, w = X1 - X0;
       engrave(u, k.yrs + (k.part ? '  ·  ' + k.part.toUpperCase() : ''), cx, yOf(5.0), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' });
       motifs(u, X0, X1, yOf(6.9), ppu * .55, 'dots'); motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs');
-      if (k.fade) engrave(u, 'day and hour unknown · Matt 24:36', cx, yOf(3.2), ppu * 1.0, { align: 'center', maxW: w * .9, weight: 500 });
+      if (k.fade) engrave(u, 'DAY AND HOUR UNKNOWN · MATT 24:36', cx, yOf(2.9), ppu * 1.35, { align: 'center', maxW: w * .92, weight: 700, col: '#d8c79c' });
     });
     // year ticks on the lower lip band
     MARKS.forEach(([y, t]) => { const X = px(y); hx.fillStyle = 'rgb(55,55,55)'; hx.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); ax.fillStyle = '#1a120b'; ax.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); engrave(u, t, X + 8, yOf(1.5), ppu * 1.25, { weight: 700, col: '#d8b872' }); });
     for (let y = -600; y <= 2100; y += 50) { const X = px(y); hx.fillStyle = 'rgb(80,80,80)'; hx.fillRect(X - 1, yOf(1.1), 2, ppu * .6); }
-    // gap: ring title
-    const g0 = ARC / 360 * W, g1 = W; ax.fillStyle = T.dark; ax.fillRect(g0, 0, g1 - g0, H); divider(u, g0);
-    engrave(u, 'DANIEL 2', (g0 + g1) / 2, yOf(12), ppu * 4, { align: 'center', maxW: (g1 - g0) * .85 }); engrave(u, 'the great image', (g0 + g1) / 2, yOf(7.5), ppu * 1.6, { align: 'center', weight: 500 });
+    const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30); ax.fillStyle = T.dark; ax.fillRect(g1 + 30, 0, W - g1 - 30, H);
   };
 }
 const SPANS = { // S rings: [y0, y1, label, tone, half]
@@ -169,7 +172,7 @@ function paintS(id) {
       if (single || half !== undefined) engrave(u, txt.toUpperCase(), X0 + ppu * 1.2, (a + b) / 2 + 1, sz, { maxW: X1 - X0 - ppu * 2, col: '#d9bf86', depth: 92 });
       else engrave(u, txt.toUpperCase(), (X0 + X1) / 2, (a + b) / 2 + 1, sz, { align: 'center', maxW: X1 - X0 - ppu * 1.2, col: '#d9bf86', depth: 92 });
     });
-    const g0 = ARC / 360 * W; divider(u, g0); engrave(u, sp.title, (g0 + W) / 2, H / 2 + 1, (bot - top) * .7, { align: 'center', col: '#b89656', maxW: (W - g0) * .85 });
+    const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30);
   };
 }
 // ---- geometry: ring side with chipped edges + caps; chips are notches in the rim
@@ -252,35 +255,157 @@ function labelTexture(yr, king, note) {
   return mkTex(c);
 }
 
-// ---------- build the stack (v3)
+// ---------- build the stack (v4): solid arc rings on a solid core, open slot = start/end of time
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const BELOW = ['y1290', 'y1260', 'd2300', 'w70'], ABOVE = ['d7', 'd8', 'd11'];
+const D2R = Math.PI / 180, RC = 37; // core radius = floor of the slot and of the recessed gaps
 let built = null;
-function ringMat(maps, extra = {}) { return new THREE.MeshStandardMaterial({ map: maps.map, normalMap: maps.normalMap, normalScale: new THREE.Vector2(1, 1), roughnessMap: maps.roughnessMap, roughness: 1, metalness: .78, ...extra }); }
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+function ringMat(maps, extra = {}) { [maps.map, maps.normalMap, maps.roughnessMap].forEach(t => { t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; }); return new THREE.MeshStandardMaterial({ map: maps.map, normalMap: maps.normalMap, normalScale: new THREE.Vector2(1, 1), roughnessMap: maps.roughnessMap, roughness: 1, metalness: .78, ...extra }); }
+// A closed solid ring sector: outer face (textured) + top/inner/bottom (cap material) + flat end faces. Every piece is displaced by the same
+// function of (phi, y, r), so seams always coincide: chips are shallow dents, never holes.
+function solidArc({ Rin, Rout, h, a0, a1, segs, bevel = .16, edge = .6, rows = 4, sideMat, capMat, endMat, uA0 = 0, uA1 = Math.PI * 2, disp }) {
+  const hh = h / 2, side = [[Rout, -hh + bevel], [Rout, -hh + edge]]; for (let i = 1; i < rows; i++) side.push([Rout, -hh + edge + (h - 2 * edge) * i / rows]); side.push([Rout, hh - edge], [Rout, hh - bevel]);
+  const rest = [[Rout, hh - bevel], [Rout - bevel, hh], [Rin, hh], [Rin, -hh], [Rout - bevel, -hh], [Rout, -hh + bevel]];
+  const out = [];
+  const lathe = (pts, mat, uvSide) => {
+    const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs, a0, a1 - a0); const p = g.attributes.position, uv = g.attributes.uv, n = pts.length;
+    for (let i = 0; i <= segs; i++) { const phi = a0 + (a1 - a0) * i / segs; for (let j = 0; j < n; j++) { const k = i * n + j; let [r, y] = pts[j]; if (disp) { const d = disp(phi, y, r); r += d[0]; y += d[1]; } p.setXYZ(k, r * Math.sin(phi), y, r * Math.cos(phi)); if (uvSide) uv.setXY(k, (phi - uA0) / (uA1 - uA0), (pts[j][1] + hh) / h); } }
+    g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; out.push(m);
+  };
+  lathe(side, sideMat, true); lathe(rest, capMat, false);
+  const prof = [...side, ...rest.slice(1, -1)];
+  for (const phi of [a0, a1]) { const g = new THREE.ShapeGeometry(new THREE.Shape(prof.map(([r, y]) => new THREE.Vector2(r, y)))); const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) { let r = p.getX(k), y = p.getY(k); if (disp) { const d = disp(phi, y, r); r += d[0]; y += d[1]; } p.setXYZ(k, r * Math.sin(phi), y, r * Math.cos(phi)); }
+    g.computeVertexNormals(); const m = new THREE.Mesh(g, endMat || capMat); m.castShadow = m.receiveShadow = true; out.push(m); }
+  return out;
+}
+function makeDisp(R, h, chips, depth, roughFrom, roughTo) {
+  return (phi, y, r) => {
+    let dr = 0, dy = 0; const hh = h / 2;
+    if (r > R - .5) {
+      const ay = Math.abs(y), t = ay > hh - .6 + 1e-3 ? (ay - (hh - .6)) / .6 : 0;
+      if (t > 0) { let dent = 0; chips.forEach(c => { if ((y > 0) !== !!c.edge) return; const da = Math.abs(((phi - c.a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI); const q = 1 - da / c.w; if (q > 0) dent = Math.max(dent, c.d * Math.min(1, q * 1.8) * (.8 + .2 * hash(Math.round(phi * 400), 1))); });
+        dent = Math.min(dent, depth); dr -= dent * t; dy -= Math.sign(y) * dent * .55 * t; }
+      const deg = phi / D2R; if (roughFrom != null && deg > roughFrom) { const a = Math.pow(Math.min(1, (deg - roughFrom) / (roughTo - roughFrom)), .8) * 1.1; dr -= a * (.35 + .65 * hash(Math.round(deg * 6), Math.round(y * 3))); }
+    }
+    return [dr, dy];
+  };
+}
+function makeChipsV4(n, maxD) { const out = []; for (let i = 0; i < n; i++) out.push({ a: rr(.3, (END0 - 10) * D2R), w: rr(.012, .03), d: rr(.25, maxD), edge: rnd() < .6 ? 1 : 0 }); return out; }
+// plain small canvas for a cap face (plaque)
+function capMaps(arcLen, h, paint) { return ringMaps(arcLen / (2 * Math.PI), h, { W: 1024, paint, cracks: [], lip: h > 10 ? .5 : .3, normal: 3 }); }
+
+// ---------- platform 1: the statue's round base, concentric wedge pavers (SIMPLE reference)
+let blockTex = null;
+function blockTexture() {
+  if (blockTex) return blockTex; const N = 512, c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = c.height = b.width = b.height = N; const x = c.getContext('2d'), y = b.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); noiseLayer(x, N, N, 24, .35, 'multiply'); noiseLayer(x, N, N, 4, .2, 'multiply');
+  y.fillStyle = 'rgb(160,160,160)'; y.fillRect(0, 0, N, N); noiseLayer(y, N, N, 3, .25); noiseLayer(y, N, N, 16, .2);
+  for (let i = 0; i < 9; i++) { y.strokeStyle = 'rgb(60,60,60)'; y.lineWidth = 1.4; crackPath(y, rr(0, N), rr(0, N), rr(40, 140), rr(0, 6.3), 1.4); x.strokeStyle = 'rgba(30,20,12,.6)'; x.lineWidth = 1; crackPath(x, rr(0, N), rr(0, N), rr(30, 90), rr(0, 6.3), 1); }
+  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(b); t1.colorSpace = THREE.SRGBColorSpace; [t1, t2].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 14, 1 / 14); t.anisotropy = 8; });
+  return (blockTex = { map: t1, bump: t2 });
+}
+function sectorShape(r0, r1, a0, a1) { const s = new THREE.Shape(); s.absarc(0, 0, r1, a0, a1, false); s.absarc(0, 0, r0, a1, a0, true); s.closePath(); return s; }
+function blockDisc(R) {
+  const bt = blockTexture(), tones = ['#4a3726', '#3f2f22', '#55402c'].map(c => new THREE.MeshStandardMaterial({ color: c, map: bt.map, bumpMap: bt.bump, bumpScale: .6, metalness: .45, roughness: .62 }));
+  const bands = [[0, 8.6, 1, 1.5], [8.6, 19.5, 12, 1.5], [19.5, 31.5, 20, 1.5], [31.5, R, 24, 2.1]], G = .42, per = [[], [], []];
+  bands.forEach(([r0, r1, n, hgt]) => { for (let i = 0; i < n; i++) {
+    let shape; if (n === 1) { shape = new THREE.Shape(); shape.absarc(0, 0, r1 - G / 2, 0, Math.PI * 2, false); }
+    else { const a0 = i / n * Math.PI * 2 + rr(-.02, .02) * 0, a1 = (i + 1) / n * Math.PI * 2; const ga = G / 2 / ((r0 + r1) / 2); shape = sectorShape(r0 + G / 2, r1 - G / 2, a0 + ga, a1 - ga); }
+    const g = new THREE.ExtrudeGeometry(shape, { depth: hgt - .3, bevelEnabled: true, bevelThickness: .15, bevelSize: .18, bevelSegments: 1, curveSegments: n === 1 ? 32 : Math.max(4, Math.round(36 / n * 2)) });
+    g.rotateX(-Math.PI / 2); g.translate(0, .15 + rr(-.04, .04), 0); per[Math.floor(rnd() * 3)].push(g); } });
+  const grp = new THREE.Group();
+  per.forEach((gs, k) => { if (!gs.length) return; const m = new THREE.Mesh(mergeGeometries(gs), tones[k]); m.castShadow = m.receiveShadow = true; grp.add(m); });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(R + .2, R + .2, 1.2, 128), new THREE.MeshStandardMaterial({ color: 0x0d0907, roughness: .95 })); base.position.y = .6; grp.add(base);
+  return grp; // top of the rim blocks at ~2.1, inner blocks ~1.5
+}
+
+// ---------- platform 2: the beasts' dais, small square-ish pavers with a stepped gold meander (BABYLONIAN reference)
+function daisTexture(R) {
+  const S = 3072, ppu = S / (2 * R), c = document.createElement('canvas'), hc = document.createElement('canvas'); c.width = c.height = hc.width = hc.height = S; const x = c.getContext('2d'), hx = hc.getContext('2d');
+  x.fillStyle = '#0f0a07'; x.fillRect(0, 0, S, S); hx.fillStyle = 'rgb(40,40,40)'; hx.fillRect(0, 0, S, S);
+  const cx = S / 2, cy = S / 2, G = .34 * ppu, RING = 3.1, BAND0 = 74;
+  const tonesD = ['#4a3828', '#3e2f22', '#523e2b', '#45352a', '#38291d'], GOLD = ['#b48c42', '#a27c36', '#c09a4c'];
+  // centre disc split by a faint cross (mostly under the drum)
+  const cR = 46 * ppu; for (let q = 0; q < 4; q++) { x.fillStyle = tonesD[q % 3]; hx.fillStyle = 'rgb(205,205,205)'; for (const c2 of [x, hx]) { c2.beginPath(); c2.moveTo(cx, cy); c2.arc(cx, cy, cR, q * Math.PI / 2 + .004, (q + 1) * Math.PI / 2 - .004); c2.closePath(); c2.fill(); } }
+  const rings = []; for (let r = 47.5; r + RING <= R - .3; r += RING) rings.push(r);
+  const nb = rings.filter(r => r >= BAND0).length;
+  rings.forEach((r0, ri) => { const r1 = r0 + RING, n = Math.round(2 * Math.PI * (r0 + r1) / 2 / RING), bi = r0 >= BAND0 ? rings.filter(r => r >= BAND0).indexOf(r0) : -1;
+    for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, am = (a0 + a1) / 2;
+      let col = tonesD[Math.floor(rnd() * tonesD.length)], hv = Math.round(rr(185, 215));
+      if (bi >= 0) { // stepped zigzag (battlement) in the outer band, 8 repeats
+        const u = (am / (Math.PI * 2) * 8) % 1, tri = 1 - Math.abs(2 * u - 1), row = Math.round(tri * (nb - 1)); const steps = Math.floor(u * 2 * (nb - 1) * 1.0);
+        if (bi === row || bi === row + 1 || (bi === 0 || bi === nb - 1) && (i % 2 === 0)) { col = GOLD[Math.floor(rnd() * 3)]; hv += 8; } }
+      else if (rnd() < .025) col = GOLD[Math.floor(rnd() * 3)];
+      const ga = G / 2 / ((r0 + r1) / 2 * ppu) * ppu;
+      for (const [c2, f] of [[x, col], [hx, `rgb(${hv},${hv},${hv})`]]) { c2.fillStyle = f; c2.beginPath(); c2.arc(cx, cy, (r1 - .17) * ppu, a0 + G / 2 / (r1 * ppu), a1 - G / 2 / (r1 * ppu)); c2.arc(cx, cy, (r0 + .17) * ppu, a1 - G / 2 / (r0 * ppu), a0 + G / 2 / (r0 * ppu), true); c2.closePath(); c2.fill(); }
+    } });
+  // faint cross on the centre disc
+  hx.fillStyle = 'rgb(70,70,70)'; hx.fillRect(cx - 2, cy - cR, 4, 2 * cR); hx.fillRect(cx - cR, cy - 2, 2 * cR, 4);
+  // bevel: soften the height, then grime, wear and a few cracks
+  const hb = document.createElement('canvas'); hb.width = hb.height = S; const hbx = hb.getContext('2d'); hbx.filter = 'blur(2.2px)'; hbx.drawImage(hc, 0, 0); hbx.filter = 'none';
+  noiseLayer(hbx, S, S, 3, .12); noiseLayer(hbx, S, S, 12, .1);
+  for (let i = 0; i < 40; i++) { hbx.strokeStyle = 'rgb(60,60,60)'; hbx.lineWidth = 1.4; const a = rr(0, 6.3), r = rr(48, R - 2) * ppu; crackPath(hbx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rr(20, 70), rr(0, 6.3), 1.4); }
+  noiseLayer(x, S, S, 50, .3, 'multiply'); noiseLayer(x, S, S, 6, .2, 'multiply');
+  const hd = hbx.getImageData(0, 0, S, S).data, ai = x.getImageData(0, 0, S, S), ad = ai.data; const nc = document.createElement('canvas'), rc = document.createElement('canvas'); nc.width = nc.height = rc.width = rc.height = S;
+  const ni = nc.getContext('2d').createImageData(S, S), ri = rc.getContext('2d').createImageData(S, S), nd = ni.data, rd = ri.data, k = 3.0;
+  for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) { const i = (yy * S + xx) * 4, hv = hd[i], xl = hd[(yy * S + Math.max(0, xx - 1)) * 4], xr = hd[(yy * S + Math.min(S - 1, xx + 1)) * 4], yu = hd[(Math.max(0, yy - 1) * S + xx) * 4], yd = hd[(Math.min(S - 1, yy + 1) * S + xx) * 4];
+    const dx = (xl - xr) / 255 * k, dy = (yd - yu) / 255 * k, l = Math.hypot(dx, dy, 1); nd[i] = (dx / l * .5 + .5) * 255; nd[i + 1] = (dy / l * .5 + .5) * 255; nd[i + 2] = (1 / l * .5 + .5) * 255; nd[i + 3] = 255;
+    const e = (hv - 150) / 105, m = e < 0 ? Math.max(.35, 1 + e * .6) : 1 + e * .35; ad[i] = Math.min(255, ad[i] * m); ad[i + 1] = Math.min(255, ad[i + 1] * m); ad[i + 2] = Math.min(255, ad[i + 2] * m);
+    const r = Math.max(.25, Math.min(.95, .6 - e * .25)) * 255; rd[i] = rd[i + 1] = rd[i + 2] = r; rd[i + 3] = 255; }
+  x.putImageData(ai, 0, 0); nc.getContext('2d').putImageData(ni, 0, 0); rc.getContext('2d').putImageData(ri, 0, 0);
+  const t = (cv, s) => { const q = new THREE.CanvasTexture(cv); if (s) q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; return q; };
+  return { map: t(c, true), normalMap: t(nc), roughnessMap: t(rc) };
+}
+function sideBlocks(R, h) { const W = 4096, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#0f0a07'; x.fillRect(0, 0, W, H);
+  for (let row = 0; row < 2; row++) { let px = row * 20; while (px < W) { const w = rr(40, 70); x.fillStyle = ['#4a3828', '#3e2f22', '#523e2b'][Math.floor(rnd() * 3)]; x.fillRect(px + 2, row * H / 2 + 2, w - 4, H / 2 - 4); px += w; } }
+  noiseLayer(x, W, H, 8, .3, 'multiply'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1); return t; }
+function dais2(R) {
+  const g = new THREE.Group(), m = daisTexture(R), top = new THREE.Mesh(new THREE.CircleGeometry(R, 160), new THREE.MeshStandardMaterial({ ...m, metalness: .45, roughness: 1, normalScale: new THREE.Vector2(1.2, 1.2) }));
+  top.rotation.x = -Math.PI / 2; top.position.y = TOP + .01; top.receiveShadow = true; g.add(top);
+  const side = new THREE.Mesh(new THREE.CylinderGeometry(R, R + .6, TOP, 160, 1, true), new THREE.MeshStandardMaterial({ map: sideBlocks(R, TOP), metalness: .4, roughness: .7 })); side.position.y = TOP / 2; side.receiveShadow = true; g.add(side);
+  return g;
+}
+
 function build() {
   SEED = 7;
   const root = new THREE.Group(); root.position.z = CZ; add(root);
-  const dai = dais([96, 93, 90]); dai.position.z = CZ; add(dai);
+  const dai = dais2(94); dai.position.z = CZ; add(dai);
   const stack = new THREE.Group(); root.add(stack); const spin = new THREE.Group(); stack.add(spin);
-  const gapMat = new THREE.MeshStandardMaterial({ color: 0x0b0806, roughness: .9, metalness: .2 });
+  const gapMat = new THREE.MeshStandardMaterial({ color: 0x060403, roughness: .95, metalness: .1, fog: false }), coreMat = new THREE.MeshStandardMaterial({ color: 0x020101, roughness: 1, metalness: 0, fog: false });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x2a1f15, roughness: .7, metalness: .6, side: THREE.DoubleSide });
+  relMat(T.gold); capMat.map = grimeTex; endMat.map = grimeTex;
+  const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
   let y = 0;
-  const gap = r => { const m = cyl(r - 2.2, r - 2.2, GAP, 160, false, gapMat, y + GAP / 2); spin.add(m); y += GAP; };
-  const ring = (R, h, paint, nChips, maxD) => {
-    const chips = makeChips(nChips, R, h, maxD); const W = PXW, Hh = Math.round(W * h / (2 * Math.PI * R));
-    const cracks = chips.map(c => { const u = ((c.a / (2 * Math.PI)) % 1 + 1) % 1; return [u * W, c.edge ? 2 : Hh - 2, rr(Hh * .25, Hh * .8), c.edge ? Math.PI / 2 + rr(-.6, .6) : -Math.PI / 2 + rr(-.6, .6)]; });
-    for (let i = 0; i < Math.ceil(nChips / 3); i++) cracks.push([rnd() * W, rr(0, Hh), rr(Hh * .2, Hh * .5), rr(0, 6.3)]);
+  const gap = r => { solidArc({ Rin: RC, Rout: r - 2.2, h: GAP, a0: C0, a1: A1, segs: 240, bevel: .05, edge: .2, rows: 1, sideMat: gapMat, capMat: gapMat, endMat: gapMat }).forEach(m => { m.position.y = y + GAP / 2; spin.add(m); }); y += GAP; };
+  const ring = (R, h, paint, nChips, maxD, capPaint, capStar) => {
+    const chips = makeChipsV4(nChips, maxD); const W = PXW, Hh = Math.round(W * h / (2 * Math.PI * R));
+    const cracks = chips.map(c => [c.a / (2 * Math.PI) * W, c.edge ? 2 : Hh - 2, rr(Hh * .25, Hh * .8), c.edge ? Math.PI / 2 + rr(-.6, .6) : -Math.PI / 2 + rr(-.6, .6)]);
+    for (let i = 0; i < Math.ceil(nChips / 3); i++) cracks.push([rnd() * W * .9, rr(0, Hh), rr(Hh * .2, Hh * .5), rr(0, 6.3)]);
     const maps = ringMaps(R, h, { paint, cracks, lip: h > 10 ? .55 : .35, normal: h > 10 ? 3.4 : 2.6 });
-    const mat = ringMat(maps), capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8, map: grimeTex || null });
-    const g = ringGeo(R, h, chips); const side = new THREE.Mesh(g.side, mat), top = new THREE.Mesh(g.top, capMat), bot = new THREE.Mesh(g.bot, capMat);
-    [side, top, bot].forEach(m => { m.position.y = y + h / 2; m.castShadow = m.receiveShadow = true; spin.add(m); });
+    const disp = makeDisp(R, h, chips, h > 10 ? .7 : .45, END0 + .5, END1);
+    solidArc({ Rin: RC, Rout: R, h, a0: A0, a1: A1, segs: h > 10 ? 900 : 640, rows: h > 10 ? 10 : 4, sideMat: ringMat(maps), capMat, endMat, disp }).forEach(m => { m.position.y = y + h / 2; spin.add(m); });
+    // start cap: a raised bronze block with its plaque
+    const cm = capMaps(12 * D2R * (R + .45), h, capPaint);
+    solidArc({ Rin: RC, Rout: R + .45, h, a0: C0, a1: 0, segs: 40, rows: 2, sideMat: ringMat(cm, { metalness: .82 }), capMat, endMat, uA0: C0, uA1: 0 }).forEach(m => { m.position.y = y + h / 2; spin.add(m); });
+    if (capStar) { const s = starShape(h * .13, 8); const g = new THREE.ExtrudeGeometry(s, { depth: .45, bevelEnabled: true, bevelThickness: .12, bevelSize: .08, bevelSegments: 2 }); g.translate(0, y + h * .62, 0); bend(g, R + .45, C0 / 2); const m = new THREE.Mesh(g, relMat(T.gold)); m.castShadow = m.receiveShadow = true; spin.add(m); }
     const y0 = y; y += h; return y0;
   };
-  relMat(T.gold); // init grime tex
-  BELOW.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9); gap(R_S); });
-  const yL = ring(R_L, L_H, paintMain(), 9, 2.0); gap(R_S);
-  ABOVE.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9); gap(R_S); });
+  const capS = title => u => { const { W, H, ppu } = u; engrave(u, title, W / 2, H / 2 + 1, H * .46, { align: 'center', maxW: W * .86, col: '#ecd49a', depth: 104 }); };
+  const capL = u => { const { W, H, ppu } = u; const yOf = yl => (L_H - yl) * ppu;
+    engrave(u, 'DANIEL 2', W / 2, yOf(19.2), ppu * 1.5, { align: 'center', maxW: W * .84, col: '#ecd49a', depth: 104 });
+    engrave(u, 'BEGINNING', W / 2, yOf(8.6), ppu * 1.55, { align: 'center', maxW: W * .86, col: '#f3dca4', depth: 104 });
+    engrave(u, '605 BC', W / 2, yOf(5.6), ppu * 2.3, { align: 'center', maxW: W * .86, col: '#f3dca4', depth: 104 });
+    engrave(u, 'Daniel 1:1', W / 2, yOf(3.2), ppu * 1.05, { align: 'center', maxW: W * .86, col: '#dcc28a', weight: 600, depth: 104 }); };
+  BELOW.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title)); gap(R_S); });
+  const yL = ring(R_L, L_H, paintMain(), 9, 2.0, capL, true); gap(R_S);
+  ABOVE.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title)); gap(R_S); });
+  const H = y;
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, H + .2, 96), coreMat); core.position.y = H / 2; spin.add(core);
   // raised era titles + flanking emblems on the main ring
   KING.forEach(k => {
-    const a0 = phiOf(k.y0) * Math.PI / 180, a1 = phiOf(k.y1) * Math.PI / 180, arcLen = (a1 - a0) * R_L, ac = (a0 + a1) / 2;
+    const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, ac = (a0 + a1) / 2;
     const probe = textShapes(k.name, 1); const flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6);
     const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id]), yc = yL + 11.4 - size * .36;
     spin.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
@@ -288,21 +413,16 @@ function build() {
     if (flank) for (const sgn of [-1, 1]) { const shp = sh(); const g = new THREE.ExtrudeGeometry(shp, { depth: Math.max(.45, size * .12), bevelEnabled: true, bevelThickness: .12, bevelSize: .08, bevelSegments: 2, curveSegments: 6 });
       if (k.id === 'babylon') g.rotateZ(sgn > 0 ? 0 : Math.PI); g.translate(sgn * dx, yc + size * .36, 0); bend(g, R_L, ac); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; spin.add(m); }
   });
-  const H = y;
   const fixed = new THREE.Group(); stack.add(fixed);
-  const capS = stone(9, .3, 0x3a2e24);
-  fixed.add(cyl(R_S + .6, R_S + .6, 1.6, 192, false, capS, H + .8), flat(new THREE.CircleGeometry(R_S + .6, 128), paved(2, 2), H + 1.62));
-  // marker: 3x smaller than v2
+  const p1 = blockDisc(R_S + 1.2); p1.position.y = H - .5; fixed.add(p1); // rim block tops ~H+1.6, inner pavers ~H+1.0
   const mk = makeMarker(); mk.scale.setScalar(.5); mk.position.set(0, TOP + 1.9, CZ + 62); add(mk);
   const hair = new THREE.Mesh(new THREE.PlaneGeometry(.22, H + 1), new THREE.MeshBasicMaterial({ color: 0xffd88a, transparent: true, opacity: .32, toneMapped: false, depthWrite: false })); hair.position.set(0, TOP + H / 2, CZ + R_L + 2.2); add(hair);
   const lblMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false }); const lbl = new THREE.Sprite(lblMat); lbl.renderOrder = 30; lbl.scale.set(24, 7, 1); lbl.position.set(15.5, TOP + 3.4, CZ + 66); add(lbl);
   const glow = new THREE.PointLight(0xffb050, 120, 22, 1.8); glow.position.set(0, TOP + 4, CZ + 64); add(glow);
-  // warm top-front key with shadows (shows the relief), warm rim from above-behind
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
   const rimL = new THREE.DirectionalLight(0xffa860, 1.3); rimL.position.set(40, 160, -120); add(rimL);
   return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key };
 }
-function dais(rs, h = .8) { const g = new THREE.Group(); rs.forEach((r, i) => g.add(cyl(r, r, h, 160, false, i === rs.length - 1 ? paved(r / 48, r / 48) : stone(r / 18, 1), h * (i + .5)))); return g; }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(k === id && lit ? 3.4 : 1.8)); }
 function apply(s, year) {
@@ -312,9 +432,9 @@ function apply(s, year) {
   b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = TOP - 1.2 + s * H;
   b.spin.rotation.y = -phiOf(year) * Math.PI / 180;
   const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = on;
-  if (on) { const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; b.lblMat.map = labelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
+  if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = labelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   beastReset(); brazierRing(86, TOP, 40);
-  for (const id in BEASTS) beastAt(id, BEASTS[id], 72, TOP, 'in', 1.25);
+  for (const id in BEASTS) beastAt(id, BEASTS[id], 72, TOP, BEASTS[id] * Math.PI / 180, 1.25); // v4: face radially outward
   beastLight(on ? kingAt(year).beast : null, on);
   O.map.position.z = O.mapZ + 64; return true;
 }
