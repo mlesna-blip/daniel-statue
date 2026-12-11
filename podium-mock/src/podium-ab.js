@@ -266,6 +266,15 @@ function plaqueTexture(yr, king, note) {
   x.fillStyle = '#e7d3a6'; fitText(x, king, 940, 52, 600); x.fillText(king, 512, note ? 190 : 208); if (note) { x.fillStyle = '#b9a67c'; fitText(x, note, 940, 36, 500, 'italic'); x.fillText(note, 512, 244); }
   const t = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
+
+// v7: floating year text only (no plate), with a soft dark shadow for legibility
+function floatLabelTexture(yr, king, note) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 18;
+  const draw = (t, y, size, w, col, st = '') => { x.fillStyle = col; fitText(x, t, 960, size, w, st); for (let i = 0; i < 3; i++) x.fillText(t, 512, y); };
+  draw(yr, note ? 92 : 104, 140, 700, '#f6dc9a'); draw(king, note ? 190 : 208, 52, 600, '#ecd9ad'); if (note) draw(note, 244, 36, 500, '#cdb98c', 'italic');
+  const t = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+}
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -460,7 +469,6 @@ function build() {
   const beamL = new THREE.SpotLight(0xffc37a, 170, 120, THREE.MathUtils.degToRad(1.6), .6, 1.2); beamL.position.set(0, TOP + 1, CZ + R_L + 9); beamL.target.position.set(0, TOP + H + 2, CZ + R_L - 1.5); add(beamL); add(beamL.target); hair.userData.light = beamL;
   // v6: flat plaque at the top of the beam, centred on it, fixed in world space facing outward
   const lblMat = new THREE.MeshBasicMaterial({ transparent: true, fog: false, toneMapped: false }); const lbl = new THREE.Mesh(new THREE.PlaneGeometry(26, 7.6), lblMat); lbl.renderOrder = 46; lbl.position.set(0, TOP + H + 4.0, CZ + R_L + 1.6); add(lbl);
-  const plBack = new THREE.Mesh(new THREE.BoxGeometry(26.5, 8.1, .5), new THREE.MeshStandardMaterial({ color: 0x2a1f14, roughness: .7, metalness: .5 })); plBack.position.set(0, 0, -.28); lbl.add(plBack); lbl.userData.back = plBack;
   const glow = new THREE.PointLight(0xffb050, 14, 8, 1.8); glow.position.set(0, TOP + 1.2, CZ + R_L + 1.2); add(glow);
   const hl = new THREE.Group(); hl.visible = false;
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
@@ -476,7 +484,7 @@ function apply(s, year, phiShown, offs) {
   b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = TOP - 1.2 + s * H;
   b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => { const id = rg.userData.rid, st = offs && offs.__stag && offs.__stag[id]; rg.rotation.y = ((offs && offs[id]) || 0) + (st != null ? -(st - (phiShown ?? phiOf(year))) * Math.PI / 180 : 0); });
   const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on;
-  if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = plaqueTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
+  if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = floatLabelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   beastReset(); brazierRing(86, TOP, 40);
   for (const id in BEASTS) beastAt(id, BEASTS[id], 72, TOP, BEASTS[id] * Math.PI / 180, 1.25); // v4: face radially outward
   beastLight(on ? kingAt(year).beast : null, on);
@@ -484,17 +492,25 @@ function apply(s, year, phiShown, offs) {
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
 function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }
-const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .95, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
+const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .7, depthTest: true, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
 function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.children.slice().forEach(c => { c.geometry.dispose(); hl.remove(c); });
-  const Ro = u.R + .35, hh = u.h / 2 - (u.h > 10 ? .8 : .35), d = a1 - a0, cr = Math.min(.12, (a1 - a0) * .1, hh * .4 / Ro); // corner radius in radians / units
-  const P = (a, y) => new THREE.Vector3(Math.sin(a) * Ro, y, Math.cos(a) * Ro); const pts = [];
-  // rounded rectangle on the cylinder: edges with quarter-ellipse corners
-  const segs = Math.max(6, Math.round(d * 80)), cs = 6;
-  const corner = (ca, cy, sa, sy, from) => { for (let k = 0; k <= cs; k++) { const t = from + k / cs * Math.PI / 2; pts.push(P(ca + Math.cos(t) * sa, cy + Math.sin(t) * sy)); } };
-  pts.push(P(a0, -hh + cr * hh)); pts.push(P(a0, hh - cr * hh)); corner(a0 + cr, hh - cr * hh, -cr, cr * hh, Math.PI);
-  for (let i = 1; i < segs; i++) pts.push(P(a0 + cr + (d - 2 * cr) * i / segs, hh)); corner(a1 - cr, hh - cr * hh, cr, cr * hh, Math.PI / 2);
-  pts.push(P(a1, -hh + cr * hh)); corner(a1 - cr, -hh + cr * hh, cr, -cr * hh, 0); for (let i = 1; i < segs; i++) pts.push(P(a1 - cr - (d - 2 * cr) * i / segs, -hh)); corner(a0 + cr, -hh + cr * hh, -cr, -cr * hh, -Math.PI / 2);
-  pts.push(pts[0].clone()); const lg = new LineGeometry(); lg.setPositions(pts.flatMap(v => [v.x, v.y, v.z])); const ln = new Line2(lg, hlLineMat); ln.computeLineDistances(); ln.renderOrder = 47; hl.add(ln);
+  // v7: analytic rounded rectangle on the cylinder surface (independent of chips, dents, labels); offset outward past the raised relief
+  const Ro = u.R + 1.6, hh = u.h / 2 - (u.h > 10 ? .7 : .28), dA = a1 - a0, halfW = dA / 2 * Ro, am = (a0 + a1) / 2;
+  let r = Math.max(.3, Math.min(.085 * u.h, hh * .6, halfW * .45)); const rA = r / Ro;
+  const pts = [], P = (a, y) => pts.push(Math.sin(a) * Ro, y, Math.cos(a) * Ro);
+  const N = Math.max(8, Math.round(dA * 60)), C = 10;
+  const arc = (ca, cy, s0, s1) => { for (let k = 0; k <= C; k++) { const t = s0 + (s1 - s0) * k / C; P(ca + Math.cos(t) * rA, cy + Math.sin(t) * r); } };
+  // start bottom-left corner end, go up left edge
+  P(a0, -hh + r); P(a0, hh - r);
+  arc(a0 + rA, hh - r, Math.PI, Math.PI / 2);                       // top-left corner: from (a0, hh-r) to (a0+rA, hh)
+  for (let i = 1; i <= N; i++) P(a0 + rA + (dA - 2 * rA) * i / N, hh);
+  arc(a1 - rA, hh - r, Math.PI / 2, 0);                   // top-right: to (a1, hh-r)
+  P(a1, -hh + r);
+  arc(a1 - rA, -hh + r, 0, -Math.PI / 2);                            // bottom-right
+  for (let i = 1; i <= N; i++) P(a1 - rA - (dA - 2 * rA) * i / N, -hh);
+  arc(a0 + rA, -hh + r, -Math.PI / 2, -Math.PI);                 // bottom-left back to start
+  pts.push(pts[0], pts[1], pts[2]);
+  const lg = new LineGeometry(); lg.setPositions(pts); const ln = new Line2(lg, hlLineMat); ln.computeLineDistances(); ln.renderOrder = 47; ln.frustumCulled = false; hl.add(ln);
   if (hl.parent !== rg) rg.add(hl); hl.position.y = u.y0 + u.h / 2; hl.visible = true; }
 window.__ab = { get built() { return built; }, fogTick, setHL, END0, END1, SLOT1, SPANS, kingAt, label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, teardown() { added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
 export const ready = true;
