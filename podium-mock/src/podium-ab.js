@@ -302,19 +302,22 @@ function blockTexture() {
   if (blockTex) return blockTex; const N = 512, c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = c.height = b.width = b.height = N; const x = c.getContext('2d'), y = b.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); noiseLayer(x, N, N, 24, .35, 'multiply'); noiseLayer(x, N, N, 4, .2, 'multiply');
   y.fillStyle = 'rgb(160,160,160)'; y.fillRect(0, 0, N, N); noiseLayer(y, N, N, 3, .25); noiseLayer(y, N, N, 16, .2);
-  for (let i = 0; i < 9; i++) { y.strokeStyle = 'rgb(60,60,60)'; y.lineWidth = 1.4; crackPath(y, rr(0, N), rr(0, N), rr(40, 140), rr(0, 6.3), 1.4); x.strokeStyle = 'rgba(30,20,12,.6)'; x.lineWidth = 1; crackPath(x, rr(0, N), rr(0, N), rr(30, 90), rr(0, 6.3), 1); }
+  for (let i = 0; i < 14; i++) { y.strokeStyle = 'rgb(40,40,40)'; y.lineWidth = 1.4; crackPath(y, rr(0, N), rr(0, N), rr(40, 140), rr(0, 6.3), 1.4); x.strokeStyle = 'rgba(12,8,5,.85)'; x.lineWidth = 1.3; crackPath(x, rr(0, N), rr(0, N), rr(30, 90), rr(0, 6.3), 1); }
   const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(b); t1.colorSpace = THREE.SRGBColorSpace; [t1, t2].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 14, 1 / 14); t.anisotropy = 8; });
   return (blockTex = { map: t1, bump: t2 });
 }
-function sectorShape(r0, r1, a0, a1) { const s = new THREE.Shape(); s.absarc(0, 0, r1, a0, a1, false); s.absarc(0, 0, r0, a1, a0, true); s.closePath(); return s; }
+function sectorShape(r0, r1, a0, a1, chip) { // chip: [corner 0..3, size] cuts one corner (worn/chipped block)
+  const N = 10, out = [], inn = []; for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N; out.push([Math.cos(a) * r1, Math.sin(a) * r1]); } for (let i = N; i >= 0; i--) { const a = a0 + (a1 - a0) * i / N; inn.push([Math.cos(a) * r0, Math.sin(a) * r0]); }
+  let pts = out.concat(inn); if (chip) { const ci = [0, N, N + 1, 2 * N + 1][chip[0]], P = pts[ci], A = pts[(ci + pts.length - 1) % pts.length], B = pts[(ci + 1) % pts.length]; const towards = (Q, k) => { const dx = Q[0] - P[0], dy = Q[1] - P[1], l = Math.hypot(dx, dy); return [P[0] + dx / l * k, P[1] + dy / l * k]; }; pts.splice(ci, 1, towards(A, chip[1]), [P[0] + rr(-.1, .1), P[1] + rr(-.1, .1)].map((v, j) => (towards(A, chip[1] * .5)[j] + towards(B, chip[1] * .5)[j]) / 2 * 1), towards(B, chip[1])); }
+  return new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))); }
 function blockDisc(R) {
-  const bt = blockTexture(), tones = ['#4a3726', '#3f2f22', '#55402c'].map(c => new THREE.MeshStandardMaterial({ color: c, map: bt.map, bumpMap: bt.bump, bumpScale: .6, metalness: .45, roughness: .62 }));
+  const bt = blockTexture(), tones = ['#3e2f22', '#35281d', '#463526'].map(c => new THREE.MeshStandardMaterial({ color: c, map: bt.map, bumpMap: bt.bump, bumpScale: .6, metalness: .45, roughness: .62 }));
   const bands = [[0, 8.6, 1, 1.5], [8.6, 19.5, 12, 1.5], [19.5, 31.5, 20, 1.5], [31.5, R, 24, 2.1]], G = .42, per = [[], [], []];
   bands.forEach(([r0, r1, n, hgt]) => { for (let i = 0; i < n; i++) {
     let shape; if (n === 1) { shape = new THREE.Shape(); shape.absarc(0, 0, r1 - G / 2, 0, Math.PI * 2, false); }
-    else { const a0 = i / n * Math.PI * 2 + rr(-.02, .02) * 0, a1 = (i + 1) / n * Math.PI * 2; const ga = G / 2 / ((r0 + r1) / 2); shape = sectorShape(r0 + G / 2, r1 - G / 2, a0 + ga, a1 - ga); }
+    else { const a0 = i / n * Math.PI * 2 + rr(-.02, .02) * 0, a1 = (i + 1) / n * Math.PI * 2; const ga = G / 2 / ((r0 + r1) / 2); shape = sectorShape(r0 + G / 2, r1 - G / 2, a0 + ga, a1 - ga, rnd() < .22 ? [Math.floor(rnd() * 4), rr(.5, 1.3)] : null); }
     const g = new THREE.ExtrudeGeometry(shape, { depth: hgt - .3, bevelEnabled: true, bevelThickness: .15, bevelSize: .18, bevelSegments: 1, curveSegments: n === 1 ? 32 : Math.max(4, Math.round(36 / n * 2)) });
-    g.rotateX(-Math.PI / 2); g.translate(0, .15 + rr(-.04, .04), 0); per[Math.floor(rnd() * 3)].push(g); } });
+    g.rotateX(-Math.PI / 2); if (n > 1) { const am = (i + .5) / n * Math.PI * 2, rm = (r0 + r1) / 2, cxm = Math.cos(am) * rm, czm = -Math.sin(am) * rm; g.translate(-cxm, 0, -czm); g.rotateX(rr(-.012, .012)); g.rotateZ(rr(-.012, .012)); g.translate(cxm, 0, czm); } g.translate(0, .15 + rr(-.04, .04) - (rnd() < .1 ? .18 : 0), 0); per[Math.floor(rnd() * 3)].push(g); } });
   const grp = new THREE.Group();
   per.forEach((gs, k) => { if (!gs.length) return; const m = new THREE.Mesh(mergeGeometries(gs), tones[k]); m.castShadow = m.receiveShadow = true; grp.add(m); });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(R + .2, R + .2, 1.2, 128), new THREE.MeshStandardMaterial({ color: 0x0d0907, roughness: .95 })); base.position.y = .6; grp.add(base);
@@ -324,45 +327,61 @@ function blockDisc(R) {
 // ---------- platform 2: the beasts' dais, small square-ish pavers with a stepped gold meander (BABYLONIAN reference)
 function daisTexture(R) {
   const S = 3072, ppu = S / (2 * R), c = document.createElement('canvas'), hc = document.createElement('canvas'); c.width = c.height = hc.width = hc.height = S; const x = c.getContext('2d'), hx = hc.getContext('2d');
-  x.fillStyle = '#0f0a07'; x.fillRect(0, 0, S, S); hx.fillStyle = 'rgb(40,40,40)'; hx.fillRect(0, 0, S, S);
-  const cx = S / 2, cy = S / 2, G = .34 * ppu, RING = 3.1, BAND0 = 74;
-  const tonesD = ['#4a3828', '#3e2f22', '#523e2b', '#45352a', '#38291d'], GOLD = ['#b48c42', '#a27c36', '#c09a4c'];
+  x.fillStyle = '#080605'; x.fillRect(0, 0, S, S); hx.fillStyle = 'rgb(30,30,30)'; hx.fillRect(0, 0, S, S);
+  const cx = S / 2, cy = S / 2, G = .5 * ppu;
+  const tonesD = ['#221d19', '#1d1916', '#26201b', '#201b17', '#1a1613'], GOLD = ['#a07c3c', '#8f6e34', '#aa8644'];
+  const blocks = []; // [r0, r1, a0, a1, col, hv]
+  const gm = document.createElement('canvas'); gm.width = gm.height = 1024; const gx = gm.getContext('2d'); gx.fillStyle = '#000'; gx.fillRect(0, 0, 1024, 1024); const gk = 1024 / S;
   // centre disc split by a faint cross (mostly under the drum)
   const cR = 46 * ppu; for (let q = 0; q < 4; q++) { x.fillStyle = tonesD[q % 3]; hx.fillStyle = 'rgb(205,205,205)'; for (const c2 of [x, hx]) { c2.beginPath(); c2.moveTo(cx, cy); c2.arc(cx, cy, cR, q * Math.PI / 2 + .004, (q + 1) * Math.PI / 2 - .004); c2.closePath(); c2.fill(); } }
-  const rings = []; for (let r = 47.5; r + RING <= R - .3; r += RING) rings.push(r);
-  const nb = rings.filter(r => r >= BAND0).length;
-  rings.forEach((r0, ri) => { const r1 = r0 + RING, n = Math.round(2 * Math.PI * (r0 + r1) / 2 / RING), bi = r0 >= BAND0 ? rings.filter(r => r >= BAND0).indexOf(r0) : -1;
-    for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, am = (a0 + a1) / 2;
-      let col = tonesD[Math.floor(rnd() * tonesD.length)], hv = Math.round(rr(185, 215));
-      if (bi >= 0) { // stepped zigzag (battlement) in the outer band, 8 repeats
-        const u = (am / (Math.PI * 2) * 8) % 1, tri = 1 - Math.abs(2 * u - 1), row = Math.round(tri * (nb - 1)); const steps = Math.floor(u * 2 * (nb - 1) * 1.0);
-        if (bi === row || bi === row + 1 || (bi === 0 || bi === nb - 1) && (i % 2 === 0)) { col = GOLD[Math.floor(rnd() * 3)]; hv += 8; } }
-      else if (rnd() < .025) col = GOLD[Math.floor(rnd() * 3)];
-      const ga = G / 2 / ((r0 + r1) / 2 * ppu) * ppu;
-      for (const [c2, f] of [[x, col], [hx, `rgb(${hv},${hv},${hv})`]]) { c2.fillStyle = f; c2.beginPath(); c2.arc(cx, cy, (r1 - .17) * ppu, a0 + G / 2 / (r1 * ppu), a1 - G / 2 / (r1 * ppu)); c2.arc(cx, cy, (r0 + .17) * ppu, a1 - G / 2 / (r0 * ppu), a0 + G / 2 / (r0 * ppu), true); c2.closePath(); c2.fill(); }
-    } });
-  // faint cross on the centre disc
-  hx.fillStyle = 'rgb(70,70,70)'; hx.fillRect(cx - 2, cy - cR, 4, 2 * cR); hx.fillRect(cx - cR, cy - 2, 2 * cR, 4);
-  // bevel: soften the height, then grime, wear and a few cracks
-  const hb = document.createElement('canvas'); hb.width = hb.height = S; const hbx = hb.getContext('2d'); hbx.filter = 'blur(2.2px)'; hbx.drawImage(hc, 0, 0); hbx.filter = 'none';
+  // inner field: two courses of large pavers
+  [[47.5, 53.5], [53.5, 59.5], [59.5, 65.5]].forEach(([r0, r1], ri) => { const n = Math.round(2 * Math.PI * (r0 + r1) / 2 / 7.6), off = ri % 2 ? .5 : 0;
+    for (let i = 0; i < n; i++) blocks.push([r0, r1, (i + off) / n * Math.PI * 2, (i + 1 + off) / n * Math.PI * 2, tonesD[Math.floor(rnd() * 5)], rr(180, 212)]); });
+  // border course: alternating gold/dark
+  const B0 = 65.5, BR = 2.6, NCOL = 80, ROWS = 4, RW = (90.5 - 68.1) / ROWS;
+  const border = (r0) => { const n = NCOL * 2; for (let i = 0; i < n; i++) blocks.push([r0, r0 + BR, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2, i % 2 ? GOLD[Math.floor(rnd() * 3)] : tonesD[Math.floor(rnd() * 5)], rr(190, 214)]); };
+  border(B0);
+  // outer band: 8 repeats x 12 columns x 5 rows of stepped pyramids (ziggurats) pointing outward and inward, like a Babylonian battlement
+  const prof = [1, 2, 3, 2, 1];
+  for (let row = 0; row < ROWS; row++) { const r0 = 68.1 + row * RW, r1 = r0 + RW;
+    for (let i = 0; i < NCOL; i++) { const c12 = i % 10; let gold;
+      if (c12 < 5) gold = row < prof[c12]; // outward-pointing stepped pyramid, base on the inner edge
+      else gold = (ROWS - 1 - row) < prof[c12 - 5]; // inward-pointing, base on the outer edge
+      blocks.push([r0, r1, i / NCOL * Math.PI * 2, (i + 1) / NCOL * Math.PI * 2, gold ? GOLD[Math.floor(rnd() * 3)] : tonesD[Math.floor(rnd() * 5)], gold ? rr(198, 216) : rr(178, 210)]); } }
+  border(90.5); { const r0 = 93.1; const n = Math.round(2 * Math.PI * r0 / 6); for (let i = 0; i < n; i++) blocks.push([r0, R - .05, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2, tonesD[Math.floor(rnd() * 5)], rr(185, 205)]); }
+  // draw blocks; some get a chipped corner, a few sit low (worn), a few are cracked
+  const chipsAt = [];
+  blocks.forEach(([r0, r1, a0, a1, col, hv]) => { hv = Math.round(rnd() < .06 ? hv - 25 : hv);
+    const ga0 = G / 2 / (r0 * ppu), ga1 = G / 2 / (r1 * ppu), R0 = (r0 + .25) * ppu, R1 = (r1 - .25) * ppu;
+    for (const [c2, f] of [[x, col], [hx, `rgb(${hv},${hv},${hv})`]]) { c2.fillStyle = f; c2.beginPath(); c2.arc(cx, cy, R1, a0 + ga1, a1 - ga1); c2.arc(cx, cy, R0, a1 - ga0, a0 + ga0, true); c2.closePath(); c2.fill(); }
+    if (GOLD.includes(col)) { const v = Math.round(rr(150, 230)); gx.fillStyle = `rgb(${v},${v},${v})`; gx.beginPath(); gx.arc(cx * gk, cy * gk, R1 * gk, a0 + ga1, a1 - ga1); gx.arc(cx * gk, cy * gk, R0 * gk, a1 - ga0, a0 + ga0, true); gx.closePath(); gx.fill(); }
+    if (rnd() < .16) { const useOuter = rnd() < .5, useEnd = rnd() < .5, rC = useOuter ? R1 : R0, aC = useEnd ? a1 - (useOuter ? ga1 : ga0) : a0 + (useOuter ? ga1 : ga0); chipsAt.push([cx + Math.cos(aC) * rC, cy + Math.sin(aC) * rC, rr(.5, 1.1) * ppu]); }
+  });
+  chipsAt.forEach(([px, py, s]) => { const pts = Array.from({ length: 6 }, (_, k) => [px + Math.cos(k / 6 * 6.28 + rr(-.3, .3)) * s * rr(.5, 1), py + Math.sin(k / 6 * 6.28 + rr(-.3, .3)) * s * rr(.5, 1)]);
+    for (const [c2, f] of [[x, '#0b0806'], [hx, 'rgb(70,70,70)']]) { c2.fillStyle = f; c2.beginPath(); pts.forEach(([a, b], k) => k ? c2.lineTo(a, b) : c2.moveTo(a, b)); c2.closePath(); c2.fill(); } });
+  hx.fillStyle = 'rgb(80,80,80)'; hx.fillRect(cx - 2, cy - cR, 4, 2 * cR); hx.fillRect(cx - cR, cy - 2, 2 * cR, 4);
+  const hb = document.createElement('canvas'); hb.width = hb.height = S; const hbx = hb.getContext('2d'); hbx.filter = 'blur(2.6px)'; hbx.drawImage(hc, 0, 0); hbx.filter = 'none';
   noiseLayer(hbx, S, S, 3, .12); noiseLayer(hbx, S, S, 12, .1);
-  for (let i = 0; i < 40; i++) { hbx.strokeStyle = 'rgb(60,60,60)'; hbx.lineWidth = 1.4; const a = rr(0, 6.3), r = rr(48, R - 2) * ppu; crackPath(hbx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rr(20, 70), rr(0, 6.3), 1.4); }
-  noiseLayer(x, S, S, 50, .3, 'multiply'); noiseLayer(x, S, S, 6, .2, 'multiply');
+  for (let i = 0; i < 28; i++) { hbx.strokeStyle = 'rgb(50,50,50)'; hbx.lineWidth = 2; const a = rr(0, 6.3), r = rr(48, R - 2) * ppu; x.strokeStyle = 'rgba(6,4,3,.85)'; x.lineWidth = 1.6; const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r, an = rr(0, 6.3), L = rr(30, 90); const s0 = SEED; crackPath(hbx, px, py, L, an, 2); SEED = s0; crackPath(x, px, py, L, an, 1.6); }
+  // grime: dark blotches settle in the grout and across worn blocks
+  noiseLayer(x, S, S, 60, .35, 'multiply'); noiseLayer(x, S, S, 7, .22, 'multiply');
+  for (let i = 0; i < 160; i++) { const a = rr(0, 6.3), r = rr(48, R) * ppu, g = x.createRadialGradient(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rr(10, 40)); g.addColorStop(0, 'rgba(5,3,2,.45)'); g.addColorStop(1, 'rgba(5,3,2,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
   const hd = hbx.getImageData(0, 0, S, S).data, ai = x.getImageData(0, 0, S, S), ad = ai.data; const nc = document.createElement('canvas'), rc = document.createElement('canvas'); nc.width = nc.height = rc.width = rc.height = S;
-  const ni = nc.getContext('2d').createImageData(S, S), ri = rc.getContext('2d').createImageData(S, S), nd = ni.data, rd = ri.data, k = 3.0;
+  const ni = nc.getContext('2d').createImageData(S, S), ri = rc.getContext('2d').createImageData(S, S), nd = ni.data, rd = ri.data, k = 3.2;
   for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) { const i = (yy * S + xx) * 4, hv = hd[i], xl = hd[(yy * S + Math.max(0, xx - 1)) * 4], xr = hd[(yy * S + Math.min(S - 1, xx + 1)) * 4], yu = hd[(Math.max(0, yy - 1) * S + xx) * 4], yd = hd[(Math.min(S - 1, yy + 1) * S + xx) * 4];
     const dx = (xl - xr) / 255 * k, dy = (yd - yu) / 255 * k, l = Math.hypot(dx, dy, 1); nd[i] = (dx / l * .5 + .5) * 255; nd[i + 1] = (dy / l * .5 + .5) * 255; nd[i + 2] = (1 / l * .5 + .5) * 255; nd[i + 3] = 255;
-    const e = (hv - 150) / 105, m = e < 0 ? Math.max(.35, 1 + e * .6) : 1 + e * .35; ad[i] = Math.min(255, ad[i] * m); ad[i + 1] = Math.min(255, ad[i + 1] * m); ad[i + 2] = Math.min(255, ad[i + 2] * m);
-    const r = Math.max(.25, Math.min(.95, .6 - e * .25)) * 255; rd[i] = rd[i + 1] = rd[i + 2] = r; rd[i + 3] = 255; }
+    const e = (hv - 150) / 105, m = e < 0 ? Math.max(.3, 1 + e * .7) : 1 + e * .25; ad[i] = Math.min(255, ad[i] * m); ad[i + 1] = Math.min(255, ad[i + 1] * m); ad[i + 2] = Math.min(255, ad[i + 2] * m);
+    const r = Math.max(.35, Math.min(.98, .72 - e * .2)) * 255; rd[i] = rd[i + 1] = rd[i + 2] = r; rd[i + 3] = 255; }
   x.putImageData(ai, 0, 0); nc.getContext('2d').putImageData(ni, 0, 0); rc.getContext('2d').putImageData(ri, 0, 0);
   const t = (cv, s) => { const q = new THREE.CanvasTexture(cv); if (s) q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; return q; };
-  return { map: t(c, true), normalMap: t(nc), roughnessMap: t(rc) };
+  noiseLayer(gx, 1024, 1024, 6, .35, 'multiply');
+  return { map: t(c, true), normalMap: t(nc), roughnessMap: t(rc), emissiveMap: t(gm, true) };
 }
 function sideBlocks(R, h) { const W = 4096, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#0f0a07'; x.fillRect(0, 0, W, H);
-  for (let row = 0; row < 2; row++) { let px = row * 20; while (px < W) { const w = rr(40, 70); x.fillStyle = ['#4a3828', '#3e2f22', '#523e2b'][Math.floor(rnd() * 3)]; x.fillRect(px + 2, row * H / 2 + 2, w - 4, H / 2 - 4); px += w; } }
+  for (let row = 0; row < 2; row++) { let px = row * 20; while (px < W) { const w = rr(40, 70); x.fillStyle = ['#2e2319', '#27201a', '#33271c'][Math.floor(rnd() * 3)]; x.fillRect(px + 2, row * H / 2 + 2, w - 4, H / 2 - 4); px += w; } }
   noiseLayer(x, W, H, 8, .3, 'multiply'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1); return t; }
 function dais2(R) {
-  const g = new THREE.Group(), m = daisTexture(R), top = new THREE.Mesh(new THREE.CircleGeometry(R, 160), new THREE.MeshStandardMaterial({ ...m, metalness: .45, roughness: 1, normalScale: new THREE.Vector2(1.2, 1.2) }));
+  const g = new THREE.Group(), m = daisTexture(R), top = new THREE.Mesh(new THREE.CircleGeometry(R, 160), new THREE.MeshStandardMaterial({ ...m, color: 0x6e6862, emissive: 0x6a4e22, emissiveIntensity: .55, metalness: .15, roughness: 1, normalScale: new THREE.Vector2(1.3, 1.3) }));
   top.rotation.x = -Math.PI / 2; top.position.y = TOP + .01; top.receiveShadow = true; g.add(top);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(R, R + .6, TOP, 160, 1, true), new THREE.MeshStandardMaterial({ map: sideBlocks(R, TOP), metalness: .4, roughness: .7 })); side.position.y = TOP / 2; side.receiveShadow = true; g.add(side);
   return g;
@@ -373,23 +392,23 @@ function build() {
   const root = new THREE.Group(); root.position.z = CZ; add(root);
   const dai = dais2(94); dai.position.z = CZ; add(dai);
   const stack = new THREE.Group(); root.add(stack); const spin = new THREE.Group(); stack.add(spin);
-  const gapMat = new THREE.MeshStandardMaterial({ color: 0x060403, roughness: .95, metalness: .1, fog: false }), coreMat = new THREE.MeshStandardMaterial({ color: 0x020101, roughness: 1, metalness: 0, fog: false });
+  const gapMat = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, toneMapped: false, transparent: true, opacity: 1, depthWrite: true }), coreMat = gapMat; // v5: unlit pure black, drawn after the haze so nothing lifts it
   const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x2a1f15, roughness: .7, metalness: .6, side: THREE.DoubleSide });
   relMat(T.gold); capMat.map = grimeTex; endMat.map = grimeTex;
   const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
   let y = 0;
-  const gap = r => { solidArc({ Rin: RC, Rout: r - 2.2, h: GAP, a0: C0, a1: A1, segs: 240, bevel: .05, edge: .2, rows: 1, sideMat: gapMat, capMat: gapMat, endMat: gapMat }).forEach(m => { m.position.y = y + GAP / 2; spin.add(m); }); y += GAP; };
-  const ring = (R, h, paint, nChips, maxD, capPaint, capStar) => {
+  const gap = r => { solidArc({ Rin: RC, Rout: r - 2.2, h: GAP, a0: C0, a1: A1, segs: 240, bevel: .05, edge: .2, rows: 1, sideMat: gapMat, capMat: gapMat, endMat: gapMat }).forEach(m => { m.position.y = y + GAP / 2; m.renderOrder = 40; m.castShadow = false; spin.add(m); }); y += GAP; };
+  const rings = []; const ring = (R, h, paint, nChips, maxD, capPaint, capStar, rid) => { const rg = new THREE.Group(); rg.userData = { rid, R, h, y0: y }; spin.add(rg); rings.push(rg);
     const chips = makeChipsV4(nChips, maxD); const W = PXW, Hh = Math.round(W * h / (2 * Math.PI * R));
     const cracks = chips.map(c => [c.a / (2 * Math.PI) * W, c.edge ? 2 : Hh - 2, rr(Hh * .25, Hh * .8), c.edge ? Math.PI / 2 + rr(-.6, .6) : -Math.PI / 2 + rr(-.6, .6)]);
     for (let i = 0; i < Math.ceil(nChips / 3); i++) cracks.push([rnd() * W * .9, rr(0, Hh), rr(Hh * .2, Hh * .5), rr(0, 6.3)]);
     const maps = ringMaps(R, h, { paint, cracks, lip: h > 10 ? .55 : .35, normal: h > 10 ? 3.4 : 2.6 });
     const disp = makeDisp(R, h, chips, h > 10 ? .7 : .45, END0 + .5, END1);
-    solidArc({ Rin: RC, Rout: R, h, a0: A0, a1: A1, segs: h > 10 ? 900 : 640, rows: h > 10 ? 10 : 4, sideMat: ringMat(maps), capMat, endMat, disp }).forEach(m => { m.position.y = y + h / 2; spin.add(m); });
+    solidArc({ Rin: RC, Rout: R, h, a0: A0, a1: A1, segs: h > 10 ? 900 : 640, rows: h > 10 ? 10 : 4, sideMat: ringMat(maps), capMat, endMat, disp }).forEach(m => { m.position.y = y + h / 2; rg.add(m); });
     // start cap: a raised bronze block with its plaque
     const cm = capMaps(12 * D2R * (R + .45), h, capPaint);
-    solidArc({ Rin: RC, Rout: R + .45, h, a0: C0, a1: 0, segs: 40, rows: 2, sideMat: ringMat(cm, { metalness: .82 }), capMat, endMat, uA0: C0, uA1: 0 }).forEach(m => { m.position.y = y + h / 2; spin.add(m); });
-    if (capStar) { const s = starShape(h * .13, 8); const g = new THREE.ExtrudeGeometry(s, { depth: .45, bevelEnabled: true, bevelThickness: .12, bevelSize: .08, bevelSegments: 2 }); g.translate(0, y + h * .62, 0); bend(g, R + .45, C0 / 2); const m = new THREE.Mesh(g, relMat(T.gold)); m.castShadow = m.receiveShadow = true; spin.add(m); }
+    solidArc({ Rin: RC, Rout: R + .45, h, a0: C0, a1: 0, segs: 40, rows: 2, sideMat: ringMat(cm, { metalness: .82 }), capMat, endMat, uA0: C0, uA1: 0 }).forEach(m => { m.position.y = y + h / 2; m.userData.cap = 1; rg.add(m); });
+    if (capStar) { const s = starShape(h * .13, 8); const g = new THREE.ExtrudeGeometry(s, { depth: .45, bevelEnabled: true, bevelThickness: .12, bevelSize: .08, bevelSegments: 2 }); g.translate(0, y + h * .62, 0); bend(g, R + .45, C0 / 2); const m = new THREE.Mesh(g, relMat(T.gold)); m.castShadow = m.receiveShadow = true; m.userData.cap = 1; rg.add(m); }
     const y0 = y; y += h; return y0;
   };
   const capS = title => u => { const { W, H, ppu } = u; engrave(u, title, W / 2, H / 2 + 1, H * .46, { align: 'center', maxW: W * .86, col: '#ecd49a', depth: 104 }); };
@@ -398,40 +417,63 @@ function build() {
     engrave(u, 'BEGINNING', W / 2, yOf(8.6), ppu * 1.55, { align: 'center', maxW: W * .86, col: '#f3dca4', depth: 104 });
     engrave(u, '605 BC', W / 2, yOf(5.6), ppu * 2.3, { align: 'center', maxW: W * .86, col: '#f3dca4', depth: 104 });
     engrave(u, 'Daniel 1:1', W / 2, yOf(3.2), ppu * 1.05, { align: 'center', maxW: W * .86, col: '#dcc28a', weight: 600, depth: 104 }); };
-  BELOW.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title)); gap(R_S); });
-  const yL = ring(R_L, L_H, paintMain(), 9, 2.0, capL, true); gap(R_S);
-  ABOVE.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title)); gap(R_S); });
+  BELOW.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title), false, id); gap(R_S); });
+  const yL = ring(R_L, L_H, paintMain(), 9, 2.0, capL, true, 'L'); const LG = rings[rings.length - 1]; gap(R_S);
+  ABOVE.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title), false, id); gap(R_S); });
   const H = y;
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, H + .2, 96), coreMat); core.position.y = H / 2; spin.add(core);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, H + .2, 96), coreMat); core.position.y = H / 2; core.renderOrder = 40; spin.add(core);
   // raised era titles + flanking emblems on the main ring
   KING.forEach(k => {
     const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, ac = (a0 + a1) / 2;
     const probe = textShapes(k.name, 1); const flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6);
     const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id]), yc = yL + 11.4 - size * .36;
-    spin.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
+    LG.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
     const er = size * .52, dx = t.width / 2 + er * 1.9, sh = k.id === 'babylon' ? s => crescentShape(er) : s => starShape(er * .9);
     if (flank) for (const sgn of [-1, 1]) { const shp = sh(); const g = new THREE.ExtrudeGeometry(shp, { depth: Math.max(.45, size * .12), bevelEnabled: true, bevelThickness: .12, bevelSize: .08, bevelSegments: 2, curveSegments: 6 });
-      if (k.id === 'babylon') g.rotateZ(sgn > 0 ? 0 : Math.PI); g.translate(sgn * dx, yc + size * .36, 0); bend(g, R_L, ac); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; spin.add(m); }
+      if (k.id === 'babylon') g.rotateZ(sgn > 0 ? 0 : Math.PI); g.translate(sgn * dx, yc + size * .36, 0); bend(g, R_L, ac); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; LG.add(m); }
   });
   const fixed = new THREE.Group(); stack.add(fixed);
   const p1 = blockDisc(R_S + 1.2); p1.position.y = H - .5; fixed.add(p1); // rim block tops ~H+1.6, inner pavers ~H+1.0
-  const mk = makeMarker(); mk.scale.setScalar(.5); mk.position.set(0, TOP + 1.9, CZ + 62); add(mk);
-  const hair = new THREE.Mesh(new THREE.PlaneGeometry(.22, H + 1), new THREE.MeshBasicMaterial({ color: 0xffd88a, transparent: true, opacity: .32, toneMapped: false, depthWrite: false })); hair.position.set(0, TOP + H / 2, CZ + R_L + 2.2); add(hair);
-  const lblMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false }); const lbl = new THREE.Sprite(lblMat); lbl.renderOrder = 30; lbl.scale.set(24, 7, 1); lbl.position.set(15.5, TOP + 3.4, CZ + 66); add(lbl);
-  const glow = new THREE.PointLight(0xffb050, 120, 22, 1.8); glow.position.set(0, TOP + 4, CZ + 64); add(glow);
+  // v5 marker: matte bronze pyramid pushed to the wall; a small housing with a lit slit sends a beam up the drum face ("you are here")
+  const mk = makeMarker(); mk.scale.setScalar(.36); mk.position.set(0, TOP + 1.4, CZ + R_L + 6.2); add(mk);
+  mk.children[0].material = new THREE.MeshStandardMaterial({ color: 0x3d2e20, roughness: .72, metalness: .45, map: grimeTex });
+  const hous = new THREE.Group(); hous.position.set(0, TOP, CZ + R_L + 2.6); add(hous);
+  const hm = new THREE.MeshStandardMaterial({ color: 0x2c2117, roughness: .65, metalness: .6, map: grimeTex });
+  for (const sx of [-1, 1]) { const blk = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.6, 2.8), hm); blk.position.set(sx * 1.05, 1.3, 0); blk.castShadow = blk.receiveShadow = true; hous.add(blk); }
+  const back = new THREE.Mesh(new THREE.BoxGeometry(.5, 2.6, .5), hm); back.position.set(0, 1.3, -1.15); hous.add(back);
+  const slitMat = new THREE.MeshBasicMaterial({ color: 0xffc37a, toneMapped: false, fog: false });
+  const slitF = new THREE.Mesh(new THREE.PlaneGeometry(.38, 2.5), slitMat); slitF.position.set(0, 1.3, .9); hous.add(slitF);
+  const slitT = new THREE.Mesh(new THREE.PlaneGeometry(.38, 2.4), slitMat); slitT.rotation.x = -Math.PI / 2; slitT.position.set(0, 2.55, -.1); hous.add(slitT);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(.38, 2.5, 2), new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false, fog: false })); inner.position.set(0, 1.3, -.1); hous.add(inner);
+  const bt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); const im = x.createImageData(128, 512);
+    for (let yy = 0; yy < 512; yy++) for (let xx = 0; xx < 128; xx++) { const u = (xx - 63.5) / 64, v = 1 - yy / 511; const core = Math.exp(-u * u / .006), wing = Math.exp(-u * u / .09) * .35; const fall = Math.pow(1 - v, .5) * .75 + .25 * Math.exp(-v * 9); const a = Math.min(1, (core + wing) * fall); const i = (yy * 128 + xx) * 4; im.data[i] = 255; im.data[i + 1] = 214 + 30 * core; im.data[i + 2] = 150 + 70 * core; im.data[i + 3] = a * 255; }
+    x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const beamMat = new THREE.MeshBasicMaterial({ map: bt, color: 0xffc888, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  const hair = new THREE.Group(); hair.position.set(0, TOP + 2.4, CZ + R_L + 1.35); add(hair); const BH = H - .8;
+  [[2.2, 0, 1], [2.2, Math.PI / 2, .5], [5.5, 0, .35]].forEach(([w, ry, op]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, BH), beamMat.clone()); m.material.opacity = .8 * op; m.geometry.translate(0, BH / 2, 0); m.rotation.y = ry; m.renderOrder = 45; hair.add(m); });
+  const beamL = new THREE.SpotLight(0xffc37a, 170, 120, THREE.MathUtils.degToRad(1.6), .6, 1.2); beamL.position.set(0, TOP + 1, CZ + R_L + 9); beamL.target.position.set(0, TOP + H + 2, CZ + R_L - 1.5); add(beamL); add(beamL.target); hair.userData.light = beamL;
+  const lblMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false }); const lbl = new THREE.Sprite(lblMat); lbl.renderOrder = 46; lbl.scale.set(20, 5.9, 1); lbl.position.set(14.5, TOP + 3.2, CZ + R_L + 12); add(lbl);
+  const glow = new THREE.PointLight(0xffb050, 45, 14, 1.8); glow.position.set(0, TOP + 3, CZ + R_L + 4.5); add(glow);
+  // v5 fog: a few large soft sprites drifting around the base and lower drum (low opacity, kept off the front so ring text and the beam stay clear)
+  const fogT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const fogG = new THREE.Group(); fogG.position.z = CZ; add(fogG); const fogs = [];
+  for (let i = 0; i < 38; i++) { let a; do a = rr(-180, 180); while (Math.abs(a) < 12); const r = rr(50, 88), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogT, color: 0xa89a88, transparent: true, opacity: rr(.13, .24), depthWrite: false, fog: false }));
+    sp.scale.set(rr(30, 50), rr(7, 12), 1); sp.position.set(Math.sin(a * D2R) * r, TOP + rr(1, 5), Math.cos(a * D2R) * r); sp.renderOrder = 41; sp.userData = { a, r, w: rr(-1.2, 1.2) }; fogG.add(sp); fogs.push(sp); }
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0xffdca8, transparent: true, opacity: .08, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+  const hl = new THREE.Mesh(new THREE.BufferGeometry(), hlMat); hl.renderOrder = 44; hl.visible = false;
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
   const rimL = new THREE.DirectionalLight(0xffa860, 1.3); rimL.position.set(40, 160, -120); add(rimL);
-  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key };
+  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs, hl, hous, beamL };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(k === id && lit ? 3.4 : 1.8)); }
-function apply(s, year) {
+function apply(s, year, phiShown, offs) {
   if (!built) built = build(); const b = built, H = b.H;
   O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false;
   if (window.glyphs) { window.glyphs.update = () => {}; window.glyphs.slots.forEach(q => (q.sp.visible = false)); }
   b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = TOP - 1.2 + s * H;
-  b.spin.rotation.y = -phiOf(year) * Math.PI / 180;
-  const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = on;
+  b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => (rg.rotation.y = (offs && offs[rg.userData.rid]) || 0));
+  const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.hous.visible = b.beamL.visible = on;
   if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = labelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   beastReset(); brazierRing(86, TOP, 40);
   for (const id in BEASTS) beastAt(id, BEASTS[id], 72, TOP, BEASTS[id] * Math.PI / 180, 1.25); // v4: face radially outward
@@ -439,5 +481,7 @@ function apply(s, year) {
   O.map.position.z = O.mapZ + 64; return true;
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
-window.__ab = { label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, teardown() { added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
+function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }
+function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.geometry.dispose(); hl.geometry = new THREE.CylinderGeometry(u.R + .75, u.R + .75, u.h + .1, Math.max(8, Math.round((a1 - a0) * 60)), 1, true, a0, a1 - a0); if (hl.parent !== rg) rg.add(hl); hl.position.y = u.y0 + u.h / 2; hl.visible = true; }
+window.__ab = { get built() { return built; }, fogTick, setHL, END0, END1, SLOT1, SPANS, kingAt, label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, teardown() { added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
 export const ready = true;

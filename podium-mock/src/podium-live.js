@@ -1,8 +1,8 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261210pm2';
+const V = '20261210pm3';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
-await import('./podium-ab.js?v=' + V);
+await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
 const ab = window.__ab, D = window.director, world = D.world, hist = window.history3d;
 const app = document.querySelector('#app');
 [...app.children].forEach(c => { if (c.tagName !== 'CANVAS') c.style.display = 'none'; });
@@ -32,29 +32,59 @@ const css = document.createElement('style'); css.textContent = `
 #pm-ui .chips{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}
 #pm-ui .pm-hint{position:absolute;right:20px;bottom:20px;text-align:right;font:500 15px 'Cormorant Garamond',serif;color:rgba(230,207,154,.75);max-width:260px;line-height:1.35}
 #pm-ui .pm-ttl{position:absolute;top:20px;left:20px;font:600 15px 'Cormorant SC',serif;letter-spacing:.18em;color:rgba(230,207,154,.8)}
+#pm-ui .pm-snd{position:absolute;top:18px;right:20px;pointer-events:auto;font:600 14px 'Cormorant SC',serif;letter-spacing:.1em;background:rgba(14,10,7,.72);color:#e6cf9a;border:1px solid rgba(214,182,118,.45);border-radius:4px;padding:7px 12px;cursor:pointer}
+#pm-card{position:fixed;top:72px;right:22px;width:min(390px,calc(100vw - 44px));max-height:calc(100vh - 110px);overflow:auto;z-index:60;padding:20px 22px 18px;color:#f3e6cc;font-family:'Cormorant Garamond',Georgia,serif;
+ background-image:var(--clay-noise),linear-gradient(180deg,rgba(52,34,22,.93),rgba(22,14,9,.92));background-size:160px 160px,100% 100%;border:1px solid rgba(232,194,122,.28);border-radius:6px 9px 5px 8px/8px 5px 9px 6px;
+ box-shadow:inset 0 0 0 1px rgba(232,194,122,.16),inset 0 0 26px rgba(0,0,0,.55),0 18px 40px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+#pm-card.on{opacity:1;transform:none;pointer-events:auto}
+#pm-card .x{position:absolute;top:8px;right:10px;background:none;border:0;color:#d6b676;font:400 26px Georgia,serif;cursor:pointer;line-height:1}
+#pm-card .c-era{font-family:Cinzel,'Cormorant SC',serif;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#e8c27a}
+#pm-card .c-title{font-family:Cinzel,'Cormorant SC',serif;font-weight:700;font-size:24px;letter-spacing:.04em;margin:6px 0 0;line-height:1.15}
+#pm-card .c-date{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.18em;margin-top:6px;color:rgba(243,230,204,.6)}
+#pm-card .rule{height:1px;background:linear-gradient(90deg,#e8c27a,transparent);margin:12px 0}
+#pm-card .refs{font-style:italic;font-size:15.5px;color:#e8c27a;margin-bottom:8px}
+#pm-card p{font-size:16.5px;line-height:1.42;margin:0 0 9px;color:rgba(243,230,204,.88)}
+#pm-card p.note{font-size:15px;color:rgba(232,210,160,.85);border-left:2px solid rgba(232,194,122,.45);padding-left:9px}
+#pm-card p.hist{font-size:14.5px;color:rgba(243,230,204,.7)}
+#pm-card p.hist b,#pm-card p.note b{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
 @media (max-width:700px){#pm-ui .pm-hint{display:none}#pm-ui .yr{min-width:90px;font-size:20px}}
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="pm-ttl">Podium mock · v4</div>
+ui.innerHTML = `<div class="pm-ttl">Podium mock · v5</div>
 <div class="sw"><button data-m="h">History</button><button data-m="p">Prophecy</button></div>
 <div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
 <div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
 <div class="chips">${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}</div></div>
-<div class="pm-hint">Drag to orbit · scroll to zoom · ← → step years · Space plays</div>`;
+<div class="pm-hint">Click a ring for details · drag a ring to turn it · drag elsewhere to orbit · ← → step · Space plays</div><button class="pm-snd" title="Music on/off">♪ Sound on</button>`;
 document.body.appendChild(ui);
 const $ = s => ui.querySelector(s), range = $('input'), yrEl = $('.yr'), bar = $('.bar'), playBtn = $('[data-a=play]');
 
-function setYear(y, fromSlider) { state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year); }
+// ---------- weighted rotation: jumps tween with ease-in-out (duration grows with angle, avg <= ~90 deg/s); slider/play follow a damped spring
+const rot = { shown: ab.phiOf(2026), tw: null }, offs = {}, offTw = {};
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const durFor = d => Math.min(3.6, Math.max(1.2, Math.abs(d) / 90));
+function rotTo(phi) { const d = phi - rot.shown; if (Math.abs(d) < .05) { rot.tw = null; return; } rot.tw = { a: rot.shown, b: phi, t0: performance.now(), dur: durFor(d) }; }
+let follow = false;
+function setYear(y, fromSlider, jump = !fromSlider) { state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
+  if (jump) { follow = false; rotTo(ab.phiOf(state.year)); } else { follow = true; rot.tw = null; } }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
+// ---------- music: the Prophecy track layered over the site ambience
+const music = new Audio('audio/prophecy-track.mp3?v=' + V); music.loop = true; music.preload = 'auto'; music.volume = 0; const MVOL = .7; let mTarget = 0, muted = false;
+const sndBtn = $('.pm-snd'); let fade = { v0: 0, v1: 0, t0: 0 };
+function fadeTo(v) { if (fade.v1 === v) return; fade = { v0: music.volume, v1: v, t0: performance.now() }; }
+setInterval(() => { const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.min(1, (performance.now() - fade.t0) / 2000); // ~2 s fades on the wall clock
+  music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)); if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
+function syncSnd() { sndBtn.textContent = muted ? '♪ Sound off' : '♪ Sound on'; sndBtn.classList.toggle('off', muted); }
+sndBtn.addEventListener('click', () => { muted = !muted; syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
 function setMode(p) {
   state.target = p ? 1 : 0; bar.classList.toggle('off', !p);
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
-  const y = D.statue.root.position.y;
+  mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
   if (p) flyTo(new world.camera.position.constructor(0, 60, 214), new world.camera.position.constructor(0, 72, 0));
-  else { state.playing = false; playBtn.textContent = '▶ Play'; flyTo(new world.camera.position.constructor(95, 70, 175), new world.camera.position.constructor(0, 30, 0)); }
+  else { state.playing = false; playBtn.textContent = '▶ Play'; closeCard(); flyTo(new world.camera.position.constructor(95, 70, 175), new world.camera.position.constructor(0, 30, 0)); }
 }
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
 range.addEventListener('input', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
@@ -62,24 +92,75 @@ ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => {
 const step = d => { const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
 $('[data-a=prev]').addEventListener('click', () => step(-1)); $('[data-a=next]').addEventListener('click', () => step(1));
 playBtn.addEventListener('click', () => { state.playing = !state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); playBtn.textContent = state.playing ? '❚❚ Pause' : '▶ Play'; });
-addEventListener('keydown', e => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return; if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } else if (e.key === ' ') { if (state.target) playBtn.click(); e.preventDefault(); } else if (e.key.toLowerCase() === 'p') setMode(state.target ? false : true); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeCard(); return; } if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return; if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } else if (e.key === ' ') { if (state.target) playBtn.click(); e.preventDefault(); } else if (e.key.toLowerCase() === 'p') setMode(state.target ? false : true); });
 ['pointerdown', 'wheel'].forEach(ev => world.renderer.domElement.addEventListener(ev, () => { fly = null; }, { passive: true }));
 
+// ---------- event cards
+const card = document.createElement('div'); card.id = 'pm-card'; ui.appendChild(card);
+function closeCard() { card.classList.remove('on'); ab.setHL && ab.built && ab.setHL(null); pinned = null; }
+let pinned = null;
+const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+function openCard(info) { const c = info.card; if (!c) return; pinned = info;
+  card.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${esc(info.eyebrow || c.era || '')}</div><div class="c-title">${esc(c.title)}</div>${c.date ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="rule"></div>
+  ${c.refs ? `<div class="refs">${esc(c.refs)}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}`;
+  card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); }
+const D2R = Math.PI / 180, SLOT1 = ab.SLOT1, END0 = ab.END0;
+const yOfPhi = deg => yOf(deg / 330);
+const RN = { w70: 'Seventy weeks', d2300: '2,300 days', y1260: '1,260 years', y1290: '1,290 / 1,335', d7: 'Daniel 7', d8: 'Daniel 8', d11: 'Daniel 11–12' };
+function pickInfo(hit) { let o = hit.object; while (o && !(o.userData && o.userData.rid)) o = o.parent; if (!o) return null; const rg = o, rid = rg.userData.rid;
+  const lp = rg.worldToLocal(hit.point.clone()); let deg = Math.atan2(lp.x, lp.z) / D2R; deg = (deg + 360) % 360; const isCap = hit.object.userData.cap || deg >= SLOT1 - .2;
+  const CA = [(SLOT1 - 360) * D2R, 0];
+  if (rid === 'L') {
+    if (isCap) return { rg, card: CARDS.ERA.start, a0: CA[0], a1: CA[1] };
+    if (deg >= END0 - .5) return { rg, card: CARDS.ERA.end, a0: END0 * D2R, a1: ab.END1 * D2R };
+    const y = yOfPhi(deg), k = ab.kingAt(y); return { rg, card: CARDS.ERA[k.id], a0: ab.phiOf(k.y0) * D2R, a1: Math.min(END0, ab.phiOf(k.y1)) * D2R };
+  }
+  const ring = CARDS.RINGS[rid], eyebrow = RN[rid] || '';
+  if (isCap) return { rg, card: ring, eyebrow: 'Ring · ' + eyebrow, a0: CA[0], a1: CA[1] };
+  if (deg >= END0 - .5) return { rg, card: CARDS.ERA.end, a0: END0 * D2R, a1: ab.END1 * D2R };
+  const y = yOfPhi(deg), cells = ab.SPANS[rid].cells; const i = cells.findIndex(c => y >= c[0] && y < c[1]);
+  if (i < 0) return { rg, card: ring, eyebrow: 'Ring · ' + eyebrow, a0: 0, a1: END0 * D2R };
+  const cc = CARDS.RINGS[rid + ':' + i] || ring; return { rg, card: cc, eyebrow: cc === ring ? 'Ring · ' + eyebrow : ring.title, a0: ab.phiOf(cells[i][0]) * D2R, a1: ab.phiOf(cells[i][1]) * D2R };
+}
+const THREE = await import('three'); const ray = new THREE.Raycaster(), ndc = { x: 0, y: 0 };
+function hitAt(cx, cy) { const b = ab.built; if (!b || state.s < .9) return null; const r = world.renderer.domElement.getBoundingClientRect(); ndc.x = (cx - r.left) / r.width * 2 - 1; ndc.y = -(cy - r.top) / r.height * 2 + 1; ray.setFromCamera(ndc, world.camera);
+  const h = ray.intersectObjects(b.rings, true).find(q => q.object.visible && q.object !== b.hl); return h || null; }
+const cvs = world.renderer.domElement; let drag = null, hoverT = 0, hovering = null;
+addEventListener('pointerdown', e => { if (e.target !== cvs || e.button !== 0) return; const h = hitAt(e.clientX, e.clientY);
+  if (!h) { if (card.classList.contains('on')) closeCard(); return; }
+  let rg = h.object; while (rg && !(rg.userData && rg.userData.rid)) rg = rg.parent; e.stopPropagation(); e.preventDefault(); fly = null;
+  drag = { rg, rid: rg.userData.rid, x0: e.clientX, y0: e.clientY, off0: offs[rg.userData.rid] || 0, moved: false, hit: h }; delete offTw[drag.rid]; }, { capture: true });
+addEventListener('pointermove', e => {
+  if (drag) { const dx = e.clientX - drag.x0; if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 5) { drag.moved = true; if (!pinned) ab.setHL(null); } if (drag.moved) { offs[drag.rid] = drag.off0 + dx * .0045; cvs.style.cursor = 'grabbing'; } return; }
+  if (e.target !== cvs) return; const t = performance.now(); if (t - hoverT < 50) return; hoverT = t; const h = hitAt(e.clientX, e.clientY);
+  cvs.style.cursor = h ? 'pointer' : ''; if (pinned) return; const info = h && pickInfo(h); if (info) ab.setHL(info.rg, info.a0, info.a1); else ab.setHL(null); }, { capture: true });
+addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; cvs.style.cursor = '';
+  if (!d.moved) { const info = pickInfo(d.hit); if (info) openCard(info); return; }
+  const o = offs[d.rid] || 0; if (Math.abs(o) > 1e-3) offTw[d.rid] = { a: o, t0: performance.now(), dur: durFor(o / D2R) }; }, { capture: true });
+
 // start: History, drum flush, statue low
-setYear(2026); window.__ab.apply(0, 2026); state.s = 0;
+setYear(2026, false, false); rot.shown = ab.phiOf(2026); window.__ab.apply(0, 2026, rot.shown, offs); state.s = 0; syncSnd();
 ui.querySelector('[data-m=h]').classList.add('on');
 world.camera.position.set(95, 70, 175); world.controls.target.set(0, 30, 0); world.controls.update();
 
-let last = performance.now(), lastKey = '';
+let last = performance.now(), lastKey = '', T = 0;
 function tick(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt;
   hideChrome();
   if (hist && hist.active) { try { hist.pause && hist.pause(); } catch (e) { } }
-  if (state.playing) { const f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f)); if (state.year >= Y1) { state.playing = false; playBtn.textContent = '▶ Play'; } }
+  if (state.playing && !rot.tw) { const f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f), false, false); if (state.year >= Y1) { state.playing = false; playBtn.textContent = '▶ Play'; } }
+  // drum rotation
+  const tgt = ab.phiOf(state.year);
+  if (rot.tw) { const q = (now - rot.tw.t0) / 1000 / rot.tw.dur; rot.shown = rot.tw.a + (rot.tw.b - rot.tw.a) * easeIO(Math.min(1, q)); if (q >= 1) { rot.shown = rot.tw.b; rot.tw = null; } }
+  else if (follow) { const k = 1 - Math.exp(-dt * 5); rot.shown += (tgt - rot.shown) * k; if (Math.abs(tgt - rot.shown) < .01) rot.shown = tgt; }
+  else if (Math.abs(tgt - rot.shown) > .05) rotTo(tgt);
+  for (const id in offTw) { const q = offTw[id], k = (now - q.t0) / 1000 / q.dur; offs[id] = q.a * (1 - easeIO(Math.min(1, k))); if (k >= 1) { offs[id] = 0; delete offTw[id]; } }
+  // music fade (~2 s)
   const ds = state.target - state.s; if (Math.abs(ds) > 1e-4) state.s += Math.sign(ds) * Math.min(Math.abs(ds), dt / 2.6); else state.s = state.target;
-  const key = state.s.toFixed(4) + '|' + state.year; if (key !== lastKey) { lastKey = key; window.__ab.apply(ease(state.s), state.year); }
+  const key = state.s.toFixed(4) + '|' + state.year + '|' + rot.shown.toFixed(3) + '|' + Object.values(offs).map(v => v.toFixed(4)).join(','); if (key !== lastKey) { lastKey = key; window.__ab.apply(ease(state.s), state.year, rot.shown, offs); }
+  ab.fogTick(T);
   if (fly) { fly.t += dt / fly.dur; const k = ease(Math.min(1, fly.t)); world.camera.position.lerpVectors(fly.p0, fly.p1, k); world.controls.target.lerpVectors(fly.t0, fly.t1, k); if (fly.t >= 1) fly = null; }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__pmLive = { state, setYear, setMode, stopFly() { fly = null; } };
+window.__pmLive = { state, setYear, setMode, stopFly() { fly = null; }, rot, offs, music, openCard, pickInfo, hitAt, closeCard, get muted() { return muted; } };
