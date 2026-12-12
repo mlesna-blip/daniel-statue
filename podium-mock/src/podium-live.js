@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212am1';
+const V = '20261212pm1';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -51,7 +51,7 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="pm-ttl">Podium mock · v11</div>
+ui.innerHTML = `<div class="pm-ttl">Podium mock · v12</div>
 <div class="sw"><button data-m="h">History</button><button data-m="p">Prophecy</button></div>
 <div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
 <div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
@@ -74,6 +74,7 @@ function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const 
   if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
+const RISE_VOL = .25; // v12: -35% from .39
 const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
 // ---------- music: the Prophecy track layered over the site ambience
@@ -94,7 +95,7 @@ window.__stoneSfx = () => playSfx(SFX.stone, .8); // the stone strike: see wrapp
 const ROAR_ERAS = { babylon: -605, persia: -539, greece: -331, rome: -168 }; let pendingRoar = null;
 function armEraRoar() { pendingRoar = null; if (state.target !== 1) return; const k = ab.kingAt(state.year); if (k && k.beast && ROAR_ERAS[k.id] === state.year) pendingRoar = { id: k.beast, year: state.year }; }
 function setMode(p) {
-  if ((p ? 1 : 0) !== state.target) { RISE.simple = state.s > .001 && state.s < .999; playSfx(SFX.rise, .39); } // v9: podium rise/lower sound
+  if ((p ? 1 : 0) !== state.target) { RISE.simple = state.s > .001 && state.s < .999; playSfx(SFX.rise, RISE_VOL); } // v9: podium rise/lower sound
   state.target = p ? 1 : 0; bar.classList.toggle('off', !p);
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
   mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
@@ -165,10 +166,12 @@ SFX.click.preload = 'auto'; const active = new Set(); const sfxLog = window.__sf
 function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); a.volume = vol; a.play().then(() => sfxLog.push([Math.round(performance.now()), src.src.split('/').pop().split('?')[0], vol])).catch(e => sfxLog.push(['fail', e.message])); active.add(a); a.onended = () => active.delete(a); return a; }
 function fadeOutSfx(a, ms = 350) { if (!a) return; const v0 = a.volume, t0 = performance.now(); const k = setInterval(() => { const q = (performance.now() - t0) / ms; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(k); a.pause(); active.delete(a); } }, 30); }
 let grindTimers = [];
-function grindStart(n = 1) { grindTimers.forEach(clearTimeout); grindTimers = []; const pick = () => SFX.grind[Math.floor(Math.random() * 5)];
-  if (n > 1) grindStart.loop = setInterval(() => { if (!muted && ![...active].some(a => /grind/.test(a.src))) playSfx(pick(), .32); }, 1100);
+// v12: the continuous grind may only run while something is actually turning (a ring tween, Play, a ring being dragged/settling, or the slider follow). Every start path used to leak its own interval (grindStart never cleared the previous loop), so Pause only stopped the newest one.
+const grindMoving = () => !!(rot.tw || state.playing || drag && drag.moved || Object.keys(offTw).length || (follow && Math.abs(ab.phiOf(state.year) - rot.shown) > .01));
+function grindStart(n = 1) { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); grindStart.loop = null; const pick = () => SFX.grind[Math.floor(Math.random() * 5)];
+  if (n > 1) grindStart.loop = setInterval(() => { if (!grindMoving()) { grindStop(); return; } if (!muted && ![...active].some(a => /grind/.test(a.src))) playSfx(pick(), .32); }, 1100);
   grindTimers.push(setTimeout(() => playSfx(pick(), n > 1 ? .34 : .5), 0)); if (n > 1) for (let i = 1; i < 3; i++) grindTimers.push(setTimeout(() => playSfx(pick(), .22), 120 + i * (90 + Math.random() * 120))); }
-function grindStop() { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); [...active].forEach(a => { if (/grind/.test(a.src)) fadeOutSfx(a); }); }
+function grindStop() { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); grindStart.loop = null; [...active].forEach(a => { if (/grind/.test(a.src)) fadeOutSfx(a); }); }
 // v11: primary buttons keep click.mp3; secondary UI (card close X, year chips, the sound toggle) gets the short quiet click-soft.mp3
 const SOFT_VOL = .26;
 ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('pm-snd') || b.closest('.chips')) playSfx(SFX.soft, SOFT_VOL); else if (!b.classList.contains('x')) playSfx(SFX.click, .55); }, true);
@@ -207,10 +210,11 @@ function tick(now) {
   if (rot.tw) { const tw = rot.tw, el = (now - tw.t0) / 1000; rot.shown = tw.a + (tw.b - tw.a) * easeIO(Math.min(1, el / tw.dur));
     let done = el >= tw.dur;
     if (tw.stagger) { RING_ORDER.forEach(id => { const q = (el - tw.delay[id] / 1000) / tw.dur; stag[id] = q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); if (q < 1) done = false; }); }
-    if (done) { rot.shown = tw.b; rot.tw = null; grindStop(); } }
+    if (done) { rot.shown = tw.b; rot.tw = null; if (!state.playing) grindStop(); } }
   else if (follow) { const k = 1 - Math.exp(-dt * 5); rot.shown += (tgt - rot.shown) * k; if (Math.abs(tgt - rot.shown) < .01) { rot.shown = tgt; if (!state.playing) grindStop(); } }
   else if (Math.abs(tgt - rot.shown) > .05) rotTo(tgt);
   if (state.playing) { playLag(now, stag); } else if (playOn) { playOn = false; grindStop(); }
+  if (!grindMoving() && (grindStart.loop || grindTimers.length || [...active].some(a => /grind/.test(a.src) && a !== (drag && drag.grind)))) grindStop(); // v12 watchdog: nothing is moving -> no grind
   offs.__stag = stag;
   for (const id in offTw) { if (id === '__stag') continue; const q = offTw[id], k = (now - q.t0) / 1000 / q.dur; offs[id] = q.a * (1 - easeIO(Math.min(1, k))); if (k >= 1) { offs[id] = 0; delete offTw[id]; grindStop(); } }
   // music fade (~2 s)

@@ -169,8 +169,8 @@ function paintS(id) {
       raisedBand(u, X0, X1, a, b, tone, half !== undefined ? 150 : 158);
       const single = cells.length <= 2 && cells[0][1] - cells[0][0] > 300;
       const sz = (b - a) * .62;
-      if (single || half !== undefined) engrave(u, txt.toUpperCase(), X0 + ppu * 1.2, (a + b) / 2 + 1, sz, { maxW: X1 - X0 - ppu * 2, col: '#d9bf86', depth: 92 });
-      else engrave(u, txt.toUpperCase(), (X0 + X1) / 2, (a + b) / 2 + 1, sz, { align: 'center', maxW: X1 - X0 - ppu * 1.2, col: '#d9bf86', depth: 92 });
+      // v12: every slim-ring label starts at the segment's START edge (small padding): the edge the marker reaches first as time moves forward, so you read it as you approach
+      engrave(u, txt.toUpperCase(), X0 + ppu * .9, (a + b) / 2 + 1, sz, { maxW: X1 - X0 - ppu * 1.6, col: '#d9bf86', depth: 92 });
     });
     const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30);
   };
@@ -466,8 +466,7 @@ function build() {
     LG.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
     if (RELIEFS[k.id]) LG.add(reliefBand(k.id, R_L, ac, yL + 18.3, 5.0, arcLen * .9, mat));
     const er = size * .52, dx = t.width / 2 + er * 1.9, sh = k.id === 'babylon' ? s => crescentShape(er) : s => starShape(er * .9);
-    if (flank) for (const sgn of [-1, 1]) { const shp = sh(); const g = new THREE.ExtrudeGeometry(shp, { depth: Math.max(.45, size * .12), bevelEnabled: true, bevelThickness: .12, bevelSize: .08, bevelSegments: 2, curveSegments: 6 });
-      if (k.id === 'babylon') g.rotateZ(sgn > 0 ? 0 : Math.PI); g.translate(sgn * dx, yc + size * .36, 0); bend(g, R_L, ac); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; LG.add(m); }
+    // v12: the flanking star / crescent ornaments beside the era names are removed
   });
   const fixed = new THREE.Group(); stack.add(fixed);
   const p1 = blockDisc(R_S + 1.2); p1.position.y = H - .5; fixed.add(p1); // rim block tops ~H+1.6, inner pavers ~H+1.0
@@ -499,8 +498,12 @@ function apply(s, year, phiShown, offs) {
   b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => { const id = rg.userData.rid, st = offs && offs.__stag && offs.__stag[id]; rg.position.y = ((offs && offs.__rise && offs.__rise[id]) || 0) * (H + .03); rg.rotation.y = ((offs && offs[id]) || 0) + (st != null ? -(st - (phiShown ?? phiOf(year))) * Math.PI / 180 : 0); });
   const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on;
   if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = floatLabelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
-  beastReset(); brazierRing(86, TOP, 40);
-  for (const id in BEASTS) beastAt(id, BEASTS[id], 72, TOP, BEASTS[id] * Math.PI / 180, 1.25); // v4: face radially outward
+  // v12: entering Prophecy (s: 0 -> 1) the outer dais (with its braziers) turns with the L ring and the four beasts slide from their old spots to the dais angle of their kingdom's name,
+  // so each stands centred under its name and stays there while the stack rotates. s = 0 keeps the previous layout exactly.
+  const Lg = b.rings.find(r => r.userData.rid === 'L'), angL = -(phiShown ?? phiOf(year)) * D2R + (Lg ? Lg.rotation.y : 0), dDeg = s * angL / D2R;
+  b.dai.rotation.y = s * angL;
+  beastReset(); brazierRing(86, TOP, 40 + dDeg);
+  for (const id in BEASTS) { const kk = KING.find(q => q.beast === id && q.id !== 'divided'), nameDeg = (phiOf(kk.y0) + phiOf(kk.y1)) / 2, w = BEASTS[id] * (1 - s) + nameDeg * s + dDeg; beastAt(id, w, 72, TOP, w * Math.PI / 180, 1.25); } // v4: face radially outward
   beastLight(on ? kingAt(year).beast : null, on);
   O.map.position.z = O.mapZ + 64; return true;
 }
