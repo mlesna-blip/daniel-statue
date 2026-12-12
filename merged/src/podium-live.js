@@ -1,0 +1,323 @@
+// Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
+const V = '20261212eve1';
+const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
+await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
+await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
+const ab = window.__ab, D = window.director, world = D.world, hist = window.history3d;
+const app = document.querySelector('#app');
+// merged: Prophecy is a site mode. While it is active the main header + mode buttons and the sound/narrator/language controls stay; all other chrome is hidden and restored on exit.
+const KEEP = new Set(['app', 'ui', 'vctrl', 'pm-ui', 'pm-intro']); const hiddenEls = new Map();
+const hideChrome = () => { [...document.body.children].forEach(c => { if (KEEP.has(c.id) || c.tagName === 'SCRIPT' || c.tagName === 'STYLE' || hiddenEls.has(c)) return; hiddenEls.set(c, c.style.display); c.style.display = 'none'; });
+  [...app.children].forEach(c => { if (c.tagName !== 'CANVAS' && !hiddenEls.has(c)) { hiddenEls.set(c, c.style.display); c.style.display = 'none'; } }); };
+const showChrome = () => { hiddenEls.forEach((d, c) => (c.style.display = d)); hiddenEls.clear(); };
+const PM = { active: false, leaving: null };
+
+const state = { s: 0, target: 0, year: 2026, playing: false };
+// year <-> slider fraction (the site's non-linear scale, same as the drum)
+const SC = ab.SC;
+const fOf = y => { if (y <= SC[0][0]) return 0; for (let i = 1; i < SC.length; i++) if (y <= SC[i][0]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return fa + (y - a) / (b - a) * (fb - fa); } return 1; };
+const yOf = f => { for (let i = 1; i < SC.length; i++) if (f <= SC[i][1]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return Math.round(a + (f - fa) / (fb - fa) * (b - a)); } return 2200; };
+const Y0 = -605, Y1 = 2200, F0 = fOf(Y0), F1 = fOf(Y1);
+const yrTxt = y => y < 0 ? Math.abs(y) + ' BC' : 'AD ' + y;
+
+const css = document.createElement('style'); css.textContent = `
+#pm-ui{position:fixed;inset:0;pointer-events:none;font-family:'Cormorant SC','Cormorant Garamond',Georgia,serif;color:#e6cf9a;z-index:50}
+#pm-ui .sw{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:0;pointer-events:auto;border:1px solid rgba(214,182,118,.55);border-radius:4px;overflow:hidden;background:rgba(14,10,7,.72)}
+#pm-ui .sw button{font:600 17px 'Cormorant SC',serif;letter-spacing:.14em;padding:9px 26px;background:transparent;color:#c9b184;border:0;cursor:pointer}
+#pm-ui .sw button.on{background:rgba(214,182,118,.22);color:#f3dfa8}
+#pm-ui .bar{position:absolute;left:20px;bottom:20px;width:min(520px,calc(100vw - 40px));display:flex;flex-direction:column-reverse;gap:8px;pointer-events:auto;background:rgba(14,10,7,.72);border:1px solid rgba(214,182,118,.4);border-radius:6px;padding:10px 18px 12px;transition:opacity .4s}
+#pm-ui .bar.off{opacity:0;pointer-events:none}
+#pm-ui .row{display:flex;align-items:center;gap:10px}
+#pm-ui .yr{min-width:104px;font:700 22px 'Cormorant Garamond',serif;color:#f2d48a;text-align:center}
+#pm-ui input[type=range]{flex:1;min-width:80px;accent-color:#d6b676}
+#pm-ui .bar button{font:600 14px 'Cormorant SC',serif;letter-spacing:.08em;background:rgba(214,182,118,.12);color:#e6cf9a;border:1px solid rgba(214,182,118,.45);border-radius:3px;padding:5px 10px;cursor:pointer}
+#pm-ui .chips{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+#pm-ui .pm-hint{position:absolute;right:20px;bottom:20px;text-align:right;font:500 15px 'Cormorant Garamond',serif;color:rgba(230,207,154,.75);max-width:260px;line-height:1.35}
+#pm-ui .pm-ttl{position:absolute;top:20px;left:20px;font:600 15px 'Cormorant SC',serif;letter-spacing:.18em;color:rgba(230,207,154,.8)}
+#pm-ui .pm-snd{position:absolute;top:18px;right:20px;pointer-events:auto;font:600 14px 'Cormorant SC',serif;letter-spacing:.1em;background:rgba(14,10,7,.72);color:#e6cf9a;border:1px solid rgba(214,182,118,.45);border-radius:4px;padding:7px 12px;cursor:pointer}
+#pm-card{position:fixed;top:72px;right:22px;width:min(390px,calc(100vw - 44px));max-height:calc(100vh - 110px);overflow:auto;z-index:60;padding:20px 22px 18px;color:#f3e6cc;font-family:'Cormorant Garamond',Georgia,serif;
+ background-image:var(--clay-noise),linear-gradient(180deg,rgba(52,34,22,.93),rgba(22,14,9,.92));background-size:160px 160px,100% 100%;border:1px solid rgba(232,194,122,.28);border-radius:6px 9px 5px 8px/8px 5px 9px 6px;
+ box-shadow:inset 0 0 0 1px rgba(232,194,122,.16),inset 0 0 26px rgba(0,0,0,.55),0 18px 40px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+#pm-card.on{opacity:1;transform:none;pointer-events:auto}
+#pm-card .x{position:absolute;top:8px;right:10px;background:none;border:0;color:#d6b676;font:400 26px Georgia,serif;cursor:pointer;line-height:1}
+#pm-card .c-era{font-family:Cinzel,'Cormorant SC',serif;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#e8c27a}
+#pm-card .c-title{font-family:Cinzel,'Cormorant SC',serif;font-weight:700;font-size:24px;letter-spacing:.04em;margin:6px 0 0;line-height:1.15}
+#pm-card .c-date{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.18em;margin-top:6px;color:rgba(243,230,204,.6)}
+#pm-card .rule{height:1px;background:linear-gradient(90deg,#e8c27a,transparent);margin:12px 0}
+#pm-card .refs{font-style:italic;font-size:15.5px;color:#e8c27a;margin-bottom:8px}
+#pm-card p{font-size:16.5px;line-height:1.42;margin:0 0 9px;color:rgba(243,230,204,.88)}
+#pm-card p.note{font-size:15px;color:rgba(232,210,160,.85);border-left:2px solid rgba(232,194,122,.45);padding-left:9px}
+#pm-card p.hist{font-size:14.5px;color:rgba(243,230,204,.7)}
+#pm-card p.hist b,#pm-card p.note b{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
+@media (max-width:700px){#pm-ui .pm-hint{display:none}#pm-ui .yr{min-width:90px;font-size:20px}}
+`; document.head.appendChild(css);
+const ui = document.createElement('div'); ui.id = 'pm-ui';
+const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
+ui.innerHTML = `<div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
+<div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
+<div class="chips">${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}<button data-a="intro" class="intro-b" title="Replay the Prophecy intro">Intro</button></div></div>
+<div class="pm-hint">Click a ring for details · drag a ring to turn it · drag elsewhere to orbit · ← → step · Space plays</div><button class="pm-snd" title="Music on/off" hidden>♪ Sound on</button>`;
+ui.style.display = 'none';
+document.body.appendChild(ui);
+const $ = s => ui.querySelector(s), range = $('input'), yrEl = $('.yr'), bar = $('.bar'), playBtn = $('[data-a=play]');
+
+// ---------- weighted rotation: jumps tween with ease-in-out (duration grows with angle, avg <= ~90 deg/s); slider/play follow a damped spring
+const rot = { shown: ab.phiOf(2026), tw: null }, offs = {}, offTw = {};
+const easeIO = t => -(Math.cos(Math.PI * t) - 1) / 2; // sine ease-in-out: peak speed only ~1.6x the average, so it feels heavy but never snaps
+const durFor = d => Math.min(3.2, Math.max(1.4, Math.abs(d) / 55));
+const RING_ORDER = ['y1290', 'y1260', 'd2300', 'w70', 'L', 'd7', 'd8', 'd11']; // bottom -> top; the stagger runs from the ring that moves first
+function rotTo(phi, stagger) { const d = phi - rot.shown; if (Math.abs(d) < .05) { rot.tw = null; return; } const now = performance.now();
+  const base = {}; RING_ORDER.forEach(id => (base[id] = rotAt(id, now)));
+  const order = d > 0 ? RING_ORDER.slice().reverse() : RING_ORDER; const delay = {}; let acc = 0; order.forEach((id, i) => { delay[id] = acc; acc += 40 + Math.random() * 40; });
+  rot.tw = { a: rot.shown, b: phi, t0: now, dur: durFor(d), stagger: !!stagger, delay, base }; if (stagger) grindStart(2.6); else grindStart(1); }
+let follow = false;
+function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const prevYear = state.year; state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
+  if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; }
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let fly = null;
+const RISE_VOL = .105; // merged: -40% from .175
+const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
+function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
+// ---------- music: the Prophecy track layered over the site ambience
+const music = new Audio('audio/prophecy-track.mp3?v=' + V); music.loop = true; music.preload = 'auto'; music.volume = 0; const MVOL = .7; let mTarget = 0, muted = false;
+const sndBtn = $('.pm-snd'); let fade = { v0: 0, v1: 0, t0: 0 };
+function fadeTo(v) { if (fade.v1 === v) return; fade = { v0: music.volume, v1: v, t0: performance.now() }; }
+setInterval(() => { const siteOn = !!(window.__v9 && window.__v9.on); if (muted === siteOn) { muted = !siteOn; if (muted) [...active].forEach(a => a.pause()); else if (mTarget > 0 && music.paused) music.play().catch(() => { }); } const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.min(1, (performance.now() - fade.t0) / 2000); // ~2 s fades on the wall clock
+  music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)); if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
+function syncSnd() { sndBtn.textContent = muted ? '♪ Sound off' : '♪ Sound on'; sndBtn.classList.toggle('off', muted); }
+sndBtn.addEventListener('click', () => { muted = !muted; if (muted) [...active].forEach(a => a.pause()); syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
+let lastRoarAt = -1e9, roarNow = null, armed = false; ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => (armed = true), { capture: true, once: true }));
+function roar(id, why) { const r = ROARS[id]; if (!r || muted) return false; const t = performance.now(); if (t - lastRoarAt < ROAR_DEBOUNCE) return false; lastRoarAt = t;
+  if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
+window.__roar = roar;
+window.__stoneSfx = () => playSfx(SFX.stone, .8); // the stone strike: see wrapper below
+{ const orig = false && D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
+// era-start roars (Prophecy): armed by the arrow keys / buttons / chips; fires once the drum has stopped on the start year of Babylon, Medo-Persia, Greece or Rome
+const ROAR_ERAS = { babylon: -605, persia: -539, greece: -331, rome: -168 }; let pendingRoar = null;
+function armEraRoar() { pendingRoar = null; if (state.target !== 1) return; const k = ab.kingAt(state.year); if (k && k.beast && ROAR_ERAS[k.id] === state.year) pendingRoar = { id: k.beast, year: state.year }; }
+function setMode(p) {
+  if ((p ? 1 : 0) !== state.target) { RISE.simple = state.s > .001 && state.s < .999; playSfx(SFX.rise, RISE_VOL); } // v9: podium rise/lower sound
+  state.target = p ? 1 : 0; bar.classList.toggle('off', !p);
+  ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
+  mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
+  if (p) flyTo(new world.camera.position.constructor(0, 60, 214), new world.camera.position.constructor(0, 72, 0));
+  else { state.playing = false; playBtn.textContent = '▶ Play'; closeCard(); fly = null; }
+}
+ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
+range.addEventListener('input', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
+ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(+b.dataset.y); if (state.target === 0) setMode(true); armEraRoar(); }));
+let wantStagger = false; const step = d => { wantStagger = true; setTimeout(armEraRoar, 0); const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
+$('[data-a=prev]').addEventListener('click', () => step(-1)); $('[data-a=next]').addEventListener('click', () => step(1));
+playBtn.addEventListener('click', () => { state.playing = !state.playing; wantStagger = state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); playBtn.textContent = state.playing ? '❚❚ Pause' : '▶ Play'; });
+addEventListener('keydown', e => { if (!PM.active) return; if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
+  if (e.key === 'Escape') { if (intro.on) introClose(); else closeCard(); e.stopImmediatePropagation(); return; }
+  if (e.key === 'p' || e.key === 'P') { e.stopImmediatePropagation(); return; } // merged: P (presenter) is off inside Prophecy
+  if (intro.on) return;
+  if (e.key === 'ArrowRight') { step(1); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.key === ' ') { playBtn.click(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+['pointerdown', 'wheel'].forEach(ev => world.renderer.domElement.addEventListener(ev, () => { fly = null; }, { passive: true }));
+
+// ---------- event cards
+const card = document.createElement('div'); card.id = 'pm-card'; ui.appendChild(card);
+function closeCard() { card.classList.remove('on'); ab.setHL && ab.built && ab.setHL(null); pinned = null; }
+let pinned = null;
+const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+function openCard(info) { const c = info.card; if (!c) return; pinned = info;
+  card.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${esc(info.eyebrow || c.era || '')}</div><div class="c-title">${esc(c.title)}</div>${c.date ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="rule"></div>
+  ${c.refs ? `<div class="refs">${esc(c.refs)}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}`;
+  card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); }
+const D2R = Math.PI / 180, SLOT1 = ab.SLOT1, END0 = ab.END0;
+const yOfPhi = deg => yOf(deg / 330);
+const RN = { w70: 'Seventy weeks', d2300: '2,300 days', y1260: '1,260 years', y1290: '1,290 / 1,335', d7: 'Daniel 7', d8: 'Daniel 8', d11: 'Daniel 11–12' };
+function pickInfo(hit) { let o = hit.object; while (o && !(o.userData && o.userData.rid)) o = o.parent; if (!o) return null; const rg = o, rid = rg.userData.rid;
+  const lp = rg.worldToLocal(hit.point.clone()); let deg = Math.atan2(lp.x, lp.z) / D2R; deg = (deg + 360) % 360; const isCap = hit.object.userData.cap || deg >= SLOT1 - .2;
+  const CA = [(SLOT1 - 360) * D2R, 0];
+  if (rid === 'L') {
+    if (isCap) return { rg, card: CARDS.ERA.start, a0: CA[0], a1: CA[1] };
+    if (deg >= END0 - .5) return { rg, card: CARDS.ERA.end, a0: END0 * D2R, a1: ab.END1 * D2R };
+    const y = yOfPhi(deg), k = ab.kingAt(y); return { rg, card: CARDS.ERA[k.id], a0: ab.phiOf(k.y0) * D2R, a1: Math.min(END0, ab.phiOf(k.y1)) * D2R };
+  }
+  const ring = CARDS.RINGS[rid], eyebrow = RN[rid] || '';
+  if (isCap) return { rg, card: ring, eyebrow: 'Ring · ' + eyebrow, a0: CA[0], a1: CA[1] };
+  if (deg >= END0 - .5) return { rg, card: CARDS.ERA.end, a0: END0 * D2R, a1: ab.END1 * D2R };
+  const y = yOfPhi(deg), cells = ab.SPANS[rid].cells; const i = cells.findIndex(c => y >= c[0] && y < c[1]);
+  if (i < 0) return null; // v8: recessed blank stretches are not clickable
+  const cc = CARDS.RINGS[rid + ':' + i] || ring; return { rg, card: cc, eyebrow: cc === ring ? 'Ring · ' + eyebrow : ring.title, a0: ab.phiOf(cells[i][0]) * D2R, a1: ab.phiOf(cells[i][1]) * D2R };
+}
+const THREE = await import('three'); const ray = new THREE.Raycaster(), ndc = { x: 0, y: 0 };
+function hitAt(cx, cy) { const b = ab.built; if (!b || state.s < .9) return null; const r = world.renderer.domElement.getBoundingClientRect(); ndc.x = (cx - r.left) / r.width * 2 - 1; ndc.y = -(cy - r.top) / r.height * 2 + 1; ray.setFromCamera(ndc, world.camera);
+  const h = ray.intersectObjects(b.rings, true).find(q => q.object.visible && q.object !== b.hl); return h || null; }
+const cvs = world.renderer.domElement; let drag = null, hoverT = 0, hovering = null;
+addEventListener('pointerdown', e => { if (!PM.active || e.target !== cvs || e.button !== 0) return; const h = hitAt(e.clientX, e.clientY);
+  if (!h) { if (card.classList.contains('on')) closeCard(); return; }
+  let rg = h.object; while (rg && !(rg.userData && rg.userData.rid)) rg = rg.parent; e.stopPropagation(); e.preventDefault(); fly = null;
+  drag = { rg, rid: rg.userData.rid, x0: e.clientX, y0: e.clientY, off0: offs[rg.userData.rid] || 0, moved: false, hit: h }; delete offTw[drag.rid]; }, { capture: true });
+addEventListener('pointermove', e => {
+  if (drag) { const dx = e.clientX - drag.x0; if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 5) { drag.moved = true; grindStart(1); drag.grind = playSfx(SFX.grind[Math.floor(Math.random() * 5)], .4); if (!pinned) ab.setHL(null); } if (drag.moved) { offs[drag.rid] = drag.off0 + dx * .0045; cvs.style.cursor = 'grabbing'; } return; }
+  if (!PM.active || e.target !== cvs) return; const t = performance.now(); if (t - hoverT < 50) return; hoverT = t; const h = hitAt(e.clientX, e.clientY);
+  cvs.style.cursor = h ? 'pointer' : ''; if (pinned) return; const info = h && pickInfo(h); if (info) ab.setHL(info.rg, info.a0, info.a1); else ab.setHL(null); }, { capture: true });
+addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; cvs.style.cursor = '';
+  if (d.moved) { fadeOutSfx(d.grind); } if (!d.moved) { const info = pickInfo(d.hit); if (info) openCard(info); return; }
+  const o = offs[d.rid] || 0; if (Math.abs(o) > 1e-3) { grindStart(1); offTw[d.rid] = { a: o, t0: performance.now(), dur: durFor(o / D2R) }; } }, { capture: true });
+
+// ---------- v6 sfx: grinding while rings turn, click on UI buttons (all respect the ♪ Sound toggle)
+const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/grind-${i}.mp3?v=${V}`); a.preload = 'auto'; return a; }), click: new Audio(`audio/sfx/click.mp3?v=${V}`), rise: new Audio(`audio/sfx/podium-rise.mp3?v=${V}`), soft: new Audio(`audio/sfx/click-soft.mp3?v=${V}`), stone: new Audio(`audio/sfx/stone-hit.mp3?v=${V}`) };
+// v11: beast roars. EDIT THE MAPPING HERE: beast id -> file (audio/sfx/<file>.mp3) and volume. Beast ids: lion, bear, leopard, fourth.
+const ROARS = { lion: { file: 'roar-lion', vol: .37 }, bear: { file: 'roar-bear', vol: .37 }, leopard: { file: 'roar-leopard', vol: .37 }, fourth: { file: 'roar-fourth', vol: .37 } }; // merged: -40% from .62
+const ROAR_DEBOUNCE = 1500; // ms: no second roar inside this window
+const STONE_HIT = 0.115; // s: where the hit transient sits inside stone-hit.mp3 (first sound 0.065 s, jumps to full level 0.11-0.125 s, peak 0.24 s); playback starts at impactTime - STONE_HIT
+for (const id in ROARS) { ROARS[id].a = new Audio(`audio/sfx/${ROARS[id].file}.mp3?v=${V}`); ROARS[id].a.preload = 'auto'; }
+SFX.soft.preload = 'auto'; SFX.stone.preload = 'auto';
+SFX.click.preload = 'auto'; const active = new Set(); const sfxLog = window.__sfxLog = [];
+function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); a.volume = vol; a.play().then(() => sfxLog.push([Math.round(performance.now()), src.src.split('/').pop().split('?')[0], vol])).catch(e => sfxLog.push(['fail', e.message])); active.add(a); a.onended = () => active.delete(a); return a; }
+function fadeOutSfx(a, ms = 350) { if (!a) return; const v0 = a.volume, t0 = performance.now(); const k = setInterval(() => { const q = (performance.now() - t0) / ms; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(k); a.pause(); active.delete(a); } }, 30); }
+let grindTimers = [];
+// v12: the continuous grind may only run while something is actually turning (a ring tween, Play, a ring being dragged/settling, or the slider follow). Every start path used to leak its own interval (grindStart never cleared the previous loop), so Pause only stopped the newest one.
+const grindMoving = () => !!(rot.tw || state.playing || drag && drag.moved || Object.keys(offTw).length || (follow && Math.abs(ab.phiOf(state.year) - rot.shown) > .01));
+function grindStart(n = 1) { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); grindStart.loop = null; const pick = () => SFX.grind[Math.floor(Math.random() * 5)];
+  if (n > 1) grindStart.loop = setInterval(() => { if (!grindMoving()) { grindStop(); return; } if (!muted && ![...active].some(a => /grind/.test(a.src))) playSfx(pick(), .32); }, 1100);
+  grindTimers.push(setTimeout(() => playSfx(pick(), n > 1 ? .34 : .5), 0)); if (n > 1) for (let i = 1; i < 3; i++) grindTimers.push(setTimeout(() => playSfx(pick(), .22), 120 + i * (90 + Math.random() * 120))); }
+function grindStop() { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); grindStart.loop = null; [...active].forEach(a => { if (/grind/.test(a.src)) fadeOutSfx(a); }); }
+// v11: primary buttons keep click.mp3; secondary UI (card close X, year chips, the sound toggle) gets the short quiet click-soft.mp3
+const SOFT_VOL = .26;
+ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('pm-snd') || b.closest('.chips') || b.closest('#pm-intro')) playSfx(SFX.soft, SOFT_VOL); else if (!b.classList.contains('x')) playSfx(SFX.click, .55); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pm-card .x'); if (b) playSfx(SFX.soft, SOFT_VOL); }, true);
+// v11: clicking a beast statue roars (ring hits keep priority when the ring is nearer)
+{ let dn = null; addEventListener('pointerdown', e => { dn = e.target === cvs && e.button === 0 ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (!dn || e.target !== cvs) { dn = null; return; } const moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5; dn = null; if (moved || !window.beasts || !window.beasts.pickHit) return;
+    if (!PM.active) return; const bh = window.beasts.pickHit(e); if (!bh) return; const rh = hitAt(e.clientX, e.clientY); if (rh && rh.distance < bh.d) return; roar(bh.id, 'click'); }, true); }
+
+// ---------- v6 stagger helpers
+function rotAt(id, now) { const tw = rot.tw; if (!tw) return rot.shown; const el = (now - tw.t0) / 1000; if (!tw.stagger) return rot.shown; const q = (el - tw.delay[id] / 1000) / tw.dur; return q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); }
+let playOn = false; const hist2 = [];
+function playLag(now, stag) { // Play: continuous motion; each ring follows the stack with a small time lag (40-80 ms steps)
+  if (!playOn) { playOn = true; grindStart(2.2); }
+  hist2.push([now, rot.shown]); while (hist2.length > 2 && hist2[1][0] < now - 1200) hist2.shift();
+  let acc = 0; RING_ORDER.forEach((id, i) => { if (i) acc += 40 + ((i * 37) % 40); const t = now - acc; let v = hist2[0][1]; for (let j = 1; j < hist2.length; j++) { if (hist2[j][0] >= t) { const [ta, va] = hist2[j - 1], [tb, vb] = hist2[j]; v = va + (vb - va) * (tb > ta ? (t - ta) / (tb - ta) : 1); break; } v = hist2[j][1]; } stag[id] = v; });
+}
+
+// start: History, drum flush, statue low
+setYear(2026, false, false); rot.shown = ab.phiOf(2026); state.s = 0; syncSnd();
+
+let last = performance.now(), lastKey = '', T = 0; const HIST_BEAST = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; let histMetal = null;
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt;
+  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; ab.suspend(); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
+  if (PM.active) hideChrome();
+  // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
+  if (false && hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; if (armed && b && b !== pb) setTimeout(() => roar(b, 'history'), 350); } } else histMetal = null;
+  if (pendingRoar && !rot.tw && state.target === 1 && state.s > .97 && state.year === pendingRoar.year) { const id = pendingRoar.id; pendingRoar = null; roar(id, 'era'); }
+  if (state.playing && !rot.tw) { const py = state.year, f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f), false, false); for (const k in ROAR_ERAS) { const y0 = ROAR_ERAS[k]; if (py < y0 && state.year >= y0) { const kk = ab.KING.find(q => q.id === k); roar(kk.beast, 'play'); } } if (state.year >= Y1) { state.playing = false; playBtn.textContent = '▶ Play'; } }
+  // drum rotation
+  const tgt = ab.phiOf(state.year);
+  const stag = {};
+  if (rot.tw) { const tw = rot.tw, el = (now - tw.t0) / 1000; rot.shown = tw.a + (tw.b - tw.a) * easeIO(Math.min(1, el / tw.dur));
+    let done = el >= tw.dur;
+    if (tw.stagger) { RING_ORDER.forEach(id => { const q = (el - tw.delay[id] / 1000) / tw.dur; stag[id] = q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); if (q < 1) done = false; }); }
+    if (done) { rot.shown = tw.b; rot.tw = null; if (!state.playing) grindStop(); } }
+  else if (follow) { const k = 1 - Math.exp(-dt * 5); rot.shown += (tgt - rot.shown) * k; if (Math.abs(tgt - rot.shown) < .01) { rot.shown = tgt; if (!state.playing) grindStop(); } }
+  else if (Math.abs(tgt - rot.shown) > .05) rotTo(tgt);
+  if (state.playing) { playLag(now, stag); } else if (playOn) { playOn = false; grindStop(); }
+  if (!grindMoving() && (grindStart.loop || grindTimers.length || [...active].some(a => /grind/.test(a.src) && a !== (drag && drag.grind)))) grindStop(); // v12 watchdog: nothing is moving -> no grind
+  offs.__stag = stag;
+  for (const id in offTw) { if (id === '__stag') continue; const q = offTw[id], k = (now - q.t0) / 1000 / q.dur; offs[id] = q.a * (1 - easeIO(Math.min(1, k))); if (k >= 1) { offs[id] = 0; delete offTw[id]; grindStop(); } }
+  // music fade (~2 s)
+  const ds = state.target - state.s; if (Math.abs(ds) > 1e-4) state.s += Math.sign(ds) * Math.min(Math.abs(ds), dt / RISE.total); else state.s = state.target;
+  // v11: rise/lower takes RISE.total s (2x slower than v10). Most rings move together; three trailing rings start late (rise) and, mirrored, leave first (lower), so every ring is still at the last stop at RISE.total and no ring ever overlaps its neighbour
+  const rising = state.target === 1, idle = state.s === state.target, tau = (rising ? state.s : 1 - state.s) * RISE.total; let sCore = ease(state.s); const rr = {};
+  if (!RISE.simple) { const prog = id => { const st = rising ? RISE.delay[id] || 0 : RISE.maxD - (RISE.delay[id] || 0); const p = ease(Math.max(0, Math.min(1, (tau - st) / RISE.main))); return rising ? p : 1 - p; }; sCore = prog('L'); RING_ORDER.forEach(id => (rr[id] = prog(id) - sCore)); }
+  offs.__rise = rr;
+  const key = Object.values(rr).map(v => v.toFixed(4)).join(',') + '#' + sCore.toFixed(4) + '|' + state.s.toFixed(4) + '|' + state.year + '|' + rot.shown.toFixed(3) + '|' + Object.entries(offs).map(([k, v]) => k === '__stag' ? Object.values(v).map(x => x.toFixed(3)).join(',') : (+v).toFixed(4)).join(','); if (key !== lastKey) { lastKey = key; window.__ab.apply(sCore, state.year, rot.shown, offs); }
+  
+  if (fly) { fly.t += dt / fly.dur; const k = ease(Math.min(1, fly.t)); world.camera.position.lerpVectors(fly.p0, fly.p1, k); world.controls.target.lerpVectors(fly.t0, fly.t1, k); if (fly.t >= 1) fly = null; }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__pmLive = { state, setYear, setMode, stopFly() { fly = null; }, rot, offs, music, sfxLog: window.__sfxLog, openCard, pickInfo, hitAt, closeCard, get muted() { return muted; } };
+
+// ---------- v13 beast highlight in Prophecy: the beast of the era the timeline is stopped in lights up like a hovered/clicked beast, and both highlights are ~30% dimmer
+let hlClicked = null, hlClickT = 0;
+{ let dn = null; addEventListener('pointerdown', e => { dn = e.target === cvs && e.button === 0 ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (!dn || e.target !== cvs) { dn = null; return; } const moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5; dn = null; if (moved || !window.beasts || !window.beasts.pickHit) return;
+    const bh = window.beasts.pickHit(e); const rh = hitAt(e.clientX, e.clientY); if (bh && !(rh && rh.distance < bh.d)) { hlClicked = bh.id; hlClickT = performance.now(); } else if (!bh) hlClicked = null; }, true); }
+const HL = .7; let eraK = 0; // 30% less bright than before
+if (window.beasts && window.beasts.update) { const orig = window.beasts.update.bind(window.beasts); window.beasts.update = function (t, dt, activeSec) {
+  orig(t, dt, activeSec); const items = window.beasts.items; if (!items) return;
+  const era = PM.active && state.s > .5 && !state.playing && !rot.tw ? (ab.kingAt(state.year).beast || null) : null; // stopped in a kingdom era (Play / ring turns don't light)
+  const clickAge = (performance.now() - hlClickT) / 1000; const clicked = PM.active && hlClicked && clickAge < 6 ? hlClicked : null;
+  for (const id in items) { const it = items[id]; const lit = it.k > .5 || era === id || clicked === id; if (!lit) continue;
+    it.mats.forEach(m => { m.color.copy(m.userData.c0).multiplyScalar(.2 + HL * .8); m.emissiveIntensity = HL * .12; m.envMapIntensity = .3 + HL * .6; });
+    if (it.glow && it.glow.visible) it.glow.material.opacity = HL * .07; }
+  // merged: the click/hover highlight also has the beasts' soft spotlight (k * 2600); give the era beast the same light so both look equally bright
+  const L = window.beasts.light; eraK += ((era ? 1 : 0) - eraK) * Math.min(1, dt * 2.2);
+  if (L && eraK > .01 && !Object.values(items).some(q => q.k > .05)) { const p = items[era || L.userData.eraId || 'lion'].holder.position; if (era) L.userData.eraId = era;
+    L.position.set(p.x * .7, p.y + 34, p.z + 26); L.target.position.set(p.x, p.y + 5, p.z); L.target.updateMatrixWorld(); L.distance = 70; L.angle = THREE.MathUtils.degToRad(24); L.penumbra = .8; L.intensity = eraK * 2600; } }; }
+
+// ================= merged: Prophecy as a main-site mode =================
+// ---- look: main-site fonts/buttons (Cinzel caps, gold hairline borders, as #ui .modes); podium texts on the rings are untouched
+{ const st = document.createElement('style'); st.textContent = `
+#pm-ui{z-index:30;font-family:'Cormorant Garamond',Georgia,serif}
+#pm-ui .bar{left:50%;transform:translateX(-50%);bottom:26px;width:min(760px,calc(100vw - 340px));background:rgba(10,7,5,.55);border:1px solid rgba(232,194,122,.35);border-radius:0;backdrop-filter:blur(6px);padding:10px 16px 12px}
+#pm-ui .bar button{font:400 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#f3e6cc;background:transparent;border:1px solid rgba(232,194,122,.35);border-radius:0;padding:8px 12px;cursor:pointer;transition:background .2s,border-color .2s}
+#pm-ui .bar button:hover{border-color:#e8c27a;background:rgba(232,194,122,.1)}
+#pm-ui .bar button.on,#pm-ui .bar [data-a=play].on{color:#fff;border-color:#e8c27a;background:rgba(232,194,122,.16)}
+#pm-ui .chips button{padding:6px 9px;font-size:10px}
+#pm-ui .chips .intro-b{margin-left:auto;border-style:dashed}
+#pm-ui .yr{font:600 20px Cinzel,serif;letter-spacing:.06em;color:#e8c27a}
+#pm-ui .pm-hint{font:italic 400 14px 'Cormorant Garamond',serif;right:24px;bottom:96px}
+#pm-card{top:96px}
+body.prophecy #ui .panel,body.prophecy #ui .timeline,body.prophecy #ui .hint,body.prophecy #ui .caption,body.prophecy #ui .hover,body.prophecy #ui .flash,body.prophecy #ui .modes #presenter-btn{display:none!important}
+body.pm-loading #ui .modes [data-act=prophecy]{opacity:.5;cursor:progress}
+body.pm-intro-on #pm-ui .bar,body.pm-intro-on #pm-ui .pm-hint,body.pm-intro-on #pm-card{opacity:0!important;pointer-events:none!important}
+@media (max-width:1100px){#pm-ui .pm-hint{display:none}}
+@media (max-width:900px){#pm-ui .bar{width:calc(100vw - 24px);bottom:84px}}`; document.head.appendChild(st);
+  // the intro reuses the History crawl's own CSS: copy every #prologue rule to #pm-intro
+  const copy = (rules, sink) => { for (const r of rules) { try { if (r.cssRules && r.media) { const inner = []; copy(r.cssRules, inner); if (inner.length) sink.push(`@media ${r.media.mediaText}{${inner.join('')}}`); } else if (r.selectorText && /#prologue|body\.prologue/.test(r.selectorText)) sink.push(r.cssText.replace(/#prologue/g, '#pm-intro').replace(/body\.prologue/g, 'body.pm-intro-on')); } catch (e) { } } };
+  const out = []; for (const sh of document.styleSheets) { try { copy(sh.cssRules, out); } catch (e) { } } const s2 = document.createElement('style'); s2.textContent = out.join('\n'); document.head.appendChild(s2); }
+
+// ---- intro (History-crawl style, plays once after the podium has risen; "Intro" replays it; Skip / Esc close)
+const IN = { eyebrow: 'The Prophetic Timeline · Daniel 2, 7, 8, 9', title: 'Times and Seasons', ref: '“He changeth the times and the seasons: he removeth kings, and setteth up kings.” — Daniel 2:21',
+  paras: ['Daniel saw kingdoms rise and fall long before they came, and heard time measured in days, weeks and years. Each ring here is one of those prophecies. Turn them, line them up, and see where they meet.', 'Step with ◂ ▸ or the year chips, press Play to let time run, and click any ring for its story.'] };
+const introEl = document.createElement('div'); introEl.id = 'pm-intro'; introEl.setAttribute('aria-live', 'polite');
+introEl.innerHTML = `<div class="pl-view"><div class="pl-roll"><div class="pl-eyebrow"></div><h2 class="pl-title"></h2><div class="pl-ref"></div><div class="pl-paras">${IN.paras.map(() => '<p></p>').join('')}</div></div></div><div class="pl-ui"><div class="pl-bar"><i></i></div><button class="pl-skip" type="button">Skip intro ›</button></div>`;
+introEl.querySelector('.pl-eyebrow').textContent = IN.eyebrow; introEl.querySelector('.pl-title').textContent = IN.title; introEl.querySelector('.pl-ref').textContent = IN.ref;
+introEl.querySelectorAll('.pl-paras p').forEach((p, i) => (p.textContent = IN.paras[i])); document.body.appendChild(introEl);
+const intro = { on: false, t0: 0, dur: 0, raf: 0 }; const iRoll = introEl.querySelector('.pl-roll'), iBar = introEl.querySelector('.pl-bar i');
+function introOpen() { if (intro.on) return; try { localStorage.setItem('dan2-prophecy-intro', '1'); } catch (e) { } intro.on = true; closeCard();
+  const words = (IN.title + ' ' + IN.ref + ' ' + IN.paras.join(' ')).split(/\s+/).length; intro.dur = 2.4 + words / 2.5 + 3.2; intro.t0 = performance.now();
+  introEl.classList.add('on'); document.body.classList.add('pm-intro-on');
+  const H = () => introEl.querySelector('.pl-view').clientHeight || innerHeight;
+  const fr = () => { if (!intro.on) return; const k = Math.min(1, (performance.now() - intro.t0) / 1000 / intro.dur); const h = H(), rh = iRoll.scrollHeight; iRoll.style.transform = `translateY(${h - k * (h + rh)}px)`; iBar.style.width = k * 100 + '%'; if (k >= 1) introClose(); else intro.raf = requestAnimationFrame(fr); }; fr(); }
+function introClose() { if (!intro.on) return; intro.on = false; cancelAnimationFrame(intro.raf); introEl.classList.remove('on'); document.body.classList.remove('pm-intro-on'); }
+introEl.querySelector('.pl-skip').addEventListener('click', () => { playSfx(SFX.soft, SOFT_VOL); introClose(); });
+$('[data-a=intro]').addEventListener('click', () => { if (state.s > .97) introOpen(); });
+const introSeen = () => { try { return localStorage.getItem('dan2-prophecy-intro') === '1'; } catch (e) { return false; } };
+
+// ---- timeline stops (AD 27 baptism, AD 31 cross): card on arrival, AD 27 light lift, AD 31 hook
+let arrived = null, lift = 0, liftT = -1e9, wantIntro = false;
+const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // controllable beam (for the cross later): window.__prophecy.beam({ color, intensity, hair })
+function arrive(y, how) { dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
+  if (y === 27) liftT = performance.now();
+  if (how !== 'play' && CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era }); }
+let arrivedHow = 'step'; ui.addEventListener('click', e => { if (e.target.closest('[data-y],[data-a=prev],[data-a=next]')) arrivedHow = 'step'; }, true);
+function stopTick() { const b = ab.built; if (!PM.active || !b) return;
+  if (state.s > .97 && !intro.on && wantIntro) { wantIntro = false; if (!introSeen()) introOpen(); }
+  const still = !rot.tw && state.s > .97 && Math.abs(ab.phiOf(state.year) - rot.shown) < .05;
+  if (still && arrived !== state.year) { arrived = state.year; arrive(state.year, state.playing ? 'play' : arrivedHow); } else if (!still && !state.playing) arrived = rot.tw ? null : arrived;
+  if (state.playing && arrived !== null && arrived !== state.year) { [27, 31].forEach(y => { if (arrived < y && state.year >= y) arrive(y, 'play'); }); arrived = state.year; }
+  const el = (performance.now() - liftT) / 1000; lift = el < 0 ? 0 : el < 1.2 ? el / 1.2 : el < 5 ? 1 : Math.max(0, 1 - (el - 5) / 2.5); // gentle rise, hold, fade
+  if (b.beamL) { b.beamL.color.copy(BEAM.color); b.beamL.intensity = BEAM.intensity * (1 + .8 * lift); }
+  if (b.hair) b.hair.children.forEach((m, i) => { m.material.color.copy(BEAM.color).lerp(new THREE.Color(0xfff2d8), .25 * lift); m.userData.op0 = m.userData.op0 ?? m.material.opacity; m.material.opacity = Math.min(1, m.userData.op0 * BEAM.hair * (1 + .5 * lift)); });
+  if (b.glow) b.glow.intensity = 14 * (1 + 1.2 * lift); }
+{ const t0 = tick; } // (tick runs stopTick below)
+const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimationFrame(_raf);
+
+// ---- enter / leave
+function enter() { if (PM.active) return; const H3 = window.history3d;
+  if (H3 && H3.active) H3.exit(); if (D.state !== 'assembled') { try { D.assemble(); } catch (e) { } }
+  PM.active = true; PM.leaving = null; ab.resume(); ui.style.display = ''; document.body.classList.add('prophecy'); hideChrome(); D.ui.setMode('prophecy'); lastKey = '';
+  RISE.total = 5.2; arrived = null; wantIntro = true; setMode(true); }
+function leave(next) { if (!PM.active) { next && next(); return; } PM.active = false; introClose(); closeCard(); state.playing = false; playBtn.textContent = '▶ Play';
+  RISE.total = 1.6; setMode(false); RISE.simple = true; PM.leaving = next || (() => { }); }
+document.addEventListener('click', e => { if (!PM.active) return; const b = e.target.closest && e.target.closest('#ui .modes button'); if (!b || b.dataset.act === 'prophecy') return;
+  e.stopPropagation(); e.preventDefault(); leave(() => b.click()); }, true);
+window.__prophecy = { enter, leave, get active() { return PM.active; }, intro: { open: introOpen, close: introClose }, beam(o = {}) { if (o.color != null) BEAM.color.set(o.color); if (o.intensity != null) BEAM.intensity = o.intensity; if (o.hair != null) BEAM.hair = o.hair; return BEAM; }, get crossSlot() { return ab.built && ab.built.crossSlot; } };
