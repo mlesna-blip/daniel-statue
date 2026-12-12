@@ -106,8 +106,10 @@ function ringMaps(R, h, spec) {
 }
 const FS = "'Cormorant SC','Cormorant Garamond',Georgia,serif";
 // engraved inlaid text: recessed in height, pale worn gold in albedo
-function engrave(u, txt, x, y, size, { align = 'left', weight = 700, col = '#c9a865', depth = 58, maxW } = {}) {
-  for (const [c, fill] of [[u.hx, `rgb(${depth},${depth},${depth})`], [u.ax, col]]) { c.save(); c.font = `${weight} ${size}px ${FS}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = fill; if (maxW) { let s = size; while (c.measureText(txt).width > maxW && s > 10) { s -= 2; c.font = `${weight} ${s}px ${FS}`; } } c.fillText(txt, x, y); c.restore(); }
+function engrave(u, txt, x, y, size, { align = 'left', weight = 700, col = '#c9a865', depth = 58, maxW, spacing = 0, outline = 0 } = {}) {
+  for (const [c, fill] of [[u.hx, `rgb(${depth},${depth},${depth})`], [u.ax, col]]) { c.save(); c.font = `${weight} ${size}px ${FS}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = fill; if (spacing) c.letterSpacing = `${(spacing * size).toFixed(2)}px`; if (maxW) { let s = size; while (c.measureText(txt).width > maxW && s > 10) { s -= 2; c.font = `${weight} ${s}px ${FS}`; if (spacing) c.letterSpacing = `${(spacing * s).toFixed(2)}px`; } }
+    if (outline) { c.save(); c.lineJoin = 'round'; c.lineWidth = Math.max(2, c.measureText('M').width * .0 + outline * size); c.strokeStyle = c === u.hx ? 'rgb(28,28,28)' : 'rgba(12,8,5,.92)'; c.strokeText(txt, x, y); c.restore(); } // v13: dark inset halo behind the glyphs for contrast
+    c.fillText(txt, x, y); c.restore(); }
 }
 function divider(u, x, full = true) { const { hx, ax, H } = u; hx.fillStyle = 'rgb(50,50,50)'; hx.fillRect(x - 3, 0, 6, H); hx.fillStyle = 'rgb(170,170,170)'; hx.fillRect(x - 7, 0, 3, H); hx.fillRect(x + 4, 0, 3, H); ax.fillStyle = 'rgba(15,10,6,.8)'; ax.fillRect(x - 3, 0, 6, H); }
 function raisedBand(u, x0, x1, y0, y1, col, lvl = 162) { const { hx, ax } = u; hx.fillStyle = `rgb(${lvl},${lvl},${lvl})`; hx.fillRect(x0, y0, x1 - x0, y1 - y0); hx.fillStyle = 'rgb(70,70,70)'; hx.fillRect(x0, y0, x1 - x0, 2); hx.fillRect(x0, y1 - 2, x1 - x0, 2); hx.fillRect(x0, y0, 2, y1 - y0); hx.fillRect(x1 - 2, y0, 2, y1 - y0); ax.fillStyle = col; ax.fillRect(x0, y0, x1 - x0, y1 - y0); }
@@ -170,7 +172,7 @@ function paintS(id) {
       const single = cells.length <= 2 && cells[0][1] - cells[0][0] > 300;
       const sz = (b - a) * .62;
       // v12: every slim-ring label starts at the segment's START edge (small padding): the edge the marker reaches first as time moves forward, so you read it as you approach
-      engrave(u, txt.toUpperCase(), X0 + ppu * .9, (a + b) / 2 + 1, sz, { maxW: X1 - X0 - ppu * 1.6, col: '#d9bf86', depth: 92 });
+      engrave(u, txt.toUpperCase(), X0 + ppu * .9, (a + b) / 2 + 1, sz * 1.08, { maxW: X1 - X0 - ppu * 1.6, col: '#f6dfa6', depth: 118, spacing: .07, outline: .16, weight: 700 }); // v13: lighter warmer fill, dark halo, slightly larger, eased spacing
     });
     const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30);
   };
@@ -464,7 +466,10 @@ function build() {
     const probe = textShapes(k.name, 1); const flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6);
     const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id]), yc = yL + 11.4 - size * .36;
     LG.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
-    if (RELIEFS[k.id]) LG.add(reliefBand(k.id, R_L, ac, yL + 18.3, 5.0, arcLen * .9, mat));
+    if (RELIEFS[k.id]) { // v13: centre the relief vertically between the top of the era name and the top edge of the L band
+      let hR = 5.0; const wMax = arcLen * .9; if (hR * RELIEFS[k.id] > wMax) hR = wMax / RELIEFS[k.id];
+      const nameTop = yc + .722 * size + Math.max(.55, size * .16) * .22;
+      LG.add(reliefBand(k.id, R_L, ac, (nameTop + yL + L_H) / 2, 5.0, wMax, mat)); }
     const er = size * .52, dx = t.width / 2 + er * 1.9, sh = k.id === 'babylon' ? s => crescentShape(er) : s => starShape(er * .9);
     // v12: the flanking star / crescent ornaments beside the era names are removed
   });
@@ -489,7 +494,7 @@ function build() {
   return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs: [], hl, beamL };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
-function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(k === id && lit ? 3.4 : 1.8)); }
+function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(1.8)); } // v13: era lighting is done in podium-live (same look as the click highlight, 30% dimmer)
 function apply(s, year, phiShown, offs) {
   if (!built) built = build(); const b = built, H = b.H;
   O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false;
@@ -500,10 +505,22 @@ function apply(s, year, phiShown, offs) {
   if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = floatLabelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   // v12: entering Prophecy (s: 0 -> 1) the outer dais (with its braziers) turns with the L ring and the four beasts slide from their old spots to the dais angle of their kingdom's name,
   // so each stands centred under its name and stays there while the stack rotates. s = 0 keeps the previous layout exactly.
-  const Lg = b.rings.find(r => r.userData.rid === 'L'), angL = -(phiShown ?? phiOf(year)) * D2R + (Lg ? Lg.rotation.y : 0), dDeg = s * angL / D2R;
-  b.dai.rotation.y = s * angL;
+  // v13: alignment travel is kept short. Dais angle D and beast angles are unwrapped continuously (never the long way round).
+  // D follows the L ring (beasts stay under their names while stepping); on entering Prophecy it is chosen congruent to the ring angle (mod 360) as the small counter-clockwise (seen from above) offset.
+  const Lg = b.rings.find(r => r.userData.rid === 'L'), angL = (-(phiShown ?? phiOf(year)) * D2R + (Lg ? Lg.rotation.y : 0)) / D2R; // degrees
+  const wrap = a => ((a % 360) + 540) % 360 - 180; // (-180,180]
+  const T = b.align || (b.align = { D: 0, prevAng: angL, prevS: 0, B: {} });
+  if (s <= .001) { T.D = 0; T.prevAng = angL; T.prevS = 0; for (const id in BEASTS) T.B[id] = BEASTS[id]; }
+  else {
+    if (T.prevS <= .001) { let best = null; for (let k = -3; k <= 3; k++) { const c = angL + 360 * k; if (c >= -1e-6 && (best === null || c < best)) best = c; } T.D = best === null ? wrap(angL) : best; } // smallest counter-clockwise (positive rotation.y) offset congruent to the ring angle: 0..360 deg, usually well under 180
+    else { T.D += wrap(angL - T.prevAng); }
+    T.prevAng = angL; T.prevS = s;
+    for (const id in BEASTS) { const kk = KING.find(q => q.beast === id && q.id !== 'divided'), tgt = (phiOf(kk.y0) + phiOf(kk.y1)) / 2 + T.D; const prev = T.B[id] === undefined ? BEASTS[id] : T.B[id]; T.B[id] = prev + wrap(tgt - prev); }
+  }
+  const dDeg = s * T.D;
+  b.dai.rotation.y = dDeg * D2R;
   beastReset(); brazierRing(86, TOP, 40 + dDeg);
-  for (const id in BEASTS) { const kk = KING.find(q => q.beast === id && q.id !== 'divided'), nameDeg = (phiOf(kk.y0) + phiOf(kk.y1)) / 2, w = BEASTS[id] * (1 - s) + nameDeg * s + dDeg; beastAt(id, w, 72, TOP, w * Math.PI / 180, 1.25); } // v4: face radially outward
+  for (const id in BEASTS) { const w = s <= .001 ? BEASTS[id] : BEASTS[id] + s * wrap(T.B[id] - BEASTS[id]); beastAt(id, w, 72, TOP, w * Math.PI / 180, 1.25); } // v4: face radially outward
   beastLight(on ? kingAt(year).beast : null, on);
   O.map.position.z = O.mapZ + 64; return true;
 }

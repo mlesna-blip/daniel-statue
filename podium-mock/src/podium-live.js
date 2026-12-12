@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212pm1';
+const V = '20261212pm2';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -51,7 +51,7 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="pm-ttl">Podium mock · v12</div>
+ui.innerHTML = `<div class="pm-ttl">Podium mock · v13</div>
 <div class="sw"><button data-m="h">History</button><button data-m="p">Prophecy</button></div>
 <div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
 <div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
@@ -74,7 +74,7 @@ function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const 
   if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
-const RISE_VOL = .25; // v12: -35% from .39
+const RISE_VOL = .175; // v13: -30% from .25
 const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
 // ---------- music: the Prophecy track layered over the site ambience
@@ -230,3 +230,17 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 window.__pmLive = { state, setYear, setMode, stopFly() { fly = null; }, rot, offs, music, sfxLog: window.__sfxLog, openCard, pickInfo, hitAt, closeCard, get muted() { return muted; } };
+
+// ---------- v13 beast highlight in Prophecy: the beast of the era the timeline is stopped in lights up like a hovered/clicked beast, and both highlights are ~30% dimmer
+let hlClicked = null, hlClickT = 0;
+{ let dn = null; addEventListener('pointerdown', e => { dn = e.target === cvs && e.button === 0 ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (!dn || e.target !== cvs) { dn = null; return; } const moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5; dn = null; if (moved || !window.beasts || !window.beasts.pickHit) return;
+    const bh = window.beasts.pickHit(e); const rh = hitAt(e.clientX, e.clientY); if (bh && !(rh && rh.distance < bh.d)) { hlClicked = bh.id; hlClickT = performance.now(); } else if (!bh) hlClicked = null; }, true); }
+const HL = .7; // 30% less bright than before
+if (window.beasts && window.beasts.update) { const orig = window.beasts.update.bind(window.beasts); window.beasts.update = function (t, dt, activeSec) {
+  orig(t, dt, activeSec); const items = window.beasts.items; if (!items) return;
+  const era = state.s > .5 && !state.playing && !rot.tw ? (ab.kingAt(state.year).beast || null) : null; // stopped in a kingdom era (Play / ring turns don't light)
+  const clickAge = (performance.now() - hlClickT) / 1000; const clicked = hlClicked && clickAge < 6 ? hlClicked : null;
+  for (const id in items) { const it = items[id]; const lit = it.k > .5 || era === id || clicked === id; if (!lit) continue;
+    it.mats.forEach(m => { m.color.copy(m.userData.c0).multiplyScalar(.2 + HL * .8); m.emissiveIntensity = HL * .12; m.envMapIntensity = .3 + HL * .6; });
+    if (it.glow && it.glow.visible) it.glow.material.opacity = HL * .07; } }; }
