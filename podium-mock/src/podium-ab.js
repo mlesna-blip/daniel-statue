@@ -208,6 +208,15 @@ function relMat(tone) {
   if (!grimeTex) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); noiseLayer(x, 256, 256, 8, .5, 'multiply'); noiseLayer(x, 256, 256, 2, .25, 'multiply'); grimeTex = new THREE.CanvasTexture(c); grimeTex.wrapS = grimeTex.wrapT = THREE.RepeatWrapping; grimeTex.repeat.set(.25, .25); grimeTex.colorSpace = THREE.SRGBColorSpace; }
   const c = new THREE.Color(tone).multiplyScalar(1.25); return new THREE.MeshStandardMaterial({ color: c, map: grimeTex, metalness: .85, roughness: .38 });
 }
+// ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
+const RELIEFS = { babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
+let relTL = null; const relTex = (f, srgb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212am1'); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+function reliefBand(id, R, a0, yc, hBand, maxW) {
+  let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
+  const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: relTex('rel_' + id + '_alb.jpg', true), normalMap: relTex('rel_' + id + '_nrm.webp'), normalScale: new THREE.Vector2(1.5, 1.5), displacementMap: relTex('rel_' + id + '_h.webp'), displacementScale: .9, displacementBias: 0, alphaMap: relTex('rel_' + id + '_a.webp'), alphaTest: .5, metalness: .72, roughness: .46 });
+  const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.relief = id; return mesh;
+}
 function raised(shapes, depth, R, a0, y, mat, off = 0) {
   const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: depth * .22, bevelSize: Math.min(.12, depth * .12), bevelSegments: 2, curveSegments: 4 });
   g.translate(-off, y, 0); bend(g, R, a0); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
@@ -455,6 +464,7 @@ function build() {
     const probe = textShapes(k.name, 1); const flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6);
     const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id]), yc = yL + 11.4 - size * .36;
     LG.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
+    if (RELIEFS[k.id]) LG.add(reliefBand(k.id, R_L, ac, yL + 18.3, 5.0, arcLen * .9, mat));
     const er = size * .52, dx = t.width / 2 + er * 1.9, sh = k.id === 'babylon' ? s => crescentShape(er) : s => starShape(er * .9);
     if (flank) for (const sgn of [-1, 1]) { const shp = sh(); const g = new THREE.ExtrudeGeometry(shp, { depth: Math.max(.45, size * .12), bevelEnabled: true, bevelThickness: .12, bevelSize: .08, bevelSegments: 2, curveSegments: 6 });
       if (k.id === 'babylon') g.rotateZ(sgn > 0 ? 0 : Math.PI); g.translate(sgn * dx, yc + size * .36, 0); bend(g, R_L, ac); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; LG.add(m); }
@@ -486,7 +496,7 @@ function apply(s, year, phiShown, offs) {
   O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false;
   if (window.glyphs) { window.glyphs.update = () => {}; window.glyphs.slots.forEach(q => (q.sp.visible = false)); }
   b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = TOP - 1.2 + s * H;
-  b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => { const id = rg.userData.rid, st = offs && offs.__stag && offs.__stag[id]; rg.rotation.y = ((offs && offs[id]) || 0) + (st != null ? -(st - (phiShown ?? phiOf(year))) * Math.PI / 180 : 0); });
+  b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => { const id = rg.userData.rid, st = offs && offs.__stag && offs.__stag[id]; rg.position.y = ((offs && offs.__rise && offs.__rise[id]) || 0) * (H + .03); rg.rotation.y = ((offs && offs[id]) || 0) + (st != null ? -(st - (phiShown ?? phiOf(year))) * Math.PI / 180 : 0); });
   const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on;
   if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = floatLabelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   beastReset(); brazierRing(86, TOP, 40);

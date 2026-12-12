@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261211am4';
+const V = '20261212am1';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -51,7 +51,7 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="pm-ttl">Podium mock · v10</div>
+ui.innerHTML = `<div class="pm-ttl">Podium mock · v11</div>
 <div class="sw"><button data-m="h">History</button><button data-m="p">Prophecy</button></div>
 <div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="play" title="Play through time (Space)">▶ Play</button><button data-a="next" title="Next era (→)">▸</button>
 <div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div>
@@ -70,10 +70,11 @@ function rotTo(phi, stagger) { const d = phi - rot.shown; if (Math.abs(d) < .05)
   const order = d > 0 ? RING_ORDER.slice().reverse() : RING_ORDER; const delay = {}; let acc = 0; order.forEach((id, i) => { delay[id] = acc; acc += 40 + Math.random() * 40; });
   rot.tw = { a: rot.shown, b: phi, t0: now, dur: durFor(d), stagger: !!stagger, delay, base }; if (stagger) grindStart(2.6); else grindStart(1); }
 let follow = false;
-function setYear(y, fromSlider, jump = !fromSlider) { state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
+function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const prevYear = state.year; state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
   if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
+const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
 // ---------- music: the Prophecy track layered over the site ambience
 const music = new Audio('audio/prophecy-track.mp3?v=' + V); music.loop = true; music.preload = 'auto'; music.volume = 0; const MVOL = .7; let mTarget = 0, muted = false;
@@ -83,8 +84,17 @@ setInterval(() => { const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.m
   music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)); if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
 function syncSnd() { sndBtn.textContent = muted ? '♪ Sound off' : '♪ Sound on'; sndBtn.classList.toggle('off', muted); }
 sndBtn.addEventListener('click', () => { muted = !muted; if (muted) [...active].forEach(a => a.pause()); syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
+let lastRoarAt = -1e9, roarNow = null, armed = false; ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => (armed = true), { capture: true, once: true }));
+function roar(id, why) { const r = ROARS[id]; if (!r || muted) return false; const t = performance.now(); if (t - lastRoarAt < ROAR_DEBOUNCE) return false; lastRoarAt = t;
+  if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
+window.__roar = roar;
+window.__stoneSfx = () => playSfx(SFX.stone, .8); // the stone strike: see wrapper below
+{ const orig = D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
+// era-start roars (Prophecy): armed by the arrow keys / buttons / chips; fires once the drum has stopped on the start year of Babylon, Medo-Persia, Greece or Rome
+const ROAR_ERAS = { babylon: -605, persia: -539, greece: -331, rome: -168 }; let pendingRoar = null;
+function armEraRoar() { pendingRoar = null; if (state.target !== 1) return; const k = ab.kingAt(state.year); if (k && k.beast && ROAR_ERAS[k.id] === state.year) pendingRoar = { id: k.beast, year: state.year }; }
 function setMode(p) {
-  if ((p ? 1 : 0) !== state.target) playSfx(SFX.rise, .39); // v9: podium rise/lower sound
+  if ((p ? 1 : 0) !== state.target) { RISE.simple = state.s > .001 && state.s < .999; playSfx(SFX.rise, .39); } // v9: podium rise/lower sound
   state.target = p ? 1 : 0; bar.classList.toggle('off', !p);
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
   mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
@@ -93,8 +103,8 @@ function setMode(p) {
 }
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
 range.addEventListener('input', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
-ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(+b.dataset.y); if (state.target === 0) setMode(true); }));
-let wantStagger = false; const step = d => { wantStagger = true; const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
+ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { state.playing = false; playBtn.textContent = '▶ Play'; setYear(+b.dataset.y); if (state.target === 0) setMode(true); armEraRoar(); }));
+let wantStagger = false; const step = d => { wantStagger = true; setTimeout(armEraRoar, 0); const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
 $('[data-a=prev]').addEventListener('click', () => step(-1)); $('[data-a=next]').addEventListener('click', () => step(1));
 playBtn.addEventListener('click', () => { state.playing = !state.playing; wantStagger = state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); playBtn.textContent = state.playing ? '❚❚ Pause' : '▶ Play'; });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeCard(); return; } if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return; if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } else if (e.key === ' ') { if (state.target) playBtn.click(); e.preventDefault(); } else if (e.key.toLowerCase() === 'p') setMode(state.target ? false : true); });
@@ -144,7 +154,13 @@ addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = n
   const o = offs[d.rid] || 0; if (Math.abs(o) > 1e-3) { grindStart(1); offTw[d.rid] = { a: o, t0: performance.now(), dur: durFor(o / D2R) }; } }, { capture: true });
 
 // ---------- v6 sfx: grinding while rings turn, click on UI buttons (all respect the ♪ Sound toggle)
-const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/grind-${i}.mp3?v=${V}`); a.preload = 'auto'; return a; }), click: new Audio(`audio/sfx/click.mp3?v=${V}`), rise: new Audio(`audio/sfx/podium-rise.mp3?v=${V}`) };
+const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/grind-${i}.mp3?v=${V}`); a.preload = 'auto'; return a; }), click: new Audio(`audio/sfx/click.mp3?v=${V}`), rise: new Audio(`audio/sfx/podium-rise.mp3?v=${V}`), soft: new Audio(`audio/sfx/click-soft.mp3?v=${V}`), stone: new Audio(`audio/sfx/stone-hit.mp3?v=${V}`) };
+// v11: beast roars. EDIT THE MAPPING HERE: beast id -> file (audio/sfx/<file>.mp3) and volume. Beast ids: lion, bear, leopard, fourth.
+const ROARS = { lion: { file: 'roar-lion', vol: .62 }, bear: { file: 'roar-bear', vol: .62 }, leopard: { file: 'roar-leopard', vol: .62 }, fourth: { file: 'roar-fourth', vol: .62 } };
+const ROAR_DEBOUNCE = 1500; // ms: no second roar inside this window
+const STONE_HIT = 0.115; // s: where the hit transient sits inside stone-hit.mp3 (first sound 0.065 s, jumps to full level 0.11-0.125 s, peak 0.24 s); playback starts at impactTime - STONE_HIT
+for (const id in ROARS) { ROARS[id].a = new Audio(`audio/sfx/${ROARS[id].file}.mp3?v=${V}`); ROARS[id].a.preload = 'auto'; }
+SFX.soft.preload = 'auto'; SFX.stone.preload = 'auto';
 SFX.click.preload = 'auto'; const active = new Set(); const sfxLog = window.__sfxLog = [];
 function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); a.volume = vol; a.play().then(() => sfxLog.push([Math.round(performance.now()), src.src.split('/').pop().split('?')[0], vol])).catch(e => sfxLog.push(['fail', e.message])); active.add(a); a.onended = () => active.delete(a); return a; }
 function fadeOutSfx(a, ms = 350) { if (!a) return; const v0 = a.volume, t0 = performance.now(); const k = setInterval(() => { const q = (performance.now() - t0) / ms; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(k); a.pause(); active.delete(a); } }, 30); }
@@ -153,7 +169,14 @@ function grindStart(n = 1) { grindTimers.forEach(clearTimeout); grindTimers = []
   if (n > 1) grindStart.loop = setInterval(() => { if (!muted && ![...active].some(a => /grind/.test(a.src))) playSfx(pick(), .32); }, 1100);
   grindTimers.push(setTimeout(() => playSfx(pick(), n > 1 ? .34 : .5), 0)); if (n > 1) for (let i = 1; i < 3; i++) grindTimers.push(setTimeout(() => playSfx(pick(), .22), 120 + i * (90 + Math.random() * 120))); }
 function grindStop() { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); [...active].forEach(a => { if (/grind/.test(a.src)) fadeOutSfx(a); }); }
-ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.classList.contains('pm-snd') && !b.classList.contains('x')) playSfx(SFX.click, .55); }, true);
+// v11: primary buttons keep click.mp3; secondary UI (card close X, year chips, the sound toggle) gets the short quiet click-soft.mp3
+const SOFT_VOL = .26;
+ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('pm-snd') || b.closest('.chips')) playSfx(SFX.soft, SOFT_VOL); else if (!b.classList.contains('x')) playSfx(SFX.click, .55); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pm-card .x'); if (b) playSfx(SFX.soft, SOFT_VOL); }, true);
+// v11: clicking a beast statue roars (ring hits keep priority when the ring is nearer)
+{ let dn = null; addEventListener('pointerdown', e => { dn = e.target === cvs && e.button === 0 ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (!dn || e.target !== cvs) { dn = null; return; } const moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5; dn = null; if (moved || !window.beasts || !window.beasts.pickHit) return;
+    const bh = window.beasts.pickHit(e); if (!bh) return; const rh = hitAt(e.clientX, e.clientY); if (rh && rh.distance < bh.d) return; roar(bh.id, 'click'); }, true); }
 
 // ---------- v6 stagger helpers
 function rotAt(id, now) { const tw = rot.tw; if (!tw) return rot.shown; const el = (now - tw.t0) / 1000; if (!tw.stagger) return rot.shown; const q = (el - tw.delay[id] / 1000) / tw.dur; return q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); }
@@ -169,12 +192,15 @@ setYear(2026, false, false); rot.shown = ab.phiOf(2026); window.__ab.apply(0, 20
 ui.querySelector('[data-m=h]').classList.add('on');
 world.camera.position.set(95, 70, 175); world.controls.target.set(0, 30, 0); world.controls.update();
 
-let last = performance.now(), lastKey = '', T = 0;
+let last = performance.now(), lastKey = '', T = 0; const HIST_BEAST = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; let histMetal = null;
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt;
   hideChrome();
+  // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
+  if (hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; if (armed && b && b !== pb) setTimeout(() => roar(b, 'history'), 350); } } else histMetal = null;
+  if (pendingRoar && !rot.tw && state.target === 1 && state.s > .97 && state.year === pendingRoar.year) { const id = pendingRoar.id; pendingRoar = null; roar(id, 'era'); }
   if (hist && hist.active) { try { hist.pause && hist.pause(); } catch (e) { } }
-  if (state.playing && !rot.tw) { const f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f), false, false); if (state.year >= Y1) { state.playing = false; playBtn.textContent = '▶ Play'; } }
+  if (state.playing && !rot.tw) { const py = state.year, f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f), false, false); for (const k in ROAR_ERAS) { const y0 = ROAR_ERAS[k]; if (py < y0 && state.year >= y0) { const kk = ab.KING.find(q => q.id === k); roar(kk.beast, 'play'); } } if (state.year >= Y1) { state.playing = false; playBtn.textContent = '▶ Play'; } }
   // drum rotation
   const tgt = ab.phiOf(state.year);
   const stag = {};
@@ -188,8 +214,12 @@ function tick(now) {
   offs.__stag = stag;
   for (const id in offTw) { if (id === '__stag') continue; const q = offTw[id], k = (now - q.t0) / 1000 / q.dur; offs[id] = q.a * (1 - easeIO(Math.min(1, k))); if (k >= 1) { offs[id] = 0; delete offTw[id]; grindStop(); } }
   // music fade (~2 s)
-  const ds = state.target - state.s; if (Math.abs(ds) > 1e-4) state.s += Math.sign(ds) * Math.min(Math.abs(ds), dt / 2.6); else state.s = state.target;
-  const key = state.s.toFixed(4) + '|' + state.year + '|' + rot.shown.toFixed(3) + '|' + Object.entries(offs).map(([k, v]) => k === '__stag' ? Object.values(v).map(x => x.toFixed(3)).join(',') : (+v).toFixed(4)).join(','); if (key !== lastKey) { lastKey = key; window.__ab.apply(ease(state.s), state.year, rot.shown, offs); }
+  const ds = state.target - state.s; if (Math.abs(ds) > 1e-4) state.s += Math.sign(ds) * Math.min(Math.abs(ds), dt / RISE.total); else state.s = state.target;
+  // v11: rise/lower takes RISE.total s (2x slower than v10). Most rings move together; three trailing rings start late (rise) and, mirrored, leave first (lower), so every ring is still at the last stop at RISE.total and no ring ever overlaps its neighbour
+  const rising = state.target === 1, idle = state.s === state.target, tau = (rising ? state.s : 1 - state.s) * RISE.total; let sCore = ease(state.s); const rr = {};
+  if (!RISE.simple) { const prog = id => { const st = rising ? RISE.delay[id] || 0 : RISE.maxD - (RISE.delay[id] || 0); const p = ease(Math.max(0, Math.min(1, (tau - st) / RISE.main))); return rising ? p : 1 - p; }; sCore = prog('L'); RING_ORDER.forEach(id => (rr[id] = prog(id) - sCore)); }
+  offs.__rise = rr;
+  const key = Object.values(rr).map(v => v.toFixed(4)).join(',') + '#' + sCore.toFixed(4) + '|' + state.s.toFixed(4) + '|' + state.year + '|' + rot.shown.toFixed(3) + '|' + Object.entries(offs).map(([k, v]) => k === '__stag' ? Object.values(v).map(x => x.toFixed(3)).join(',') : (+v).toFixed(4)).join(','); if (key !== lastKey) { lastKey = key; window.__ab.apply(sCore, state.year, rot.shown, offs); }
   
   if (fly) { fly.t += dt / fly.dur; const k = ease(Math.min(1, fly.t)); world.camera.position.lerpVectors(fly.p0, fly.p1, k); world.controls.target.lerpVectors(fly.t0, fly.t1, k); if (fly.t >= 1) fly = null; }
   requestAnimationFrame(tick);
