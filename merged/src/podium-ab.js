@@ -138,7 +138,13 @@ function paintMain(chips) {
       if (k.fade) { const g = ax.createLinearGradient(X0, 0, X1, 0); g.addColorStop(0, ERA_T[k.id]); g.addColorStop(.4, ERA_T[k.id]); g.addColorStop(1, '#6f685a'); ax.fillStyle = g; } else ax.fillStyle = ERA_T[k.id];
       ax.globalAlpha = .9; ax.fillRect(X0, 0, X1 - X0, H); ax.restore();
       if (k.id === 'divided') { noiseLayer(ax, W, H, 30, 0); ax.save(); ax.globalAlpha = .45; for (let j = 0; j < 160; j++) { ax.fillStyle = rnd() < .5 ? '#3f3a34' : '#7a6048'; ax.beginPath(); ax.ellipse(rr(X0, X1), rr(0, H), rr(20, 90), rr(10, 40), rr(0, 3), 0, 7); ax.fill(); } ax.restore(); }
-      if (i) divider(u, X0);
+      if (i && k.id !== 'divided') divider(u, X0); // merged: no hard seam between Rome and the Divided Kingdoms
+      if (k.id === 'divided') { // merged: iron breaks up gradually: thin cracks + clay patches start before AD 476 and widen/spread into the Divided Kingdoms
+        const A = px(380), B = px(476), C = Math.min(X1, px(900)), ramp = x => Math.max(0, Math.min(1, (x - A) / (C - A)));
+        { const g = ax.createLinearGradient(px(430), 0, px(540), 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, ERA_T.rome); g.addColorStop(1, 'rgba(0,0,0,0)'); ax.save(); ax.globalAlpha = .5; ax.fillStyle = g; ax.fillRect(px(430), 0, px(540) - px(430), H); ax.restore(); }
+        ax.save(); for (let j = 0; j < 260; j++) { const x = rr(A, C), q = ramp(x); if (rnd() > q * 1.2) continue; ax.globalAlpha = .25 + .45 * q; ax.fillStyle = rnd() < .6 ? '#8b6a4b' : '#a5846a'; ax.beginPath(); ax.ellipse(x, rr(0, H), rr(6, 30) * (.4 + q), rr(4, 14) * (.4 + q), rr(0, 3), 0, 7); ax.fill(); } ax.restore();
+        for (let j = 0; j < 70; j++) { let x = rr(A, C), y = rr(0, H); const q = ramp(x); if (rnd() > q * 1.4 + .1) continue; const wd = 1 + q * 4; hx.save(); ax.save(); hx.strokeStyle = 'rgb(20,20,20)'; ax.strokeStyle = 'rgba(25,16,10,.85)'; hx.lineWidth = wd + 1; ax.lineWidth = wd; hx.beginPath(); ax.beginPath(); hx.moveTo(x, y); ax.moveTo(x, y);
+          for (let t = 0; t < 8 + q * 10; t++) { x += rr(-14, 22); y += rr(-26, 26); hx.lineTo(x, y); ax.lineTo(x, y); } hx.stroke(); ax.stroke(); hx.restore(); ax.restore(); } }
       const cx = (X0 + X1) / 2, w = X1 - X0;
       engrave(u, k.yrs + (k.part ? '  ·  ' + k.part.toUpperCase() : ''), cx, yOf(5.0), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' });
       motifs(u, X0, X1, yOf(6.9), ppu * .55, 'dots'); motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs');
@@ -212,8 +218,8 @@ function relMat(tone) {
   const c = new THREE.Color(tone).multiplyScalar(1.25); return new THREE.MeshStandardMaterial({ color: c, map: grimeTex, metalness: .85, roughness: .38 });
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
-const RELIEFS = { dove: 1.609, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212am1'); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const RELIEFS = { dove: 1.609, divided: 7.216, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
+let relTL = null; const relTex = (f, srgb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve2'); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function reliefBand(id, R, a0, yc, hBand, maxW) {
   let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
   const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
@@ -495,9 +501,15 @@ function build() {
   // merged: AD 27 dove relief (displaced plane like the kingdom reliefs) on the 70-weeks ring, straddling the AD 27 mark
   const W70 = rings.find(r => r.userData.rid === 'w70'); let dove = null;
   if (W70) { const u = W70.userData, dh = u.h * .7; dove = reliefBand('dove', u.R + .05, phiOf(27) * D2R, u.y0 + u.h / 2, dh, dh * 1.7); dove.material.color.set(0xc89868); dove.material.displacementScale = .45; W70.add(dove); }
+  // merged: cross of light at AD 31 on the main band, as if cast by the beam (additive, soft; shown by apply() only from AD 31 on)
+  const crossTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'); x.filter = 'blur(10px)'; x.fillStyle = 'rgba(255,236,200,.55)'; x.fillRect(110, 30, 36, 330); x.fillRect(50, 110, 156, 34); x.filter = 'blur(2px)'; x.fillStyle = '#fff6e6'; x.fillRect(121, 44, 14, 302); x.fillRect(62, 120, 132, 14);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const crossH = Math.min(L_H * .62, 13), cg = new THREE.PlaneGeometry(crossH * 256 / 384, crossH, 8, 1); cg.translate(0, yL + L_H * .62, .35); bend(cg, R_L + .25, phiOf(31) * D2R);
+  const lightCross = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: crossTex, color: 0xfff0d8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+  lightCross.renderOrder = 44; lightCross.visible = false; LG.add(lightCross);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
-  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs: [], hl, beamL, dove, crossSlot };
+  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(1.8)); } // v13: era lighting is done in podium-live (same look as the click highlight, 30% dimmer)
@@ -548,6 +560,7 @@ function apply(s, year, phiShown, offs) {
     if (s <= .001) { it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); continue; }
     const p1x = Math.sin(t) * 72, p1z = CZ + Math.cos(t) * 72, r0 = Math.hypot(q.pos.x, q.pos.z - CZ), th0 = Math.atan2(q.pos.x, q.pos.z - CZ), th = lerpA(th0, t, s), r = r0 + (72 - r0) * s;
     it.holder.position.set(Math.sin(th) * r, q.pos.y + (TOP - q.pos.y) * s, CZ + Math.cos(th) * r); it.holder.scale.setScalar(q.sc + (1.25 - q.sc) * s); it.holder.rotation.y = lerpA(q.rotY, t - BS[id], s); }
+  { const lc = b.lightCross, want = on && year >= 31 && year < 2050 ? 1 : 0; lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = .85 * lc.userData.k; lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); O.map.position.z = O.mapZ + 64; } return true;
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };

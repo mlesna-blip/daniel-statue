@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve1';
+const V = '20261212eve2';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -305,8 +305,10 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
   if (still && arrived !== state.year) { arrived = state.year; arrive(state.year, state.playing ? 'play' : arrivedHow); } else if (!still && !state.playing) arrived = rot.tw ? null : arrived;
   if (state.playing && arrived !== null && arrived !== state.year) { [27, 31].forEach(y => { if (arrived < y && state.year >= y) arrive(y, 'play'); }); arrived = state.year; }
   const el = (performance.now() - liftT) / 1000; lift = el < 0 ? 0 : el < 1.2 ? el / 1.2 : el < 5 ? 1 : Math.max(0, 1 - (el - 5) / 2.5); // gentle rise, hold, fade
-  if (b.beamL) { b.beamL.color.copy(BEAM.color); b.beamL.intensity = BEAM.intensity * (1 + .8 * lift); }
-  if (b.hair) b.hair.children.forEach((m, i) => { m.material.color.copy(BEAM.color).lerp(new THREE.Color(0xfff2d8), .25 * lift); m.userData.op0 = m.userData.op0 ?? m.material.opacity; m.material.opacity = Math.min(1, m.userData.op0 * BEAM.hair * (1 + .5 * lift)); });
+  { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = state.s > .5 && state.year >= 31 && state.year < 2050 ? 1 : 0; lc.userData.k += (want - lc.userData.k) * .06; lc.material.opacity = .85 * lc.userData.k; lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; } }
+  const cw = b.crossK || 0; // AD 31+: the beam warms toward white
+  if (b.beamL) { b.beamL.color.copy(BEAM.color).lerp(new THREE.Color(0xfff4e6), .7 * cw); b.beamL.intensity = BEAM.intensity * (1 + .8 * lift); }
+  if (b.hair) b.hair.children.forEach((m, i) => { m.material.color.copy(BEAM.color).lerp(new THREE.Color(0xfff2d8), Math.min(1, .25 * lift + .7 * cw)); m.userData.op0 = m.userData.op0 ?? m.material.opacity; m.material.opacity = Math.min(1, m.userData.op0 * BEAM.hair * (1 + .5 * lift)); });
   if (b.glow) b.glow.intensity = 14 * (1 + 1.2 * lift); }
 { const t0 = tick; } // (tick runs stopTick below)
 const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimationFrame(_raf);
