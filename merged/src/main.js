@@ -6,14 +6,14 @@ import { loadStatue } from './statueGLB.js?v=20261208v26';
 import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261208v26';
 import { createCallouts } from './callouts.js?v=20261208v26';
 import { createGlyphs } from './glyphs.js?v=20261208v26';
-import { createV7 } from './v7.js?v=20261208v26';
+import { createV7 } from './v7.js?v=20261212eve12';
 import { createBeasts } from './beasts.js?v=20261208v26';
 import { createV8 } from './v8.js?v=20261208v26';
 import { createV9 } from './v9.js?v=20261208v26';
 import { createV10 } from './v10.js?v=20261208v26';
 import { createV11, resumeAfterSwap } from './v11.js?v=20261208v26';
 import { pickLang, installI18n } from './i18n.js?v=20261208v26';
-import { createLoader } from './loader.js?v=20261208v26';
+import { createLoader } from './loader.js?v=20261212eve12';
 let beasts = null;
 let v7 = null;
 import { Director } from './transitions.js?v=20261208v26';
@@ -60,7 +60,7 @@ createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve7c: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
-const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261212eve11').catch(e => console.error('prophecy', e)));
+const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261212eve12').catch(e => console.error('prophecy', e)));
 // eve7c: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
 { const go = () => (window.requestIdleCallback ? requestIdleCallback(loadProphecy, { timeout: 3000 }) : setTimeout(loadProphecy, 1500)); const w = setInterval(() => { if (window.__beastsReady) { clearInterval(w); setTimeout(go, 1200); } }, 300); }
 ui.on('back', () => director.unfocus());

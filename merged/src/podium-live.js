@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve11';
+const V = '20261212eve12';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -53,7 +53,7 @@ const css = document.createElement('style'); css.textContent = `
 @media (max-width:700px){#pm-ui .pm-hint{display:none}#pm-ui .yr{min-width:90px;font-size:20px}}
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
-const CHIPS = [[-625, 'The Dream'], [-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
+const CHIPS = [[-625, 'The Dream'], [-605, '605 BC'], [-586, '586 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-323, '323 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [34, 'AD 34'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
 ui.innerHTML = `<div class="bar off"><div class="row"><div class="yr" hidden></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div></div>
 <div class="chips off" role="group" aria-label="Prophecy stops"><button data-a="intro" class="pm-replay" type="button" title="Replay intro" aria-label="Replay intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/></svg><span>Replay intro</span></button>${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}</div>
 <div class="pm-hint">Click a ring for details · drag a ring to turn it · drag elsewhere to orbit · ← → step · Space plays</div><button class="pm-snd" title="Music on/off" hidden>♪ Sound on</button>`;
@@ -96,11 +96,12 @@ const RISE_VOL = .105; // merged: -40% from .175
 const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
 // ---------- music: the Prophecy track layered over the site ambience
+let duckMul = 1; /* eve12: the AD 31 darkness ducks the music to near silence */
 const music = new Audio('audio/prophecy-track.mp3?v=' + V); music.loop = true; music.preload = 'none'; music.volume = 0; const MVOL = .7; let mTarget = 0, muted = false;
 const sndBtn = $('.pm-snd'); let fade = { v0: 0, v1: 0, t0: 0 };
 function fadeTo(v) { if (fade.v1 === v) return; fade = { v0: music.volume, v1: v, t0: performance.now() }; }
 setInterval(() => { const siteOn = !!(window.__v9 && window.__v9.on); if (muted === siteOn) { muted = !siteOn; if (muted) [...active].forEach(a => a.pause()); else if (mTarget > 0 && music.paused) music.play().catch(() => { }); } const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.min(1, (performance.now() - fade.t0) / 2000); // ~2 s fades on the wall clock
-  music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)); if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
+  music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)) * duckMul; if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
 function syncSnd() { sndBtn.textContent = muted ? '♪ Sound off' : '♪ Sound on'; sndBtn.classList.toggle('off', muted); }
 sndBtn.addEventListener('click', () => { muted = !muted; if (muted) [...active].forEach(a => a.pause()); syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
 let lastRoarAt = -1e9, roarNow = null, armed = false; ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => (armed = true), { capture: true, once: true }));
@@ -313,7 +314,7 @@ body.prophecy #vctrl .dd{order:-1}
 #vctrl .pm-pp .i-play,#vctrl .pm-pp .i-pause rect{fill:#22130a;stroke:none} #vctrl .pm-pp .i-pause{display:none}
 #vctrl .pm-pp.on .i-play{display:none} #vctrl .pm-pp.on .i-pause{display:block}
 #vctrl .pm-pp.on{background:radial-gradient(circle at 35% 30%,#ffe6ad,#e8c27a 55%,#b88a45);box-shadow:0 0 0 2px #ffe2a6,0 0 22px rgba(255,170,70,.75),0 5px 16px rgba(0,0,0,.7)}
-#vctrl .pm-pp:not(.on){animation:ppbreath2 2.4s ease-in-out infinite}
+#vctrl .pm-pp:not(.on)::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:ppbreath3 2.4s ease-in-out infinite} /* eve12: same pulse ring as History (pseudo-element, so no !important box-shadow can block it) */
 #vctrl .pm-state{position:absolute;left:0;bottom:-19px;width:58px;text-align:center;font:400 9px Cinzel,serif;letter-spacing:.26em;text-transform:uppercase;color:#e8c27a;pointer-events:none}
 @media (max-width:900px){#pm-ui .bar{left:12px;width:calc(100vw - 24px);bottom:172px}}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){
@@ -379,7 +380,14 @@ const introSeen = () => { try { return localStorage.getItem('dan2-prophecy-intro
 // ---- timeline stops (AD 27 baptism, AD 31 cross): card on arrival, AD 27 light lift, AD 31 hook
 let arrived = null, lift = 0, liftT = -1e9, wantIntro = false;
 const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // controllable beam (for the cross later): window.__prophecy.beam({ color, intensity, hair })
-function arrive(y, how) { dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
+// eve12: short KJV voiceovers on arrival at the main stops (EN only; Daniel's voice when Daniel narrates, otherwise the scripture reader)
+const VO = { '-625': 'p-dream', '-605': 'p-babylon', '-539': 'p-persia', '-331': 'p-greece', '-168': 'p-rome', 27: 'p-baptism', 31: 'p-cross', 476: 'p-divided', 2120: 'p-stone' };
+function stopVO(y) { const key = VO[y], n = window.v7 && window.v7.narr; if (!key || !n || !n.on || muted || (window.__LANG || 'en') !== 'en') return; const who = n.guide === 'daniel' ? 'daniel' : 'bible';
+  const go = () => { if (PM.active && state.year === y) n.speak('', key, who); }; if (y === 31) setTimeout(go, 1600); else go(); } // the cross line comes after a beat of silence, inside the darkness
+// eve12: sound slots for the AD 31 event - Victor will supply the files; set a path (e.g. 'audio/sfx/cross-rumble.mp3') to enable
+const PM_SOUNDS = window.__pmSounds = window.__pmSounds || { crossRumble: null, crossVeil: null };
+let darkT = 0, darkK = 0, darkBase = null, shakeOff = null;
+function arrive(y, how) { if (VO[y] !== undefined && how !== 'drag') stopVO(y); if (y === 31) { darkT = performance.now(); ['crossRumble', 'crossVeil'].forEach(k => { if (PM_SOUNDS[k]) playSfx(Object.assign(new Audio(PM_SOUNDS[k]), { preload: 'auto' }), .8); }); } dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
   if (y === 27) liftT = performance.now();
   if (y >= 2120 && window.__stoneSfx) window.__stoneSfx(); // eve10: the stone strike when the timeline reaches The Stone (step, chip or Play)
   if (how !== 'play' && CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era, stopY: y });
@@ -403,7 +411,13 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
 const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimationFrame(_raf);
 // eve10: the statue section of the kingdom in focus lights up (History's own hl/dim values), the others dim; eased per frame, released on leaving
 const SECMAP = { babylon: 'head', persia: 'chest', greece: 'belly', rome: 'legs', divided: 'feet' }; let litFade = false;
-const _lit = () => { requestAnimationFrame(_lit); if (!PM.active && !litFade) return;
+const darkTick = () => { /* eve12: AD 31 - darkness falls: braziers, ring/scene light and exposure drop, the light cross (not tone-mapped) stays the brightest thing; gentle shake (Matt 27:51), music ducked; light returns after ~9 s or on leaving the stop */
+  const now = performance.now(), w = world, cam = w.camera; if (shakeOff) { cam.position.sub(shakeOff); shakeOff = null; }
+  const want = PM.active && state.year === 31 && darkT && now - darkT < 9000 ? 1 : 0; const dtD = Math.min(.25, (now - (darkTick.t || now)) / 1000); darkTick.t = now; darkK += (want - darkK) * Math.min(1, dtD * (want ? 2.6 : .9)); /* time-based: ~1 s to fall, ~3 s to return */ if (darkK < .002 && !want) darkK = 0;
+  if (darkK > 0 && !darkBase) darkBase = { mood: w.mood.level, exp: w.renderer.toneMappingExposure };
+  if (darkBase) { w.mood.level = darkBase.mood * (1 - .9 * darkK); w.renderer.toneMappingExposure = darkBase.exp * (1 - .62 * darkK); duckMul = 1 - .92 * darkK; if (darkK === 0) { w.mood.level = darkBase.mood; w.renderer.toneMappingExposure = darkBase.exp; duckMul = 1; darkBase = null; } }
+  const st = (now - darkT) / 1000; if (want && st > .35 && st < 2.6) { const a = .32 * Math.sin(Math.min(1, (st - .35) / .3) * Math.PI / 2) * (1 - (st - .35) / 2.25); shakeOff = new THREE.Vector3(Math.sin(now * .061) * a, Math.sin(now * .047 + 1) * a * .6, Math.sin(now * .053 + 2) * a * .4); cam.position.add(shakeOff); } };
+const _lit = () => { requestAnimationFrame(_lit); darkTick(); if (!PM.active && !litFade) return;
   { const kw = PM.active && state.s > .5 && state.year >= -605 && state.year < 2050 ? ab.kingAt(state.year).id : null; if (!kw) eraHeld = null; else if (!rot.tw || !eraHeld) eraHeld = kw; }
   const want = eraHeld ? SECMAP[eraHeld] || null : null; let busy = false;
   (D.list || []).forEach(sec => { const u = sec.userData, th = want && sec.name === want ? 1.4 : 0, td = want ? (sec.name === want ? 0 : 1) : 0; u.hl = (u.hl || 0) + (th - (u.hl || 0)) * .06; u.dim = (u.dim || 0) + (td - (u.dim || 0)) * .06; if (Math.abs(th - u.hl) > .01 || Math.abs(td - u.dim) > .01) busy = true; else { u.hl = th; u.dim = td; } });

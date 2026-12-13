@@ -54,7 +54,16 @@
 "v-belly": "en/daniel/v-belly.mp3",
 "v-legs": "en/daniel/v-legs.mp3",
 "v-feet": "en/daniel/v-feet.mp3",
-"v-stone": "en/daniel/v-stone.mp3"
+"v-stone": "en/daniel/v-stone.mp3",
+"p-dream": "en/daniel/p-dream.mp3",
+"p-babylon": "en/daniel/p-babylon.mp3",
+"p-persia": "en/daniel/p-persia.mp3",
+"p-greece": "en/daniel/p-greece.mp3",
+"p-rome": "en/daniel/p-rome.mp3",
+"p-baptism": "en/daniel/p-baptism.mp3",
+"p-cross": "en/daniel/p-cross.mp3",
+"p-divided": "en/daniel/p-divided.mp3",
+"p-stone": "en/daniel/p-stone.mp3"
 },
 "nebuchadnezzar": {
 "0": "en/nebuchadnezzar/e00.mp3",
@@ -139,7 +148,16 @@
 "v-legs": "en/bible/v-legs.mp3",
 "v-feet": "en/bible/v-feet.mp3",
 "o-intro": "en/bible/o-intro.mp3",
-"po1": "en/bible/o-intro.mp3"
+"po1": "en/bible/o-intro.mp3",
+"p-dream": "en/bible/p-dream.mp3",
+"p-babylon": "en/bible/p-babylon.mp3",
+"p-persia": "en/bible/p-persia.mp3",
+"p-greece": "en/bible/p-greece.mp3",
+"p-rome": "en/bible/p-rome.mp3",
+"p-baptism": "en/bible/p-baptism.mp3",
+"p-cross": "en/bible/p-cross.mp3",
+"p-divided": "en/bible/p-divided.mp3",
+"p-stone": "en/bible/p-stone.mp3"
 }
 },
 "ru": {

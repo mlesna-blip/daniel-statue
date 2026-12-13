@@ -1,5 +1,7 @@
 // ROUGH MOCKUP ONLY (scratch copy, never deployed): "AB" = drum podium (A) with stacked slim overlay drums (B-like), marker at ground level.
 import * as THREE from 'three';
+// eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
+const ILL = {}; await Promise.all(['babylon', 'persia', 'scroll'].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261212eve12'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -134,6 +136,7 @@ function rough(u, x0, x1) { const { hx, ax, H } = u; const g = ax.createLinearGr
   ax.save(); ax.globalAlpha = .5; for (let i = 0; i < (x1 - x0) * H / 900; i++) { ax.fillStyle = rnd() < .5 ? '#2e2a24' : '#8a8270'; ax.beginPath(); ax.ellipse(rr(x0, x1), rr(0, H), rr(3, 14), rr(2, 9), rr(0, 3), 0, 7); ax.fill(); } ax.restore(); }
 // ---- ring content
 const MARKS = [[-605, '605 BC'], [-539, '539'], [-457, '457'], [-331, '331'], [-168, '168'], [31, 'AD 31'], [476, '476'], [538, '538'], [1798, '1798'], [1844, '1844'], [2026, 'TODAY']];
+const METALW = { babylon: 'GOLD', persia: 'SILVER', greece: 'BRONZE', rome: 'IRON', divided: 'IRON & CLAY' }; // eve12: the band line shows just the metal
 function paintMain(chips) {
   return u => {
     const { W, H, ppu, px, hx, ax } = u; const yOf = yl => (L_H - yl) * ppu; // ring-local y (0 bottom) -> canvas y
@@ -151,12 +154,18 @@ function paintMain(chips) {
         // eve7c: the dark crack lines are removed (the clay patches and the colour blend stay)
       }
       const cx = (X0 + X1) / 2, w = X1 - X0;
-      engrave(u, k.yrs + (k.part ? '  ·  ' + k.part.toUpperCase() : ''), cx, yOf(k.fade ? 8.6 : 8.1), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' }); /* eve11: years + metal sit above the dotted line */
+      engrave(u, k.yrs + (METALW[k.id] ? '  ·  ' + METALW[k.id] : ''), cx, yOf(k.fade ? 8.6 : 8.1), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' }); /* eve11: years + metal sit above the dotted line */
       motifs(u, X0, X1, yOf(k.fade ? 5.2 : 6.5), ppu * .55, 'dots'); motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs');
       if (k.fade) engrave(u, 'DAY AND HOUR UNKNOWN · MATT 24:36', cx, yOf(6.9), ppu * 1.35, { align: 'center', maxW: w * .92, weight: 700, col: '#d8c79c' });
     });
     // year ticks on the lower lip band
     MARKS.forEach(([y, t]) => { const X = px(y); hx.fillStyle = 'rgb(55,55,55)'; hx.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); ax.fillStyle = '#1a120b'; ax.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); engrave(u, t, X + 8, yOf(1.5), ppu * 1.25, { weight: 700, col: '#d8b872' }); });
+    // eve12: line-art illustrations engraved into the lower band (below the dotted line), the same recessed height + albedo treatment as the lettering
+    [['babylon', -605, -539], ['persia', -539, -457], ['scroll', -457, -331]].forEach(([k, a, b]) => { const im = ILL[k]; if (!im) return; const X0 = px(a), X1 = px(b); let h = ppu * 3.5, w = h * im.width / im.height; if (w > (X1 - X0) * .82) { w = (X1 - X0) * .82; h = w * im.height / im.width; }
+      const t = document.createElement('canvas'); t.width = Math.ceil(w) + 4; t.height = Math.ceil(h) + 4; const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; for (const [dx, dy] of [[0, 0], [.6, 0], [-.6, 0], [0, .6], [0, -.6]]) g.drawImage(im, 2 + dx, 2 + dy, w, h); /* slight dilation so the lines survive the ring's texel size */
+      g.globalCompositeOperation = 'source-in'; const cx = (X0 + X1) / 2 - t.width / 2, cy = yOf(4.35) - t.height / 2;
+      g.fillStyle = 'rgb(62,62,62)'; g.fillRect(0, 0, t.width, t.height); hx.drawImage(t, cx, cy); g.fillStyle = '#d8b872'; g.fillRect(0, 0, t.width, t.height); ax.drawImage(t, cx, cy); });
+    { const X = px(31), cw = ppu * .34, vh = ppu * 2.5, bw = ppu * 1.5, y0 = yOf(6.0); /* eve12: small engraved cross at AD 31, same recessed look as the lettering */ for (const [c, f] of [[hx, 'rgb(58,58,58)'], [ax, '#d8b872']]) { c.fillStyle = f; c.fillRect(X - cw / 2, y0, cw, vh); c.fillRect(X - bw / 2, y0 + vh * .26, bw, cw); } }
     for (let y = -600; y <= 2100; y += 50) { const X = px(y); hx.fillStyle = 'rgb(80,80,80)'; hx.fillRect(X - 1, yOf(1.1), 2, ppu * .6); }
     const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30); ax.fillStyle = T.dark; ax.fillRect(g1 + 30, 0, W - g1 - 30, H);
   };
@@ -224,7 +233,20 @@ function relMat(tone) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve11', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve12', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
+  const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
+  const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
+  const bl = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { let s = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = X + dx; if (yy >= 0 && yy < H && xx >= 0 && xx < W) { s += hgt[yy * W + xx]; n++; } } bl[y * W + X] = s / n; }
+  const al = x.createImageData(W, H), nm = x.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const i = y * W + X, l = bl[i]; const gx = (bl[y * W + Math.min(W - 1, X + 1)] - bl[y * W + Math.max(0, X - 1)]), gy = (bl[Math.min(H - 1, y + 1) * W + X] - bl[Math.max(0, y - 1) * W + X]);
+    const nx = gx * 2.2, ny = -gy * 2.2, ln = Math.hypot(nx, ny, 1); nm.data[i * 4] = (nx / ln * .5 + .5) * 255; nm.data[i * 4 + 1] = (ny / ln * .5 + .5) * 255; nm.data[i * 4 + 2] = (1 / ln * .5 + .5) * 255; nm.data[i * 4 + 3] = 255;
+    const a = Math.min(1, l * 1.6); al.data[i * 4] = 24; al.data[i * 4 + 1] = 15; al.data[i * 4 + 2] = 8; al.data[i * 4 + 3] = a * 235; }
+  const ca = document.createElement('canvas'); ca.width = W; ca.height = H; ca.getContext('2d').putImageData(al, 0, 0); const cn = document.createElement('canvas'); cn.width = W; cn.height = H; cn.getContext('2d').putImageData(nm, 0, 0);
+  const ta = new THREE.CanvasTexture(ca); ta.colorSpace = THREE.SRGBColorSpace; ta.anisotropy = 8; const tn = new THREE.CanvasTexture(cn); tn.anisotropy = 8;
+  const g = new THREE.PlaneGeometry(w, h, Math.max(8, Math.round(w * 3)), 1); g.translate(0, yc, 0); bend(g, R, a0);
+  const m = new THREE.MeshStandardMaterial({ map: ta, normalMap: tn, normalScale: new THREE.Vector2(1.4, 1.4), transparent: true, depthWrite: false, roughness: .7, metalness: .35, polygonOffset: true, polygonOffsetFactor: -2 });
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 2; mesh.userData.ill = 1; return mesh; }
 function reliefBand(id, R, a0, yc, hBand, maxW) {
   let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
   const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
@@ -453,6 +475,7 @@ function build() {
     const chips = makeChipsV4(nChips, maxD); const W = PXW, Hh = Math.round(W * h / (2 * Math.PI * R));
     const cracks = chips.map(c => [c.a / (2 * Math.PI) * W, c.edge ? 2 : Hh - 2, rr(Hh * .25, Hh * .8), c.edge ? Math.PI / 2 + rr(-.6, .6) : -Math.PI / 2 + rr(-.6, .6)]);
     for (let i = 0; i < Math.ceil(nChips / 3); i++) cracks.push([rnd() * W * .9, rr(0, Hh), rr(Hh * .2, Hh * .5), rr(0, 6.3)]);
+    if (rid === 'L') { for (let i = chips.length - 1; i >= 0; i--) if (!chips[i].edge) { chips.splice(i, 1); cracks.splice(i, 1); } cracks.splice(chips.length); } // eve12: no bottom-edge dents + their cracks, no loose cracks on the main ring (one sat in the Greece band where illustrations go)
     const maps = ringMaps(R, h, { paint, cracks, lip: h > 10 ? .55 : .35, normal: h > 10 ? 3.4 : 2.6 });
     const cover = rid === 'L' ? null : SPANS[rid].cells.map(c => [c[0] <= -605 ? 0 : phiOf(c[0]), c[1] >= 2200 ? END1 : phiOf(c[1])]); rg.userData.cover = cover;
     const disp = makeDisp(R, h, chips, h > 10 ? .7 : .45, END0 + .5, END1, cover);
@@ -479,7 +502,7 @@ function build() {
   KING.forEach(k => {
     const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, ac = (a0 + a1) / 2;
     const probe = textShapes(k.name, 1); const flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6);
-    const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id]), yc = yL + 12.8 - size * .36; /* eve11: names up 1.4 to free the band below for illustrations */
+    const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id]), yc = yL + 12.0 - size * .36; /* eve11/eve12: names sit just above the year + metal line (band below kept free for illustrations) */
     LG.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
     if (RELIEFS[k.id]) { // v13: centre the relief vertically between the top of the era name and the top edge of the L band
       let hR = 5.0; const wMax = arcLen * .9; if (hR * RELIEFS[k.id] > wMax) hR = wMax / RELIEFS[k.id];
@@ -493,7 +516,7 @@ function build() {
   // v5 marker: matte bronze pyramid pushed to the wall; a small housing with a lit slit sends a beam up the drum face ("you are here")
   const mk = makeMarker(); mk.scale.setScalar(.36); mk.position.set(0, TOP + 1.0, CZ + R_L + 1.4); add(mk); // eve10: sunk ~0.4 into the dais
   const mkGlow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,205,130,.9)'); g.addColorStop(.35, 'rgba(255,170,80,.35)'); g.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex(c), color: 0xffd9a0, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); sp.scale.set(4.2, 2.2, 1); sp.position.set(0, TOP + .55, CZ + R_L + .55); sp.renderOrder = 45; sp.visible = false; add(sp); return sp; })(); // eve10: soft glow where the marker meets the drum wall
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex(c), color: 0xffd9a0, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); sp.scale.set(6.2, 4.6, 1); sp.position.set(0, TOP + 1.9, CZ + R_L + .75); /* eve12: glow sits BEHIND the marker (from the camera) so the triangle reads as a silhouette against it */ sp.renderOrder = 45; sp.visible = false; add(sp); return sp; })(); // eve10: soft glow where the marker meets the drum wall
   mk.children[0].material = new THREE.MeshStandardMaterial({ color: 0x3d2e20, roughness: .72, metalness: .45, map: grimeTex });
   const bt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); const im = x.createImageData(128, 512);
     for (let yy = 0; yy < 512; yy++) for (let xx = 0; xx < 128; xx++) { const u = (xx - 63.5) / 64, v = 1 - yy / 511; const core = Math.exp(-u * u / .006), wing = Math.exp(-u * u / .09) * .35; const fall = Math.pow(1 - v, .5) * .75 + .25 * Math.exp(-v * 9); const a = Math.min(1, (core + wing) * fall); const i = (yy * 128 + xx) * 4; im.data[i] = 255; im.data[i + 1] = 214 + 30 * core; im.data[i + 2] = 150 + 70 * core; im.data[i + 3] = a * 255; }
@@ -509,7 +532,7 @@ function build() {
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
   const hpl = new THREE.SpotLight(0xffd6a0, 15, 0, THREE.MathUtils.degToRad(26), 1, 0); hpl.position.set(-8, 50, CZ + R_L + 64); hpl.target.position.set(4, TOP + L_H * .5, CZ + R_L); hpl.visible = false; add(hpl); add(hpl.target); // eve8: History - a soft warm light that falls on the raised ring's name panel (and spills toward the beast beside it);
   const rimL = new THREE.DirectionalLight(0xffa860, 1.3); rimL.position.set(40, 160, -120); add(rimL); built_rimL = rimL;
-  // merged: AD 27 dove relief (displaced plane like the kingdom reliefs) on the 70-weeks ring, straddling the AD 27 mark
+    // merged: AD 27 dove relief (displaced plane like the kingdom reliefs) on the 70-weeks ring, straddling the AD 27 mark
   const W70 = rings.find(r => r.userData.rid === 'w70'); let dove = null;
   if (false && W70) { /* eve11: dove relief removed for now */ const u = W70.userData, dh = u.h * .7; dove = reliefBand('dove', u.R + .05, phiOf(27) * D2R, u.y0 + u.h / 2, dh, dh * 1.7); dove.material.color.set(0xc89868); dove.material.displacementScale = .45; W70.add(dove); }
   // merged: cross of light at AD 31 on the main band, as if cast by the beam (additive, soft; shown by apply() only from AD 31 on)
@@ -592,10 +615,14 @@ function apply(s, year, phiShown, offs) {
     it.model.rotation.y = q.mrot; if (s <= .001) { it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); continue; }
     const p1x = Math.sin(t) * 72, p1z = CZ + Math.cos(t) * 72, r0 = Math.hypot(q.pos.x, q.pos.z - CZ), th0 = Math.atan2(q.pos.x, q.pos.z - CZ), th = lerpA(th0, t, s), r = r0 + (72 - r0) * s;
     it.holder.position.set(Math.sin(th) * r, q.pos.y + (TOP - q.pos.y) * s, CZ + Math.cos(th) * r); it.holder.scale.setScalar(q.sc); it.holder.rotation.y = lerpA(q.rotY + q.mrot, t - BS[id], s) - q.mrot; /* eve8: size never changes; the whole facing (holder + model) tweens the short way from the rest facing */ }
+  { /* eve12: braziers ride the outer podium with the beasts: in Prophecy each sits midway between two beasts (ring-relative, so they turn with the ring), and they travel there on the same outward arc the beasts use (never through the drum); every other mode keeps the site's rest layout */
+    const m = ['lion', 'bear', 'leopard', 'fourth'].map(id => T.B[id] === undefined ? BEASTS[id] : T.B[id]).sort((p, q) => p - q), tg = [(m[0] + m[1]) / 2, (m[1] + m[2]) / 2, (m[2] + m[3]) / 2, m[3] + (m[3] - m[2]) / 2];
+    const nB = O.bowls.length; for (let i = 0; i < nB; i++) { const p0 = SNAP.br[i], r0 = Math.hypot(p0.x, p0.z - CZ), th0 = Math.atan2(p0.x, p0.z - CZ), th = lerpA(th0, tg[i % 4] * D2R, s), r = r0 + (72 - r0) * s, x = Math.sin(th) * r, z = CZ + Math.cos(th) * r;
+      [O.bowls[i], O.fires[i], O.lights[i]].forEach(o => { if (o) { o.position.x = x; o.position.z = z; } }); } }
   { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); O.map.visible = false; } // eve10: no map in Prophecy (was pushed back 64 units and slid in/out) return true;
 }
-const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
+const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", '-586': 'Jerusalem falls · 2 Kings 25:8–9', '-323': 'Alexander dies · Dan 8:8', 34: 'Stephen stoned · Acts 7:59–60', 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
 function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }
 const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .4, depthTest: true, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
 function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.children.slice().forEach(c => { c.geometry.dispose(); hl.remove(c); });

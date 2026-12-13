@@ -24,7 +24,13 @@ export function createLoader() {
   if (hold) { const h = +hold; return { set: () => {}, done: () => { goal = h; shown = h * .999; tick(); strip.style.setProperty('--p', h); return new Promise(() => {}); }, mini }; }
   // v17c: as the screen is about to go, clouds flow in over it (~1.3 s), then a short fade through black into the scene.
   // The black veil is a sibling of the loading screen so it can stay while the loading screen is removed underneath it.
-  function done() { set(1); return new Promise(r => setTimeout(() => {
+  // eve12: when loading finishes, an "Enter the dream" button waits for the visitor's click; that click is the user gesture browsers need before music may play (sound is on by default)
+  const gate = () => new Promise(res => { const q = new URLSearchParams(location.search); if (mini || q.has('static') || q.has('noenter') || q.has('presenter')) return res();
+    const st = document.createElement('style'); st.textContent = '#loadscr .ls-enter{margin:18px auto 0;display:block;font:400 13px Cinzel,serif;letter-spacing:.24em;text-transform:uppercase;color:#f3e6cc;background:rgba(12,8,6,.45);border:1px solid rgba(232,194,122,.6);padding:13px 30px;cursor:pointer;opacity:0;animation:lsEnter .7s ease .1s forwards;transition:background .2s,border-color .2s,color .2s}#loadscr .ls-enter:hover,#loadscr .ls-enter:focus-visible{background:rgba(232,194,122,.18);border-color:#e8c27a;color:#fff;outline:none}@keyframes lsEnter{to{opacity:1}}'; document.head.appendChild(st);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ls-enter'; b.textContent = T('Enter the dream'); pct.style.display = 'none'; pct.after(b); window.__enterBtn = b; setTimeout(() => b.focus({ preventScroll: true }), 150);
+    b.addEventListener('click', () => { try { window.__v9unlock && window.__v9unlock({ type: 'pointerdown' }); } catch (e) { } b.disabled = true; window.__entered = true; res(); }, { once: true }); });
+  function done() { set(1); return new Promise(r => setTimeout(async () => {
+    await gate();
     el.classList.add('clouds');
     setTimeout(() => {
       const veil = document.createElement('div'); veil.id = 'loadblack'; document.body.appendChild(veil);
