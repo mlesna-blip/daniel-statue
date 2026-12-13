@@ -165,7 +165,7 @@ export function createWorld(container) {
   rub.castShadow = rub.receiveShadow = true; scene.add(rub);
 
   // braziers flanking the statue: fire light on the feet and paving, ritual smoke
-  const fires = []; const brazierLights = [];
+  const fires = []; const brazierLights = []; let world_citySmoke = null;
   const bowlGeo = mergeGeometries([new THREE.CylinderGeometry(2.6, 1.2, 1.6, 16).translate(0, 5.6, 0), new THREE.CylinderGeometry(.35, .5, 5, 8).translate(0, 2.5, 0), new THREE.CylinderGeometry(1.6, 2, .5, 12).translate(0, .25, 0)]);
   const bronze = new THREE.MeshStandardMaterial({ color: 0x4a3020, metalness: .8, roughness: .45, envMap, envMapIntensity: .6 });
   for (const [x, z] of [[-66, 19], [66, 19], [-66, -63], [66, -63]]) {
@@ -202,6 +202,18 @@ export function createWorld(container) {
   wisps.position.set(0, 20, -1050); wisps.material.uniforms.uInt.value = .55; scene.add(wisps);
   const nearWisps = createPlume({ kind: 'wisp', count: 18, size: 60, height: 70, spread: 18, rate: .02, color: 0x1e1814, area: [260, 160], wind: .5 });
   nearWisps.position.set(0, 2, -120); nearWisps.material.uniforms.uInt.value = .4; scene.add(nearWisps);
+
+  // eve13: three slow plumes of dark smoke rising from the distant city, fading as they climb. One instanced draw call (21 soft billboard quads, all motion in the vertex shader).
+  // Easy off switch: ?nosmoke in the URL, localStorage 'dan2-smoke' = 'off', or world.citySmoke.visible = false at runtime.
+  const citySmoke = (() => { const SPOTS = [[-.2, 24, .16], [.09, 28, .27], [.3, 22, .36]], PER = 7, N = SPOTS.length * PER; const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv; g.instanceCount = N;
+    const ip = new Float32Array(N * 3), ph = new Float32Array(N), am = new Float32Array(N), sd = new Float32Array(N); let n = 0;
+    SPOTS.forEach(([a, y, amp], si) => { for (let i = 0; i < PER; i++, n++) { const r = 1060 + si * 6; ip[n * 3] = Math.sin(a) * r + (rnd() - .5) * 12; ip[n * 3 + 1] = y; ip[n * 3 + 2] = -Math.cos(a) * r; ph[n] = (i + rnd() * .5) / PER; am[n] = amp; sd[n] = rnd() * 6.28; } });
+    g.setAttribute('iPos', new THREE.InstancedBufferAttribute(ip, 3)); g.setAttribute('iPh', new THREE.InstancedBufferAttribute(ph, 1)); g.setAttribute('iAmp', new THREE.InstancedBufferAttribute(am, 1)); g.setAttribute('iSd', new THREE.InstancedBufferAttribute(sd, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 } },
+      vertexShader: 'attribute vec3 iPos; attribute float iPh, iAmp, iSd; uniform float uTime; varying vec2 vUv; varying float vA; void main(){ float k = fract(uTime / 34. + iPh); vec3 c = iPos; c.y += k * 230.; c.x += k * k * 70. + sin(uTime * .15 + iSd) * 8. * k; float sz = 70. + k * 150.; vA = iAmp * smoothstep(0., .14, k) * pow(1. - k, 1.6); vUv = uv; vec4 mv = modelViewMatrix * vec4(c, 1.); mv.xy += position.xy * sz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float d = length(vUv - .5) * 2.; float a = smoothstep(1., .15, d) * vA; if (a < .002) discard; gl_FragColor = vec4(.085, .055, .04, a); }' });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -6; let off = false; try { off = new URLSearchParams(location.search).has('nosmoke') || localStorage.getItem('dan2-smoke') === 'off'; } catch (e) { } mesh.visible = !off; scene.add(mesh); return mesh; })();
+  world_citySmoke = citySmoke;
 
   // god rays: very faint fan behind the head
   const rays = new THREE.Group(); rays.position.set(0, 112, 0).addScaledVector(SUN_DIR, 260); const rt = rayTexture();
@@ -240,14 +252,14 @@ export function createWorld(container) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .3, .6, .9); composer.addPass(bloom); composer.addPass(new OutputPass());
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); controls.update(); });
 
-  const world = { renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 } };
+  const world = { citySmoke: world_citySmoke, renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 } };
   world.update = function (t, dt) {
     skyMat.uniforms.uTime.value = t; torchMat.uniforms.uTime.value = t; torchMat.uniforms.uPx.value = innerHeight;
     const gy = world.groundAt ? world.groundAt(camera.position.x, camera.position.z) : 0;
     if (camera.position.y < gy + 1.6) camera.position.y = gy + 1.6; // never below the ground or the map relief
     rays.quaternion.copy(camera.quaternion);
     rays.children.forEach(p => { if (p.userData.base) p.material.opacity = p.userData.base * (.85 + .15 * Math.sin(t * p.userData.sp * .4 + p.userData.ph)); });
-    fires.forEach(f => f.userData.tick(t)); wisps.userData.tick(t); nearWisps.userData.tick(t);
+    citySmoke.material.uniforms.uTime.value = t; fires.forEach(f => f.userData.tick(t)); wisps.userData.tick(t); nearWisps.userData.tick(t);
     brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 125 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
     for (const [p, sp] of [[embers, 1], [ash, .7]].filter(x => x[0])) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + .25) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
     { const hist = document.body.classList.contains('history'); if (hist && !hEmbers.visible) hOrigin.set(1e9, 0, 0); hEmbers.visible = hAsh.visible = hist;

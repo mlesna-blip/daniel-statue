@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve12';
+const V = '20261213eve13';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -142,7 +142,7 @@ let pinned = null;
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 function openCard(info) { const c = info.card; if (!c) return; pinned = info;
   card.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${esc(info.eyebrow || c.era || '')}</div><div class="c-title">${esc(c.title)}</div>${c.date ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="rule"></div>
-  ${c.refs ? `<div class="refs">${esc(c.refs)}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}`;
+  ${c.refs ? `<div class="refs">${esc(c.refs)}${window.__LANG === 'ru' && /[“«]/.test(c.text || '') ? ' · Синодальный перевод' : ''}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}`;
   card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); }
 const D2R = Math.PI / 180, SLOT1 = ab.SLOT1, END0 = ab.END0;
 const yOfPhi = deg => yOf(deg / 330);
@@ -341,6 +341,7 @@ body.prophecy #vctrl .dd{order:-1}
 #pm-ui .chips button[data-y].on{color:#e8c27a;font-weight:700}
 /* eve10: "Replay intro" - one-to-one with History's .h-replay button */
 #pm-ui .chips .pm-replay{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:100%;margin-bottom:4px;font:400 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink,#f3e6cc);background:rgba(12,8,6,.35);border:1px solid var(--line,rgba(232,194,122,.35));padding:9px 6px;backdrop-filter:blur(6px);border-radius:0;cursor:pointer;white-space:nowrap}
+#pm-ui .chips .pm-replay{white-space:normal;line-height:1.15;text-align:center;letter-spacing:.08em;font-size:10.5px} /* eve13: longer translations wrap instead of clipping */
 #pm-ui .chips .pm-replay:hover{background:rgba(232,194,122,.16);border-color:var(--gold,#e8c27a);color:#fff}
 #pm-ui .chips .pm-replay svg{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pm-ui .chips{width:156px}
@@ -404,9 +405,9 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
   const el = (performance.now() - liftT) / 1000; lift = el < 0 ? 0 : el < 1.2 ? el / 1.2 : el < 5 ? 1 : Math.max(0, 1 - (el - 5) / 2.5); // gentle rise, hold, fade
   { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = crossWant(); lc.userData.k += (want - lc.userData.k) * .06; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } b.crossK = lc.userData.k; } }
   const cw = b.crossK || 0; // AD 31+: the beam warms toward white
-  if (b.beamL) { b.beamL.color.copy(BEAM.color).lerp(new THREE.Color(0xfff4e6), .7 * cw); b.beamL.intensity = BEAM.intensity * (1 + .8 * lift); }
-  if (b.hair) b.hair.children.forEach((m, i) => { m.material.color.copy(BEAM.color).lerp(new THREE.Color(0xfff2d8), Math.min(1, .25 * lift + .7 * cw)); m.userData.op0 = m.userData.op0 ?? m.material.opacity; m.material.opacity = Math.min(1, m.userData.op0 * BEAM.hair * (1 + .5 * lift)); });
-  if (b.glow) b.glow.intensity = 14 * (1 + 1.2 * lift); }
+  if (b.beamL) { b.beamL.color.copy(BEAM.color).lerp(new THREE.Color(0xfff4e6), .7 * cw); b.beamI = BEAM.intensity * (1 + .8 * lift); b.beamL.intensity = b.beamI * (b.lk ?? 1); }
+  if (b.hair) b.hair.children.forEach((m, i) => { m.material.color.copy(BEAM.color).lerp(new THREE.Color(0xfff2d8), Math.min(1, .25 * lift + .7 * cw)); m.userData.op0 = m.userData.op0 ?? m.material.opacity; m.userData.opT = Math.min(1, m.userData.op0 * BEAM.hair * (1 + .5 * lift)); m.material.opacity = m.userData.opT * (b.lk ?? 1); });
+  if (b.glow) { b.glowI = 14 * (1 + 1.2 * lift); b.glow.intensity = b.glowI * (b.lk ?? 1); } }
 { const t0 = tick; } // (tick runs stopTick below)
 const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimationFrame(_raf);
 // eve10: the statue section of the kingdom in focus lights up (History's own hl/dim values), the others dim; eased per frame, released on leaving
