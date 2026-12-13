@@ -219,12 +219,13 @@ function relMat(tone) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 7.216, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve2'); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve5', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function reliefBand(id, R, a0, yc, hBand, maxW) {
   let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
   const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: relTex('rel_' + id + '_alb.jpg', true), normalMap: relTex('rel_' + id + '_nrm.webp'), normalScale: new THREE.Vector2(1.5, 1.5), displacementMap: relTex('rel_' + id + '_h.webp'), displacementScale: .9, displacementBias: 0, alphaMap: relTex('rel_' + id + '_a.webp'), alphaTest: .5, metalness: .72, roughness: .46 });
-  const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.relief = id; return mesh;
+  let left = 4; const holder = {}; const done = () => { if (--left === 0 && holder.mesh) holder.mesh.visible = true; }; // eve5: a relief stays hidden until its four maps have arrived, then appears (no flat grey plate while loading)
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: relTex('rel_' + id + '_alb.jpg', true, done), normalMap: relTex('rel_' + id + '_nrm.webp', false, done), normalScale: new THREE.Vector2(1.5, 1.5), displacementMap: relTex('rel_' + id + '_h.webp', false, done), displacementScale: .9, displacementBias: 0, alphaMap: relTex('rel_' + id + '_a.webp', false, done), alphaTest: .5, metalness: .72, roughness: .46 });
+  const mesh = new THREE.Mesh(g, m); holder.mesh = mesh; mesh.visible = left <= 0; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.relief = id; return mesh;
 }
 function raised(shapes, depth, R, a0, y, mat, off = 0) {
   const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: depth * .22, bevelSize: Math.min(.12, depth * .12), bevelSegments: 2, curveSegments: 4 });
@@ -497,41 +498,47 @@ function build() {
   const glow = new THREE.PointLight(0xffb050, 14, 8, 1.8); glow.position.set(0, TOP + 1.2, CZ + R_L + 1.2); add(glow);
   const hl = new THREE.Group(); hl.visible = false;
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
-  const rimL = new THREE.DirectionalLight(0xffa860, 1.3); rimL.position.set(40, 160, -120); add(rimL);
+  const rimL = new THREE.DirectionalLight(0xffa860, 1.3); rimL.position.set(40, 160, -120); add(rimL); built_rimL = rimL;
   // merged: AD 27 dove relief (displaced plane like the kingdom reliefs) on the 70-weeks ring, straddling the AD 27 mark
   const W70 = rings.find(r => r.userData.rid === 'w70'); let dove = null;
   if (W70) { const u = W70.userData, dh = u.h * .7; dove = reliefBand('dove', u.R + .05, phiOf(27) * D2R, u.y0 + u.h / 2, dh, dh * 1.7); dove.material.color.set(0xc89868); dove.material.displacementScale = .45; W70.add(dove); }
   // merged: cross of light at AD 31 on the main band, as if cast by the beam (additive, soft; shown by apply() only from AD 31 on)
-  const crossTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'); x.filter = 'blur(10px)'; x.fillStyle = 'rgba(255,236,200,.55)'; x.fillRect(110, 30, 36, 330); x.fillRect(50, 110, 156, 34); x.filter = 'blur(2px)'; x.fillStyle = '#fff6e6'; x.fillRect(121, 44, 14, 302); x.fillRect(62, 120, 132, 14);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const crossH = Math.min(L_H * .62, 13), cg = new THREE.PlaneGeometry(crossH * 256 / 384, crossH, 8, 1); cg.translate(0, yL + L_H * .62, .35); bend(cg, R_L + .25, phiOf(31) * D2R);
-  const lightCross = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: crossTex, color: 0xfff0d8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
-  lightCross.renderOrder = 44; lightCross.visible = false; LG.add(lightCross);
+  const mkCross = (fillA, fillB, dark) => { const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'); x.filter = 'blur(9px)'; x.fillStyle = fillA; x.fillRect(104, 30, 48, 330); x.fillRect(36, 104, 184, 52); x.filter = 'blur(1.5px)'; x.fillStyle = fillB; x.fillRect(118, 42, 20, 306); x.fillRect(58, 118, 140, 24);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const crossH = Math.min(L_H * .66, 14), mkG = d => { const g = new THREE.PlaneGeometry(crossH * 256 / 384 * d, crossH * d, 8, 1); g.translate(0, yL + L_H * .62, .35); bend(g, R_L + .25, 0); return g; }; // eve5: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
+  const crossFix = new THREE.Group(); stack.add(crossFix);
+  const lightCross = new THREE.Mesh(mkG(1), new THREE.MeshBasicMaterial({ map: mkCross('rgba(255,236,200,.7)', '#fffaf0'), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+  const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; crossFix.add(under); lightCross.userData.under = under;
+  lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
-  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross };
+  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(1.8)); } // v13: era lighting is done in podium-live (same look as the click highlight, 30% dimmer)
 // merged: snapshot of everything apply() touches in the main scene, so leaving Prophecy restores the site exactly
-let SNAP = null;
+let SNAP = null, REST = false, built_rimL = null;
 function snapshot() { if (SNAP) return; SNAP = { statueY: statue.position.y, br: [...O.bowls, ...O.fires, ...O.lights].map(o => o.position.clone()), glyphUpd: window.glyphs && window.glyphs.update, glyphVis: window.glyphs ? window.glyphs.slots.map(q => q.sp.visible) : [],
   beasts: Object.fromEntries(Object.entries(I).map(([id, it]) => [id, { pos: it.holder.position.clone(), rotY: it.holder.rotation.y, sc: it.holder.scale.x, vis: it.holder.visible, mrot: it.model.rotation.y, my: it.model.position.y, pv: it.plinths.map(q => q.visible), ps: it.plinths.map(q => [q.scale.clone(), q.position.y]), c0: it.mats.map(m => m.userData.c0.clone()), bright: it.__bright }])) }; }
 function restore() { if (!SNAP) return; const S = SNAP; statue.position.y = S.statueY; [...O.bowls, ...O.fires, ...O.lights].forEach((o, i) => o.position.copy(S.br[i]));
   if (window.glyphs) { window.glyphs.update = S.glyphUpd; window.glyphs.slots.forEach((q, i) => (q.sp.visible = S.glyphVis[i])); }
   for (const id in S.beasts) { const it = I[id], q = S.beasts[id]; it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); it.holder.visible = q.vis; it.model.rotation.y = q.mrot; it.model.position.y = q.my; it.plinths.forEach((p, k) => { p.visible = q.pv[k]; p.scale.copy(q.ps[k][0]); p.position.y = q.ps[k][1]; }); it.mats.forEach((m, k) => m.userData.c0.copy(q.c0[k])); it.__bright = q.bright; }
-  O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; SNAP = null; }
+  if (!REST) { O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; } O.map.position.z = O.mapZ; SNAP = null; }
 const hidden = new Map();
-function suspend() { if (!built) return; added.forEach(o => { hidden.set(o, o.visible); o.visible = false; }); if (built.align) built.align.prevS = 0; restore(); }
-function resume() { snapshot(); hidden.forEach((v, o) => (o.visible = v)); hidden.clear(); }
+function suspend() { if (!built) return; if (built.align) built.align.prevS = 0; restore(); }
+function resume() { snapshot(); }
 const lerpA = (a, b, t) => a + (((b - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) * t - Math.PI * t; // shortest-way angle lerp (radians)
 function apply(s, year, phiShown, offs) {
-  snapshot(); if (!built) built = build(); const b = built, H = b.H;
+  if (!built) built = build(); const b = built, H = b.H;
+  if (REST && s <= .001 && !SNAP) { // round podium at rest (every mode outside Prophecy): the drum sits flush, the square site platform stays gone, nothing else is touched
+    O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false; b.root.position.y = TOP - (H + .03); b.dai.rotation.y = 0;
+    b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = false; if (b.rimL) b.rimL.visible = false; if (b.align) { b.align.prevS = 0; b.align.seg = null; } if (b.lightCross) { b.lightCross.visible = false; b.lightCross.userData.k = 0; b.crossK = 0; } return true; }
+  snapshot();
   O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false;
   if (window.glyphs) { window.glyphs.update = () => {}; window.glyphs.slots.forEach(q => (q.sp.visible = false)); }
   b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = SNAP.statueY + s * (TOP - 1.2 + H - SNAP.statueY);
   b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => { const id = rg.userData.rid, st = offs && offs.__stag && offs.__stag[id]; rg.position.y = ((offs && offs.__rise && offs.__rise[id]) || 0) * (H + .03); rg.rotation.y = ((offs && offs[id]) || 0) + (st != null ? -(st - (phiShown ?? phiOf(year))) * Math.PI / 180 : 0); });
-  const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on;
+  const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on; if (b.rimL) b.rimL.visible = on;
   if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = floatLabelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   // v12: entering Prophecy (s: 0 -> 1) the outer dais (with its braziers) turns with the L ring and the four beasts slide from their old spots to the dais angle of their kingdom's name,
   // so each stands centred under its name and stays there while the stack rotates. s = 0 keeps the previous layout exactly.
@@ -560,7 +567,7 @@ function apply(s, year, phiShown, offs) {
     if (s <= .001) { it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); continue; }
     const p1x = Math.sin(t) * 72, p1z = CZ + Math.cos(t) * 72, r0 = Math.hypot(q.pos.x, q.pos.z - CZ), th0 = Math.atan2(q.pos.x, q.pos.z - CZ), th = lerpA(th0, t, s), r = r0 + (72 - r0) * s;
     it.holder.position.set(Math.sin(th) * r, q.pos.y + (TOP - q.pos.y) * s, CZ + Math.cos(th) * r); it.holder.scale.setScalar(q.sc + (1.25 - q.sc) * s); it.holder.rotation.y = lerpA(q.rotY, t - BS[id], s); }
-  { const lc = b.lightCross, want = on && year >= 31 && year < 2050 ? 1 : 0; lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = .85 * lc.userData.k; lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
+  { const lc = b.lightCross, want = on && year >= 31 ? 1 : 0; lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); O.map.position.z = O.mapZ + 64; } return true;
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
@@ -585,5 +592,5 @@ function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false;
   pts.push(pts[0], pts[1], pts[2]);
   const lg = new LineGeometry(); lg.setPositions(pts); const ln = new Line2(lg, hlLineMat); ln.computeLineDistances(); ln.renderOrder = 47; ln.frustumCulled = false; hl.add(ln);
   if (hl.parent !== rg) rg.add(hl); hl.position.y = u.y0 + u.h / 2; hl.visible = true; }
-window.__ab = { get built() { return built; }, fogTick, setHL, END0, END1, SLOT1, SPANS, kingAt, label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, suspend, resume, restore, teardown() { restore(); added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
+window.__ab = { get built() { return built; }, build() { if (!built) built = build(); return built; }, rest(v = true) { REST = v; if (v) { if (!built) built = build(); apply(0, 2026, phiOf(2026), {}); } }, get SNAP() { return SNAP; }, fogTick, setHL, END0, END1, SLOT1, SPANS, kingAt, label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, suspend, resume, restore, teardown() { restore(); added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
 export const ready = true;

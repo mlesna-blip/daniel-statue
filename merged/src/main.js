@@ -59,7 +59,10 @@ createV18({ history });
 createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
-ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { document.body.classList.add('pm-loading'); import('./podium-live.js?v=20261212eve2').then(() => { document.body.classList.remove('pm-loading'); window.__prophecy.enter(); }).catch(e => { document.body.classList.remove('pm-loading'); console.error('prophecy', e); }); } }); // merged: Prophecy mode (lazy-loaded podium)
+ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve5: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
+const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261212eve5').catch(e => console.error('prophecy', e)));
+// eve5: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
+{ const go = () => (window.requestIdleCallback ? requestIdleCallback(loadProphecy, { timeout: 3000 }) : setTimeout(loadProphecy, 1500)); const w = setInterval(() => { if (window.__beastsReady) { clearInterval(w); setTimeout(go, 1200); } }, 300); }
 ui.on('back', () => director.unfocus());
 ui.on('toes', () => director.toggleToes());
 // v24: a highlighted kingdom (from the timeline) can be cleared again: tap the same mark, tap empty space, or the small "Show all" chip.

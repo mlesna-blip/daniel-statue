@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve2';
+const V = '20261212eve5';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -79,7 +79,7 @@ const RISE_VOL = .105; // merged: -40% from .175
 const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
 // ---------- music: the Prophecy track layered over the site ambience
-const music = new Audio('audio/prophecy-track.mp3?v=' + V); music.loop = true; music.preload = 'auto'; music.volume = 0; const MVOL = .7; let mTarget = 0, muted = false;
+const music = new Audio('audio/prophecy-track.mp3?v=' + V); music.loop = true; music.preload = 'none'; music.volume = 0; const MVOL = .7; let mTarget = 0, muted = false;
 const sndBtn = $('.pm-snd'); let fade = { v0: 0, v1: 0, t0: 0 };
 function fadeTo(v) { if (fade.v1 === v) return; fade = { v0: music.volume, v1: v, t0: performance.now() }; }
 setInterval(() => { const siteOn = !!(window.__v9 && window.__v9.on); if (muted === siteOn) { muted = !siteOn; if (muted) [...active].forEach(a => a.pause()); else if (mTarget > 0 && music.paused) music.play().catch(() => { }); } const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.min(1, (performance.now() - fade.t0) / 2000); // ~2 s fades on the wall clock
@@ -91,7 +91,7 @@ function roar(id, why) { const r = ROARS[id]; if (!r || muted) return false; con
   if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
 window.__roar = roar;
 window.__stoneSfx = () => playSfx(SFX.stone, .8); // the stone strike: see wrapper below
-{ const orig = false && D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
+{ const orig = D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
 // era-start roars (Prophecy): armed by the arrow keys / buttons / chips; fires once the drum has stopped on the start year of Babylon, Medo-Persia, Greece or Rome
 const ROAR_ERAS = { babylon: -605, persia: -539, greece: -331, rome: -168 }; let pendingRoar = null;
 function armEraRoar() { pendingRoar = null; if (state.target !== 1) return; const k = ab.kingAt(state.year); if (k && k.beast && ROAR_ERAS[k.id] === state.year) pendingRoar = { id: k.beast, year: state.year }; }
@@ -165,7 +165,7 @@ const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/g
 const ROARS = { lion: { file: 'roar-lion', vol: .37 }, bear: { file: 'roar-bear', vol: .37 }, leopard: { file: 'roar-leopard', vol: .37 }, fourth: { file: 'roar-fourth', vol: .37 } }; // merged: -40% from .62
 const ROAR_DEBOUNCE = 1500; // ms: no second roar inside this window
 const STONE_HIT = 0.115; // s: where the hit transient sits inside stone-hit.mp3 (first sound 0.065 s, jumps to full level 0.11-0.125 s, peak 0.24 s); playback starts at impactTime - STONE_HIT
-for (const id in ROARS) { ROARS[id].a = new Audio(`audio/sfx/${ROARS[id].file}.mp3?v=${V}`); ROARS[id].a.preload = 'auto'; }
+for (const id in ROARS) { ROARS[id].a = new Audio(`audio/sfx/${ROARS[id].file}.mp3?v=${V}`); ROARS[id].a.preload = 'none'; } // eve5: roars are fetched on idle / first need, not at startup
 SFX.soft.preload = 'auto'; SFX.stone.preload = 'auto';
 SFX.click.preload = 'auto'; const active = new Set(); const sfxLog = window.__sfxLog = [];
 function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); a.volume = vol; a.play().then(() => sfxLog.push([Math.round(performance.now()), src.src.split('/').pop().split('?')[0], vol])).catch(e => sfxLog.push(['fail', e.message])); active.add(a); a.onended = () => active.delete(a); return a; }
@@ -201,10 +201,10 @@ setYear(2026, false, false); rot.shown = ab.phiOf(2026); state.s = 0; syncSnd();
 let last = performance.now(), lastKey = '', T = 0; const HIST_BEAST = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; let histMetal = null;
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt;
-  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; ab.suspend(); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
+  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
   if (PM.active) hideChrome();
   // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
-  if (false && hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; if (armed && b && b !== pb) setTimeout(() => roar(b, 'history'), 350); } } else histMetal = null;
+  if (hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; if (armed && b && b !== pb) setTimeout(() => roar(b, 'history'), 350); } } else histMetal = null;
   if (pendingRoar && !rot.tw && state.target === 1 && state.s > .97 && state.year === pendingRoar.year) { const id = pendingRoar.id; pendingRoar = null; roar(id, 'era'); }
   if (state.playing && !rot.tw) { const py = state.year, f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f), false, false); for (const k in ROAR_ERAS) { const y0 = ROAR_ERAS[k]; if (py < y0 && state.year >= y0) { const kk = ab.KING.find(q => q.id === k); roar(kk.beast, 'play'); } } if (state.year >= Y1) { state.playing = false; playBtn.textContent = '▶ Play'; } }
   // drum rotation
@@ -305,7 +305,7 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
   if (still && arrived !== state.year) { arrived = state.year; arrive(state.year, state.playing ? 'play' : arrivedHow); } else if (!still && !state.playing) arrived = rot.tw ? null : arrived;
   if (state.playing && arrived !== null && arrived !== state.year) { [27, 31].forEach(y => { if (arrived < y && state.year >= y) arrive(y, 'play'); }); arrived = state.year; }
   const el = (performance.now() - liftT) / 1000; lift = el < 0 ? 0 : el < 1.2 ? el / 1.2 : el < 5 ? 1 : Math.max(0, 1 - (el - 5) / 2.5); // gentle rise, hold, fade
-  { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = state.s > .5 && state.year >= 31 && state.year < 2050 ? 1 : 0; lc.userData.k += (want - lc.userData.k) * .06; lc.material.opacity = .85 * lc.userData.k; lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; } }
+  { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = state.s > .5 && state.year >= 31 ? 1 : 0; lc.userData.k += (want - lc.userData.k) * .06; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } b.crossK = lc.userData.k; } }
   const cw = b.crossK || 0; // AD 31+: the beam warms toward white
   if (b.beamL) { b.beamL.color.copy(BEAM.color).lerp(new THREE.Color(0xfff4e6), .7 * cw); b.beamL.intensity = BEAM.intensity * (1 + .8 * lift); }
   if (b.hair) b.hair.children.forEach((m, i) => { m.material.color.copy(BEAM.color).lerp(new THREE.Color(0xfff2d8), Math.min(1, .25 * lift + .7 * cw)); m.userData.op0 = m.userData.op0 ?? m.material.opacity; m.material.opacity = Math.min(1, m.userData.op0 * BEAM.hair * (1 + .5 * lift)); });
@@ -323,3 +323,12 @@ function leave(next) { if (!PM.active) { next && next(); return; } PM.active = f
 document.addEventListener('click', e => { if (!PM.active) return; const b = e.target.closest && e.target.closest('#ui .modes button'); if (!b || b.dataset.act === 'prophecy') return;
   e.stopPropagation(); e.preventDefault(); leave(() => b.click()); }, true);
 window.__prophecy = { enter, leave, get active() { return PM.active; }, intro: { open: introOpen, close: introClose }, beam(o = {}) { if (o.color != null) BEAM.color.set(o.color); if (o.intensity != null) BEAM.intensity = o.intensity; if (o.hair != null) BEAM.hair = o.hair; return BEAM; }, get crossSlot() { return ab.built && ab.built.crossSlot; } };
+
+// ================= eve5: the round podium is the site's only podium, in every mode =================
+{ const O = window.__pmO; const CZ0 = 2, RMAX = 84; // braziers that sat in the old square platform's far corners are pulled in to sit on the round dais
+  [...O.bowls, ...O.fires, ...O.lights].forEach(o => { const dx = o.position.x, dz = o.position.z - CZ0, r = Math.hypot(dx, dz); if (r > RMAX) { o.position.x = dx * RMAX / r; o.position.z = CZ0 + dz * RMAX / r; } }); }
+ab.rest(true); window.__podiumReady = true; window.dispatchEvent(new Event('podium-ready'));
+if (window.__prophecyWant) { window.__prophecyWant = false; enter(); }
+// idle warm-up (low priority, cached): Prophecy track + roars
+{ const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 3000));
+  idle(() => ['audio/prophecy-track.mp3', ...Object.values(ROARS).map(r => `audio/sfx/${r.file}.mp3`)].forEach((u, i) => setTimeout(() => fetch(u + '?v=' + V, { priority: 'low' }).then(r => r.blob()).catch(() => { }), 1200 * i))); }
