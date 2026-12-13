@@ -172,7 +172,7 @@ export async function createHistory({ world, statue, director, params }) {
     const k = THREE.MathUtils.smootherstep(f, .0, 1);
     const far = THREE.MathUtils.lerp(a.dist, b.dist, k) * .92 + Math.sin(k * Math.PI) * Math.min(80, Math.hypot(a.lon - b.lon, a.lat - b.lat) * 4);
     const lon = THREE.MathUtils.lerp(a.lon, b.lon, k), lat = THREE.MathUtils.lerp(a.lat, b.lat, k);
-    const pitch = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.pitch, b.pitch, k) * .8), yaw = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.yaw, b.yaw, k));
+    const pitch = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.pitch, b.pitch, k) * .8 + 8), /* eve7: +8 deg so the camera looks over the beast at the name on the raised ring */ yaw = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.yaw, b.yaw, k));
     const T = map.local(lon, lat).add(map.group.position); T.y = 3 + map.group.position.y;
     goalT.copy(T); goalP.set(T.x + Math.sin(yaw) * Math.cos(pitch) * far, T.y + Math.sin(pitch) * far, T.z + Math.cos(yaw) * Math.cos(pitch) * far);
     return far;

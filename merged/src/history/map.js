@@ -8,6 +8,7 @@ import { createFire } from '../fire.js?v=20261208v26';
 export const MW = 300;                 // map width in world units (lon 10E..75E)
 export const HS = 7.0;                 // vertical scale before peak compression (was 9; toned down)
 export const HK = 1.25;                // peak compression: h' = HS*h/(1+HK*h) keeps relief readable but rounds the spikes
+export const HIST_PUSH = 28; window.__histPush = HIST_PUSH; // eve7: History pushes the map (and the beast) this far outward from the statue/ring
 export const TOP = 2.0;                // y of sea level on the map
 export const METAL = {                 // linear HDR-ish colours per statue metal
   gold: [1.0, .62, .2], silver: [.72, .82, 1.0], bronze: [.86, .42, .16], iron: [.42, .52, .66], clay: [.66, .3, .17], foe: [.85, .78, .7],
@@ -116,7 +117,7 @@ void main(){
   float wob = (fbm(vW.xz*.03 + vec2(uTime*.01, 0.)) - .5) * R * .9 + (noise(vW.xz*.2) - .5) * R * .1;
   float alpha = 1. - smoothstep(R*.3, R, d + wob);
   // keep a soft tongue of map reaching back to the image's feet so the two stay connected
-  float sb = distance(vW.xz, vec2(0., 30.)) + (fbm(vW.xz*.06) - .5) * 40.;
+  float sb = distance(vW.xz, vec2(0., ${30 + HIST_PUSH}.)) + (fbm(vW.xz*.06) - .5) * 40.;
   alpha = max(alpha, (1. - smoothstep(20., 70., sb)) * .85);
   alpha *= smoothstep(.0, .5, vEdge);
   // eve6: soft outer edges: the north and south rims dissolve over ~14 world units (alpha + darkening) so no cut line shows against the dark environment
@@ -207,7 +208,7 @@ export async function createMap(world, opts = {}) {
   const heightAt = (lon, lat) => heightPx((lon - L0) / (L1 - L0) * HW, (B1 - lat) / (B1 - B0) * HH);
   const ll = (lon, lat, lift = 0) => { const p = local(lon, lat); p.y = TOP + heightAt(lon, lat) + lift; return p.add(group.position); };
   // the map lies at the colossus' feet: its north edge just in front of the statue, Babylon on the statue's axis
-  const bab = local(44.42, 32.54); const LIFT = 1.3; /* eve6: the map floats 1.3 above its old level so its seas (down to -.63) clear the round dais top (2.41): no dark tile shows through */ group.position.set(-bab.x, LIFT, 26 + MD / 2);
+  const bab = local(44.42, 32.54); const LIFT = 1.3; /* eve6: the map floats 1.3 above its old level so its seas (down to -.63) clear the round dais top (2.41): no dark tile shows through */ group.position.set(-bab.x, LIFT, 26 + HIST_PUSH + MD / 2);
   // world-space ground height (map relief, platform), used to keep the camera above the surface
   const groundAt = (x, z) => {
     const u = (x - group.position.x) / MW + .5, v = (z - group.position.z) / MD + .5;

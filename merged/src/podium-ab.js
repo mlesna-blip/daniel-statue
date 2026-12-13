@@ -143,8 +143,8 @@ function paintMain(chips) {
         const A = px(380), B = px(476), C = Math.min(X1, px(900)), ramp = x => Math.max(0, Math.min(1, (x - A) / (C - A)));
         { const g = ax.createLinearGradient(px(430), 0, px(540), 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, ERA_T.rome); g.addColorStop(1, 'rgba(0,0,0,0)'); ax.save(); ax.globalAlpha = .5; ax.fillStyle = g; ax.fillRect(px(430), 0, px(540) - px(430), H); ax.restore(); }
         ax.save(); for (let j = 0; j < 260; j++) { const x = rr(A, C), q = ramp(x); if (rnd() > q * 1.2) continue; ax.globalAlpha = .25 + .45 * q; ax.fillStyle = rnd() < .6 ? '#8b6a4b' : '#a5846a'; ax.beginPath(); ax.ellipse(x, rr(0, H), rr(6, 30) * (.4 + q), rr(4, 14) * (.4 + q), rr(0, 3), 0, 7); ax.fill(); } ax.restore();
-        for (let j = 0; j < 70; j++) { let x = rr(A, C), y = rr(0, H); const q = ramp(x); if (rnd() > q * 1.4 + .1) continue; const wd = 1 + q * 4; hx.save(); ax.save(); hx.strokeStyle = 'rgb(20,20,20)'; ax.strokeStyle = 'rgba(25,16,10,.85)'; hx.lineWidth = wd + 1; ax.lineWidth = wd; hx.beginPath(); ax.beginPath(); hx.moveTo(x, y); ax.moveTo(x, y);
-          for (let t = 0; t < 8 + q * 10; t++) { x += rr(-14, 22); y += rr(-26, 26); hx.lineTo(x, y); ax.lineTo(x, y); } hx.stroke(); ax.stroke(); hx.restore(); ax.restore(); } }
+        // eve7c: the dark crack lines are removed (the clay patches and the colour blend stay)
+      }
       const cx = (X0 + X1) / 2, w = X1 - X0;
       engrave(u, k.yrs + (k.part ? '  ·  ' + k.part.toUpperCase() : ''), cx, yOf(5.0), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' });
       motifs(u, X0, X1, yOf(6.9), ppu * .55, 'dots'); motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs');
@@ -218,12 +218,12 @@ function relMat(tone) {
   const c = new THREE.Color(tone).multiplyScalar(1.25); return new THREE.MeshStandardMaterial({ color: c, map: grimeTex, metalness: .85, roughness: .38 });
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
-const RELIEFS = { dove: 1.609, divided: 7.216, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve6c', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve7c', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function reliefBand(id, R, a0, yc, hBand, maxW) {
   let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
   const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
-  let left = 4; const holder = {}; const done = () => { if (--left === 0 && holder.mesh) holder.mesh.visible = true; }; // eve6c: a relief stays hidden until its four maps have arrived, then appears (no flat grey plate while loading)
+  let left = 4; const holder = {}; const done = () => { if (--left === 0 && holder.mesh) holder.mesh.visible = true; }; // eve7c: a relief stays hidden until its four maps have arrived, then appears (no flat grey plate while loading)
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: relTex('rel_' + id + '_alb.jpg', true, done), normalMap: relTex('rel_' + id + '_nrm.webp', false, done), normalScale: new THREE.Vector2(1.5, 1.5), displacementMap: relTex('rel_' + id + '_h.webp', false, done), displacementScale: .9, displacementBias: 0, alphaMap: relTex('rel_' + id + '_a.webp', false, done), alphaTest: .5, metalness: .72, roughness: .46 });
   const mesh = new THREE.Mesh(g, m); holder.mesh = mesh; mesh.visible = left <= 0; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.relief = id; return mesh;
 }
@@ -505,7 +505,7 @@ function build() {
   // merged: cross of light at AD 31 on the main band, as if cast by the beam (additive, soft; shown by apply() only from AD 31 on)
   const mkCross = (fillA, fillB, dark) => { const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'); x.filter = 'blur(9px)'; x.fillStyle = fillA; x.fillRect(104, 30, 48, 330); x.fillRect(36, 104, 184, 52); x.filter = 'blur(1.5px)'; x.fillStyle = fillB; x.fillRect(118, 42, 20, 306); x.fillRect(58, 118, 140, 24);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const crossH = Math.min(L_H * .66, 14), mkG = d => { const g = new THREE.PlaneGeometry(crossH * 256 / 384 * d, crossH * d, 8, 1); g.translate(0, yL + L_H * .62, .35); bend(g, R_L + .25, 0); return g; }; // eve6c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
+  const crossH = Math.min(L_H * .66, 14), mkG = d => { const g = new THREE.PlaneGeometry(crossH * 256 / 384 * d, crossH * d, 8, 1); g.translate(0, yL + L_H * .62, .35); bend(g, R_L + .25, 0); return g; }; // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
   const crossFix = new THREE.Group(); stack.add(crossFix);
   const lightCross = new THREE.Mesh(mkG(1), new THREE.MeshBasicMaterial({ map: mkCross('rgba(255,236,200,.7)', '#fffaf0'), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
   const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; crossFix.add(under); lightCross.userData.under = under;
@@ -528,7 +528,7 @@ const hidden = new Map();
 function suspend() { if (!built) return; if (built.align) built.align.prevS = 0; restore(); }
 function resume() { snapshot(); }
 const lerpA = (a, b, t) => a + (((b - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) * t - Math.PI * t; // shortest-way angle lerp (radians)
-// ---- eve6c: History mode raises ONLY the empire-name ring (L) under the statue's feet and turns it so the empire in focus faces the camera
+// ---- eve7c: History mode raises ONLY the empire-name ring (L) under the statue's feet and turns it so the empire in focus faces the camera
 const HIST = { on: false, base: 0, ang: null };
 function histEnd() { if (!HIST.on) return; HIST.on = false; const b = built; if (!b) return; b.spin.children.forEach(c => (c.visible = true)); b.key.visible = false; b.key.intensity = 16; b.spin.rotation.y = 0; b.rings.forEach(rg => (rg.position.y = 0)); b.root.position.y = TOP - (b.H + .03); statue.position.y = HIST.base; HIST.ang = null; }
 // hr 0..1 = how far the ring has risen; mid = phi (deg on the drum scale) of the empire in focus; dt for the turn smoothing

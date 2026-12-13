@@ -74,7 +74,7 @@ export async function createBeasts({ world, statue, history }) {
     let g = top;
     try { if (history && history.map && history.map.groundAt) g = history.map.groundAt(x, z); } catch (e) { }
     // Keep beasts on the shared shelf in front of the colossus (map edge ≈ z 30–70)
-    if (z > 20 && z < 80 && Math.abs(x) < 60) g = Math.max(g, top);
+    if (z > 20 && z < 80 + (window.__histPush || 0) && Math.abs(x) < 60) g = Math.max(g, top);
     return Math.max(g, top * .85);
   }
   const _bbox = new THREE.Box3();
@@ -105,6 +105,7 @@ export async function createBeasts({ world, statue, history }) {
       hWas = false; return;
     }
     if (!hWas) {
+      H_REST.z = 55 + (window.__histPush || 0); H_REST.x = 34; /* eve7: also off to the right of the name side of the ring, so the beast does not stand in front of the kingdom name */ // eve7: pushed outward with the map
       for (const id in items) {
         const it = items[id]; it.sx = 1; it.holder.visible = false; it.holder.scale.setScalar(H_SC);
         it.plinths && it.plinths.forEach(p => (p.visible = false)); // no platform under History beasts
@@ -185,8 +186,10 @@ export async function createBeasts({ world, statue, history }) {
           // v23: History beasts are 1.65x, so the old 24° / 70-unit cone lit only part of them. Wider, softer cone from a little higher and
           // further back, aimed at the body's middle; intensity scaled for the longer throw (decay 1.4), so the look stays soft.
           const hy = (it.feetY ?? p.y) + 9;
-          light.position.set(p.x * .7, hy + 44, p.z + 36); light.target.position.set(p.x, hy, p.z - 2); light.target.updateMatrixWorld();
-          light.distance = 150; light.angle = THREE.MathUtils.degToRad(38); light.penumbra = .95;
+          // eve7: aimed between the beast and the name side of the raised ring (z ~ 50), wider and a little higher/further back so it still lights both softly
+          const ringZ = 50, mz = (p.z + ringZ) / 2 + 4;
+          light.position.set(p.x * .7, hy + 58, p.z + 52); light.target.position.set(p.x * .45, hy + 5, mz); light.target.updateMatrixWorld();
+          light.distance = 190; light.angle = THREE.MathUtils.degToRad(46); light.penumbra = 1;
         } else {
           // Soft spotlight only (pre-v14 levels) — seating kept
           light.position.set(p.x * .7, p.y + 34, p.z + 26);
@@ -196,7 +199,7 @@ export async function createBeasts({ world, statue, history }) {
           light.angle = THREE.MathUtils.degToRad(24); light.penumbra = .8;
         }
       }
-      light.intensity = k * (hist ? 3600 : 2600);
+      light.intensity = k * (hist ? 5200 : 2600);
       // v23: History shadow under the shown beast
       const sh = hist && it && it.holder.visible && it.feetY != null ? it : null; const shK = sh ? Math.max(0, 1 - sh.sx * 1.4) : 0;
       for (const m of [hContact, hCast]) { m.visible = shK > .01; m.material.opacity = m.userData.op * shK; }
