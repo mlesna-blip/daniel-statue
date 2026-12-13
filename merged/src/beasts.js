@@ -30,9 +30,9 @@ export async function createBeasts({ world, statue, history }) {
   const items = {}; const pickables = []; window.__bsh.items = items;
   for (const b of BEASTS) {
     const holder = new THREE.Group(); holder.position.set(b.pos[0], top, b.pos[1]); group.add(holder);
-    const pl = new THREE.Mesh(plinthGeo, plinthMat); pl.scale.set(b.len * .78, 1.6, b.len * .5); pl.position.y = .8; pl.castShadow = pl.receiveShadow = true; holder.add(pl);
-    const pl2 = new THREE.Mesh(plinthGeo, plinthMat); pl2.scale.set(b.len * .86, .5, b.len * .58); pl2.position.y = .25; pl2.receiveShadow = true; holder.add(pl2); pl.userData.plinth = true; pl2.userData.plinth = true;
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat.clone()); glow.rotation.x = -Math.PI / 2; glow.position.y = 1.65; glow.scale.set(b.len * 1.1, b.len * .8, 1); holder.add(glow);
+    const pl = new THREE.Mesh(plinthGeo, plinthMat); pl.scale.set(b.len * .78, 1.6, b.len * .5); pl.position.y = .8; pl.castShadow = pl.receiveShadow = true; pl.visible = false; holder.add(pl); // eve8: no plinths in any mode
+    const pl2 = new THREE.Mesh(plinthGeo, plinthMat); pl2.scale.set(b.len * .86, .5, b.len * .58); pl2.position.y = .25; pl2.receiveShadow = true; pl2.visible = false; holder.add(pl2); pl.userData.plinth = true; pl2.userData.plinth = true;
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat.clone()); glow.rotation.x = -Math.PI / 2; glow.position.y = .1; glow.scale.set(b.len * 1.1, b.len * .8, 1); holder.add(glow);
     items[b.id] = { ...b, holder, glow, mats: [], k: 0, model: null, sx: 1, plinths: [pl, pl2] };
   }
   const tmpBox = new THREE.Box3(), V = new THREE.Vector3();
@@ -47,7 +47,7 @@ export async function createBeasts({ world, statue, history }) {
       o.geometry.setIndex(keep); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); console.log('[v26] base sheet removed from', b.id, n, 'verts'); });
     tmpBox.setFromObject(m); const sz = tmpBox.getSize(V); const s = b.len / Math.max(sz.x, sz.z);
     m.scale.setScalar(s); tmpBox.setFromObject(m); const c = tmpBox.getCenter(new THREE.Vector3());
-    const pivot = new THREE.Group(); m.position.set(-c.x, -tmpBox.min.y, -c.z); pivot.add(m); pivot.position.y = 1.6; pivot.rotation.y = b.face; it.holder.add(pivot);
+    const pivot = new THREE.Group(); m.position.set(-c.x, -tmpBox.min.y, -c.z); pivot.add(m); pivot.position.y = 0; pivot.rotation.y = b.face; it.holder.add(pivot);
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.userData.beast = b.id; pickables.push(o);
       const mt = o.material; mt.envMap = world.envMap; mt.envMapIntensity = .35; mt.userData.c0 = mt.color.clone(); mt.emissive = new THREE.Color(0xffa860); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0; it.mats.push(mt); });
     it.model = pivot; if (hWas) it.grounded = false;
@@ -94,7 +94,7 @@ export async function createBeasts({ world, statue, history }) {
       if (hWas) {
         for (const id in items) {
           const it = items[id];
-          it.plinths && it.plinths.forEach(p => (p.visible = true));
+          it.plinths && it.plinths.forEach(p => (p.visible = false));
           it.holder.position.set(it.pos[0], top, it.pos[1]); it.holder.rotation.y = 0; it.holder.scale.setScalar(1);
           it.holder.visible = true; it.sx = 1; it.sGoal = undefined; it.grounded = false;
           if (it.dust) it.dust.material.opacity = 0;
@@ -105,7 +105,7 @@ export async function createBeasts({ world, statue, history }) {
       hWas = false; return;
     }
     if (!hWas) {
-      H_REST.z = 55 + (window.__histPush || 0); H_REST.x = 34; /* eve7: also off to the right of the name side of the ring, so the beast does not stand in front of the kingdom name */ // eve7: pushed outward with the map
+      H_REST.z = 55 + (window.__histPush || 0) * .5; H_REST.x = 30; /* eve8: closer to the ring than the map push (28), still off to the side */ /* eve7: also off to the right of the name side of the ring, so the beast does not stand in front of the kingdom name */ // eve7: pushed outward with the map
       for (const id in items) {
         const it = items[id]; it.sx = 1; it.holder.visible = false; it.holder.scale.setScalar(H_SC);
         it.plinths && it.plinths.forEach(p => (p.visible = false)); // no platform under History beasts

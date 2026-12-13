@@ -1769,3 +1769,5 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
   #callouts .co-lbl.m24 .co-icon img { width: 100% !important; height: 100% !important; object-fit: contain !important; image-rendering: auto; transform: none !important; }
   #callouts .co-lbl.m24 .co-name { font-size: 13.8px !important; max-width: 144px !important; }
 }
+/* eve8: History place names stay, a little dimmer, since the map under them is darker and plain */
+#hist .labels .poi-l { filter: brightness(.68); }

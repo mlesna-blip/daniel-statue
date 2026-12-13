@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve7c';
+const V = '20261212eve8';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -197,13 +197,15 @@ function playLag(now, stag) { // Play: continuous motion; each ring follows the 
 }
 
 // start: History, drum flush, statue low
-setYear(2026, false, false); rot.shown = ab.phiOf(2026); state.s = 0; syncSnd();
+setYear(Y0, false, false); rot.shown = ab.phiOf(Y0); state.s = 0; syncSnd();
 
 let last = performance.now(), lastKey = '', T = 0; const HIST_BEAST = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; let histMetal = null;
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt;
   { // eve7c: History raises the empire-name ring (see podium-ab histApply)
-    const on = !!(hist && hist.active) && !PM.active, step = dt / (on ? 2.4 : 1.6); hRise = Math.max(0, Math.min(1, hRise + (on ? step : -step)));
+    const on = !!(hist && hist.active) && !PM.active, step = dt / 2.4; /* eve8: the History ring lowers in exactly the time it rises (was 1.6 s) */
+    hRise = Math.max(0, Math.min(1, hRise + (on ? step : -step)));
+    if (PM.wantEnter) { if (hist && hist.active) PM.wantEnter = false; else if (hRise <= 0) { enter(); } }
     if (!on && D.state !== 'assembled') { hRise = 0; ab.histEnd(); }
     if (PM.active) { hRise = 0; ab.histEnd(); } else if (hRise > 0 || ab.hist.on) { const m = hist && hist.metal; if (m) hMid = HMAP[m] || hMid; ab.histApply(ease(hRise), hMid, dt); } }
   if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
@@ -320,11 +322,15 @@ const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimatio
 
 // ---- enter / leave
 function enter() { if (PM.active) return; const H3 = window.history3d;
-  if (H3 && H3.active) H3.exit(); hRise = 0; ab.histEnd(); if (D.state !== 'assembled') { try { D.assemble(); } catch (e) { } }
+  if (H3 && H3.active) H3.exit();
+  if (hRise > .02) { PM.wantEnter = true; return; } // eve8: coming from History: let the raised ring finish lowering (same time as it rose) before Prophecy takes the podium, instead of popping it down
+  PM.wantEnter = false; hRise = 0; ab.histEnd(); if (window.beasts) window.beasts._hist(false, 0); // eve8: put the beasts back to their rest pose NOW so the Prophecy snapshot starts from rest, not from the History pose
+  setYear(Y0, false, false); rot.shown = ab.phiOf(Y0); rot.tw = null; // eve8: Prophecy always opens at the first stop (605 BC)
+  if (D.state !== 'assembled') { try { D.assemble(); } catch (e) { } }
   PM.active = true; PM.leaving = null; ab.resume(); ui.style.display = ''; document.body.classList.add('prophecy'); hideChrome(); D.ui.setMode('prophecy'); lastKey = '';
   RISE.total = 5.2; arrived = null; wantIntro = true; setMode(true); }
-function leave(next) { if (!PM.active) { next && next(); return; } PM.active = false; introClose(); closeCard(); state.playing = false; playBtn.textContent = '▶ Play';
-  RISE.total = 1.6; setMode(false); RISE.simple = true; PM.leaving = next || (() => { }); }
+function leave(next) { PM.wantEnter = false; if (!PM.active) { next && next(); return; } PM.active = false; introClose(); closeCard(); state.playing = false; playBtn.textContent = '▶ Play';
+  setMode(false); /* eve8: lowering uses the same 5.2 s, easing and staggered group delays as raising (was 1.6 s and a flat, un-staggered 'simple' drop) */ PM.leaving = next || (() => { }); }
 document.addEventListener('click', e => { if (!PM.active) return; const b = e.target.closest && e.target.closest('#ui .modes button'); if (!b || b.dataset.act === 'prophecy') return;
   e.stopPropagation(); e.preventDefault(); leave(() => b.click()); }, true);
 window.__prophecy = { enter, leave, get active() { return PM.active; }, intro: { open: introOpen, close: introClose }, beam(o = {}) { if (o.color != null) BEAM.color.set(o.color); if (o.intensity != null) BEAM.intensity = o.intensity; if (o.hair != null) BEAM.hair = o.hair; return BEAM; }, get crossSlot() { return ab.built && ab.built.crossSlot; } };

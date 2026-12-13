@@ -24,8 +24,7 @@ const flat = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.rotation.x
 
 const BS = { lion: -Math.PI / 2, bear: 0, leopard: 0, fourth: 0 }; // native heading (forward = (sin psi, cos psi))
 function beastReset() {
-  for (const id in I) { const it = I[id]; it.model.rotation.y = 0; it.holder.scale.setScalar(1); it.holder.visible = true; it.plinths.forEach(q => (q.visible = true)); it.model.position.y = 1.6;
-    it.plinths[0].scale.set(it.len * .78, 1.6, it.len * .5); it.plinths[0].position.y = .8; it.plinths[1].scale.set(it.len * .86, .5, it.len * .58); it.plinths[1].position.y = .25;
+  for (const id in I) { const it = I[id]; it.holder.visible = true; it.plinths.forEach(q => (q.visible = false)); it.model.position.y = 0; // eve8: no plinths; the model keeps its own facing (rotation) so it never jumps when the dais starts moving
     if (!it.__bright) { it.__bright = 1; it.mats.forEach(m => m.userData.c0.setScalar(2.4)); } }
 }
 function beastAt(id, theta, r, y, face, scale = 1.3) {
@@ -219,7 +218,7 @@ function relMat(tone) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve7c', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve8', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function reliefBand(id, R, a0, yc, hBand, maxW) {
   let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
   const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
@@ -437,9 +436,10 @@ function build() {
   const root = new THREE.Group(); root.position.z = CZ; add(root);
   const dai = dais2(94); dai.position.z = CZ; add(dai);
   const stack = new THREE.Group(); root.add(stack); const spin = new THREE.Group(); stack.add(spin);
-  const gapMat = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, toneMapped: false, transparent: true, opacity: 1, depthWrite: true }), coreMat = gapMat; // v5: unlit pure black, drawn after the haze so nothing lifts it
+  let gapMat, coreMat; // eve8: assigned below as a lit dark-bronze standard material (was an unlit pure-black MeshBasicMaterial with fog:false/toneMapped:false: ignored every light so it read as a void)
   const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x2a1f15, roughness: .7, metalness: .6, side: THREE.DoubleSide });
   relMat(T.gold); capMat.map = grimeTex; endMat.map = grimeTex;
+  gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x35261a, roughness: .62, metalness: .6, map: grimeTex, side: THREE.DoubleSide });
   const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
   let y = 0;
   const gap = r => { solidArc({ Rin: RC, Rout: r - 2.2, h: GAP, a0: C0, a1: A1, segs: 240, bevel: .05, edge: .2, rows: 1, sideMat: gapMat, capMat: gapMat, endMat: gapMat }).forEach(m => { m.position.y = y + GAP / 2; m.renderOrder = 40; m.castShadow = false; spin.add(m); }); y += GAP; };
@@ -498,6 +498,7 @@ function build() {
   const glow = new THREE.PointLight(0xffb050, 14, 8, 1.8); glow.position.set(0, TOP + 1.2, CZ + R_L + 1.2); add(glow);
   const hl = new THREE.Group(); hl.visible = false;
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
+  const hpl = new THREE.SpotLight(0xffd6a0, 15, 0, THREE.MathUtils.degToRad(26), 1, 0); hpl.position.set(-8, 50, CZ + R_L + 64); hpl.target.position.set(4, TOP + L_H * .5, CZ + R_L); hpl.visible = false; add(hpl); add(hpl.target); // eve8: History - a soft warm light that falls on the raised ring's name panel (and spills toward the beast beside it);
   const rimL = new THREE.DirectionalLight(0xffa860, 1.3); rimL.position.set(40, 160, -120); add(rimL); built_rimL = rimL;
   // merged: AD 27 dove relief (displaced plane like the kingdom reliefs) on the 70-weeks ring, straddling the AD 27 mark
   const W70 = rings.find(r => r.userData.rid === 'w70'); let dove = null;
@@ -512,7 +513,7 @@ function build() {
   lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
-  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL, core };
+  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL, core };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(1.8)); } // v13: era lighting is done in podium-live (same look as the click highlight, 30% dimmer)
@@ -530,14 +531,14 @@ function resume() { snapshot(); }
 const lerpA = (a, b, t) => a + (((b - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) * t - Math.PI * t; // shortest-way angle lerp (radians)
 // ---- eve7c: History mode raises ONLY the empire-name ring (L) under the statue's feet and turns it so the empire in focus faces the camera
 const HIST = { on: false, base: 0, ang: null };
-function histEnd() { if (!HIST.on) return; HIST.on = false; const b = built; if (!b) return; b.spin.children.forEach(c => (c.visible = true)); b.key.visible = false; b.key.intensity = 16; b.spin.rotation.y = 0; b.rings.forEach(rg => (rg.position.y = 0)); b.root.position.y = TOP - (b.H + .03); statue.position.y = HIST.base; HIST.ang = null; }
+function histEnd() { if (!HIST.on) return; HIST.on = false; const b = built; if (!b) return; b.spin.children.forEach(c => (c.visible = true)); b.key.visible = false; b.key.intensity = 16; b.hpl.visible = false; b.spin.rotation.y = 0; b.rings.forEach(rg => (rg.position.y = 0)); b.root.position.y = TOP - (b.H + .03); statue.position.y = HIST.base; HIST.ang = null; }
 // hr 0..1 = how far the ring has risen; mid = phi (deg on the drum scale) of the empire in focus; dt for the turn smoothing
 function histApply(hr, mid, dt) { if (!built || (REST === false)) return; const b = built, H = b.H;
   if (hr <= .0005 && !HIST.on) return; if (SNAP) return; // Prophecy owns the podium while it is rising/active
   const Lg = b.rings.find(r => r.userData.rid === 'L');
   if (!HIST.on) { HIST.on = true; HIST.base = statue.position.y; b.spin.children.forEach(c => (c.visible = c === Lg || c === b.core)); }
   if (HIST.ang === null) HIST.ang = mid; else { const d = ((mid - HIST.ang + 540) % 360) - 180; const k = 1 - Math.exp(-dt * 2.6); HIST.ang += d * k; if (Math.abs(d) < .02) HIST.ang = mid; } // shortest way round, eased
-  b.key.visible = hr > .05; b.key.intensity = 16 * Math.min(1, hr) * .85; // soft key on the raised ring while History runs
+  b.key.visible = hr > .05; b.key.intensity = 16 * Math.min(1, hr) * .85; b.hpl.visible = hr > .05; b.hpl.intensity = 15 * Math.min(1, hr); // soft key on the raised ring while History runs
   b.spin.rotation.y = -HIST.ang * D2R; Lg.rotation.y = 0;
   Lg.position.y = H - (Lg.userData.y0 + L_H);
   b.root.position.y = TOP - (H + .03) + hr * (L_H + .03); statue.position.y = HIST.base + hr * L_H;
@@ -546,7 +547,7 @@ function apply(s, year, phiShown, offs) {
   if (!built) built = build(); const b = built, H = b.H;
   if (REST && s <= .001 && !SNAP) { // round podium at rest (every mode outside Prophecy): the drum sits flush, the square site platform stays gone, nothing else is touched
     O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false; b.root.position.y = TOP - (H + .03); b.dai.rotation.y = 0;
-    b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = false; if (b.rimL) b.rimL.visible = false; if (b.align) { b.align.prevS = 0; b.align.seg = null; } if (b.lightCross) { b.lightCross.visible = false; b.lightCross.userData.k = 0; b.crossK = 0; } return true; }
+    b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = false; b.hpl.visible = false; if (b.rimL) b.rimL.visible = false; if (b.align) { b.align.prevS = 0; b.align.seg = null; } if (b.lightCross) { b.lightCross.visible = false; b.lightCross.userData.k = 0; b.crossK = 0; } return true; }
   snapshot();
   O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false;
   if (window.glyphs) { window.glyphs.update = () => {}; window.glyphs.slots.forEach(q => (q.sp.visible = false)); }
@@ -578,9 +579,9 @@ function apply(s, year, phiShown, offs) {
   beastReset();
   { const n = O.bowls.length, all = [...O.bowls, ...O.fires, ...O.lights], dy = [0, 6.2, 9.8]; all.forEach((o, i) => { const g = Math.floor(i / n), k = i % n, a = (40 + dDeg + k * 360 / n) * D2R, p0 = SNAP.br[i]; o.position.set(p0.x + (Math.sin(a) * 86 - p0.x) * s, p0.y + (TOP + dy[g] - p0.y) * s, p0.z + (CZ + Math.cos(a) * 86 - p0.z) * s); }); }
   for (const id in BEASTS) { const w = T.B[id] === undefined ? BEASTS[id] : T.B[id], q = SNAP.beasts[id], t = w * D2R, it = I[id];
-    if (s <= .001) { it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); continue; }
+    it.model.rotation.y = q.mrot; if (s <= .001) { it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); continue; }
     const p1x = Math.sin(t) * 72, p1z = CZ + Math.cos(t) * 72, r0 = Math.hypot(q.pos.x, q.pos.z - CZ), th0 = Math.atan2(q.pos.x, q.pos.z - CZ), th = lerpA(th0, t, s), r = r0 + (72 - r0) * s;
-    it.holder.position.set(Math.sin(th) * r, q.pos.y + (TOP - q.pos.y) * s, CZ + Math.cos(th) * r); it.holder.scale.setScalar(q.sc + (1.25 - q.sc) * s); it.holder.rotation.y = lerpA(q.rotY, t - BS[id], s); }
+    it.holder.position.set(Math.sin(th) * r, q.pos.y + (TOP - q.pos.y) * s, CZ + Math.cos(th) * r); it.holder.scale.setScalar(q.sc); it.holder.rotation.y = lerpA(q.rotY + q.mrot, t - BS[id], s) - q.mrot; /* eve8: size never changes; the whole facing (holder + model) tweens the short way from the rest facing */ }
   { const lc = b.lightCross, want = on && year >= 31 ? 1 : 0; lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); O.map.position.z = O.mapZ + 64; } return true;
 }

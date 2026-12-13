@@ -101,6 +101,7 @@ void main(){
   float ib = mix(a.g, b.g, uMix) * 255. / 16.;
   float core = exp(-abs(sd)*1.5), halo = exp(-abs(sd)*.25);
   float flick = .8 + .2*noise(vUv*300. + uTime*1.5);
+  inside = 0.; core = 0.; halo = 0.; ib = 99.; // eve8: no territory fill, outlines/borders or highlight glow on the History map
   float bfoc = mix(.45, 1., spot);
   col += tcol * alb * 1.1 * (.08 + .9*sh) * inside * land * foc;                        // metal leaf over the clay inside the empire
   col += tcol * crack * inside * land * .08 * flick * foc;                                  // light seeping through the cracks
@@ -111,6 +112,7 @@ void main(){
   col += uAmb * .006 * land;
   col *= mix(1., .85, uFree);
   // fade into the surrounding darkness
+  col *= .6; // eve8: the map sits darker, in the scene's shadow
   col *= smoothstep(.0, .9, vEdge) * uReveal;
   // v6: the clay dissolves into the dark outside the pool of light: radial mask warped by slow noise, no hard edge
   float R = uFocusR * mix(1.25, 2.0, uFree);
@@ -317,16 +319,16 @@ export async function createMap(world, opts = {}) {
       uniforms.uColA.value.set(...METAL[ma]); uniforms.uColB.value.set(...METAL[mb]); uniforms.uClayA.value = ma === 'clay' ? 1 : 0; uniforms.uClayB.value = mb === 'clay' ? 1 : 0;
       cnt = 0; routes.flat().forEach(r => (r.trail.visible = false));
       const march = THREE.MathUtils.smoothstep(f, .02, .88);
-      routes[i + 1].forEach(r => drawRoute(r, march, 1, t, Math.max(0, (f - .8) / .2)));
+      /* eve8: no routes / marching armies on the History map */
       const linger = 1 - THREE.MathUtils.smoothstep(f, .05, .35);
-      if (linger > 0) routes[i].forEach(r => drawRoute(r, 1, linger, t, 1));
+      /* eve8: (linger routes off) */
       army.count = cnt; army.instanceMatrix.needsUpdate = true; army.instanceColor.needsUpdate = true;
       // battle: a flash on arrival, then fire, smoke and embers that burn on while the event is current
       let fl = 0, burn = 0, site = null;
       if (B.battle && f > .74) { site = B.battle; fl = THREE.MathUtils.smoothstep(f, .78, .88) * (1 - THREE.MathUtils.smoothstep(f, .92, 1.0)); burn = THREE.MathUtils.smoothstep(f, .76, .9); }
       else if (A.battle && f < .45) { site = A.battle; burn = 1 - THREE.MathUtils.smoothstep(f, .2, .45); }
       if (site && events[site === B.battle && f > .74 ? i + 1 : i].fire === false) burn *= .0;
-      if (api.quiet) { fl = 0; burn = 0; site = null; }
+      fl = 0; burn = 0; site = null; // eve8: no fires or battle FX
       if (site && poiObjs[site]) {
         const p = poiObjs[site].mesh.position; flash.position.set(p.x, p.y + 1.5, p.z); flashLight.position.set(p.x, p.y + 3, p.z);
         battleFire.position.set(p.x, p.y + .2, p.z); fireRing.forEach(fr => { fr.position.copy(p).add(fr.userData.off); fr.position.y = groundAt(fr.position.x + group.position.x, fr.position.z + group.position.z) - group.position.y + .1; });

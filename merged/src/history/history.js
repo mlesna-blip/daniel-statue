@@ -147,7 +147,9 @@ export async function createHistory({ world, statue, director, params }) {
   // free look: same dark mood, a slightly wider pool of light and a cooler, dimmer key so the switch is felt but nothing "lights up"
   function setFree(on) {
     st.free = on; world.controls.enabled = on; q('[data-a=free]').classList.toggle('on', on); root.classList.toggle('free', on);
-    if (on) { pause(); world.controls.minDistance = 15; world.controls.maxDistance = 700; world.controls.maxPolarAngle = Math.PI * .49; }
+    const C = world.controls; if (!setFree.orig) setFree.orig = { minD: C.minDistance, maxD: C.maxDistance, maxP: C.maxPolarAngle, minP: C.minPolarAngle }; // eve8: remember the site's orbit limits
+    if (on) { pause(); C.minDistance = 15; C.maxDistance = 700; C.maxPolarAngle = Math.PI * .49; }
+    else { C.minDistance = setFree.orig.minD; C.maxDistance = setFree.orig.maxD; C.maxPolarAngle = setFree.orig.maxP; C.minPolarAngle = setFree.orig.minP; } // eve8: Free look's clamp (can't go below the horizon) used to stay after leaving History
     gsap.to(map.uniforms.uFree, { value: on ? 1 : 0, duration: 1.2 });
   }
 
