@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve5';
+const V = '20261212eve6c';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -12,6 +12,7 @@ const hideChrome = () => { [...document.body.children].forEach(c => { if (KEEP.h
 const showChrome = () => { hiddenEls.forEach((d, c) => (c.style.display = d)); hiddenEls.clear(); };
 const PM = { active: false, leaving: null };
 
+let hRise = 0, hMid = 0; const HMAP = {};
 const state = { s: 0, target: 0, year: 2026, playing: false };
 // year <-> slider fraction (the site's non-linear scale, same as the drum)
 const SC = ab.SC;
@@ -165,7 +166,7 @@ const SFX = { grind: [1, 2, 3, 4, 5].map(i => { const a = new Audio(`audio/sfx/g
 const ROARS = { lion: { file: 'roar-lion', vol: .37 }, bear: { file: 'roar-bear', vol: .37 }, leopard: { file: 'roar-leopard', vol: .37 }, fourth: { file: 'roar-fourth', vol: .37 } }; // merged: -40% from .62
 const ROAR_DEBOUNCE = 1500; // ms: no second roar inside this window
 const STONE_HIT = 0.115; // s: where the hit transient sits inside stone-hit.mp3 (first sound 0.065 s, jumps to full level 0.11-0.125 s, peak 0.24 s); playback starts at impactTime - STONE_HIT
-for (const id in ROARS) { ROARS[id].a = new Audio(`audio/sfx/${ROARS[id].file}.mp3?v=${V}`); ROARS[id].a.preload = 'none'; } // eve5: roars are fetched on idle / first need, not at startup
+for (const id in ROARS) { ROARS[id].a = new Audio(`audio/sfx/${ROARS[id].file}.mp3?v=${V}`); ROARS[id].a.preload = 'none'; } // eve6c: roars are fetched on idle / first need, not at startup
 SFX.soft.preload = 'auto'; SFX.stone.preload = 'auto';
 SFX.click.preload = 'auto'; const active = new Set(); const sfxLog = window.__sfxLog = [];
 function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); a.volume = vol; a.play().then(() => sfxLog.push([Math.round(performance.now()), src.src.split('/').pop().split('?')[0], vol])).catch(e => sfxLog.push(['fail', e.message])); active.add(a); a.onended = () => active.delete(a); return a; }
@@ -201,6 +202,10 @@ setYear(2026, false, false); rot.shown = ab.phiOf(2026); state.s = 0; syncSnd();
 let last = performance.now(), lastKey = '', T = 0; const HIST_BEAST = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; let histMetal = null;
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt;
+  { // eve6c: History raises the empire-name ring (see podium-ab histApply)
+    const on = !!(hist && hist.active) && !PM.active, step = dt / (on ? 2.4 : 1.6); hRise = Math.max(0, Math.min(1, hRise + (on ? step : -step)));
+    if (!on && D.state !== 'assembled') { hRise = 0; ab.histEnd(); }
+    if (PM.active) { hRise = 0; ab.histEnd(); } else if (hRise > 0 || ab.hist.on) { const m = hist && hist.metal; if (m) hMid = HMAP[m] || hMid; ab.histApply(ease(hRise), hMid, dt); } }
   if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
   if (PM.active) hideChrome();
   // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
@@ -315,7 +320,7 @@ const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimatio
 
 // ---- enter / leave
 function enter() { if (PM.active) return; const H3 = window.history3d;
-  if (H3 && H3.active) H3.exit(); if (D.state !== 'assembled') { try { D.assemble(); } catch (e) { } }
+  if (H3 && H3.active) H3.exit(); hRise = 0; ab.histEnd(); if (D.state !== 'assembled') { try { D.assemble(); } catch (e) { } }
   PM.active = true; PM.leaving = null; ab.resume(); ui.style.display = ''; document.body.classList.add('prophecy'); hideChrome(); D.ui.setMode('prophecy'); lastKey = '';
   RISE.total = 5.2; arrived = null; wantIntro = true; setMode(true); }
 function leave(next) { if (!PM.active) { next && next(); return; } PM.active = false; introClose(); closeCard(); state.playing = false; playBtn.textContent = '▶ Play';
@@ -324,7 +329,7 @@ document.addEventListener('click', e => { if (!PM.active) return; const b = e.ta
   e.stopPropagation(); e.preventDefault(); leave(() => b.click()); }, true);
 window.__prophecy = { enter, leave, get active() { return PM.active; }, intro: { open: introOpen, close: introClose }, beam(o = {}) { if (o.color != null) BEAM.color.set(o.color); if (o.intensity != null) BEAM.intensity = o.intensity; if (o.hair != null) BEAM.hair = o.hair; return BEAM; }, get crossSlot() { return ab.built && ab.built.crossSlot; } };
 
-// ================= eve5: the round podium is the site's only podium, in every mode =================
+// ================= eve6c: the round podium is the site's only podium, in every mode =================
 { const O = window.__pmO; const CZ0 = 2, RMAX = 84; // braziers that sat in the old square platform's far corners are pulled in to sit on the round dais
   [...O.bowls, ...O.fires, ...O.lights].forEach(o => { const dx = o.position.x, dz = o.position.z - CZ0, r = Math.hypot(dx, dz); if (r > RMAX) { o.position.x = dx * RMAX / r; o.position.z = CZ0 + dz * RMAX / r; } }); }
 ab.rest(true); window.__podiumReady = true; window.dispatchEvent(new Event('podium-ready'));
@@ -332,3 +337,6 @@ if (window.__prophecyWant) { window.__prophecyWant = false; enter(); }
 // idle warm-up (low priority, cached): Prophecy track + roars
 { const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 3000));
   idle(() => ['audio/prophecy-track.mp3', ...Object.values(ROARS).map(r => `audio/sfx/${r.file}.mp3`)].forEach((u, i) => setTimeout(() => fetch(u + '?v=' + V, { priority: 'low' }).then(r => r.blob()).catch(() => { }), 1200 * i))); }
+
+// eve6c: History empire -> phi of the empire's centre on the ring
+{ const mk = { head: 'babylon', chest: 'persia', belly: 'greece', legs: 'rome', feet: 'divided' }; for (const m in mk) { const k = ab.KING.find(q => q.id === mk[m]); HMAP[m] = (ab.phiOf(k.y0) + ab.phiOf(Math.min(k.y1, 2050))) / 2; } hMid = HMAP.head; }

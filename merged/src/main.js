@@ -59,9 +59,9 @@ createV18({ history });
 createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
-ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve5: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
-const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261212eve5').catch(e => console.error('prophecy', e)));
-// eve5: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
+ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve6c: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
+const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261212eve6c').catch(e => console.error('prophecy', e)));
+// eve6c: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
 { const go = () => (window.requestIdleCallback ? requestIdleCallback(loadProphecy, { timeout: 3000 }) : setTimeout(loadProphecy, 1500)); const w = setInterval(() => { if (window.__beastsReady) { clearInterval(w); setTimeout(go, 1200); } }, 300); }
 ui.on('back', () => director.unfocus());
 ui.on('toes', () => director.toggleToes());
@@ -130,7 +130,7 @@ world.renderer.setAnimationLoop(() => {
   const show = {}, opts = {}; let active = null;
   if (!history.active && director.state === 'exploded') { director.list.forEach(sec => (show[sec.name] = { sec, desc: true })); opts.succ = statue.sections; active = hovered && hovered.name; if (innerWidth <= 600) { opts.mobileX = true; opts.succ = null; } }
   else if (!history.active && director.state === 'assembled') { if (hovered) { show[hovered.name] = { sec: hovered, desc: true }; active = hovered.name; } }
-  else if (history.active) { active = history.metal; opts.center = innerWidth > 600 && innerHeight > 450 && !window.__presenter; /* v23: desktop History centres the empire lockup over the statue, above the beast */ if (history.calloutSection && history.calloutAlpha > .01) show[history.calloutSection.name] = { sec: history.calloutSection, alpha: history.calloutAlpha }; }
+  else if (history.active) { active = history.metal; opts.center = false; /* eve6c: the raised name ring replaces the floating empire lockup */ /* eve6c: no floating statue-part tag either; the raised ring names the empire */ }
   else if (director.state === 'focus' && director.focused) active = director.focused.name;
   if (window.__hoverBeast && !history.active) active = beasts.secOf(window.__hoverBeast);
   if (v7 && v7.beastOpenSec) active = v7.beastOpenSec;
