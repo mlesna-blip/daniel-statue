@@ -111,6 +111,7 @@ export async function createHistory({ world, statue, director, params }) {
     else dwell(!api.spokenAt || api.spokenAt !== Math.round(st.s));
   }
   // Single narration owner while playing: dwell schedules speak via _narrTok; ignore repeats for same event.
+  const ROAR_CARD = 1300, ROAR_VOICE = 3400; // eve16 (ms after the beast starts to rise): card appears, then the voiceover starts and the roar tail fades
   function requestSpeak(idx, delay) {
     clearTimeout(api._narrT);
     const tok = ++api._narrTok;
@@ -120,6 +121,7 @@ export async function createHistory({ world, statue, director, params }) {
       if (Math.round(st.s) !== idx) return;
       if (api.spokenAt === idx && api.narrBusy && api.narrBusy()) return;
       if (api.spokenAt === idx) return;
+      { const left = (api._roarUntil || 0) - performance.now(); if (left > 0) { api._narrT = setTimeout(() => { if (api._narrTok === tok) { window.__roarFade && window.__roarFade(700); if (api.onEvent && Math.round(st.s) === idx && api.spokenAt !== idx) api.onEvent(idx); } }, left); return; } } /* eve16: roar first, voice after */
       try { console.info('[narr] fire', { idx, tok, playing: st.playing, via: 'requestSpeak' }); } catch (e) {}
       if (api.onEvent) api.onEvent(idx);
     }, wait);
@@ -185,6 +187,7 @@ export async function createHistory({ world, statue, director, params }) {
   const hex = h => { const c = new THREE.Color(h); return { r: c.r, g: c.g, b: c.b }; };
   function showEvent(idx) {
     if (idx === curEv) return; const prevMetal = curEv >= 0 ? events[curEv].metal : null; curEv = idx; const e = events[idx];
+    const roarLead = st.active && prevMetal !== e.metal && !!(window.__histRoarWill && window.__histRoarWill(e.metal)); if (roarLead) api._roarUntil = performance.now() + ROAR_VOICE;
     card.classList.remove('on'); card.classList.add('swap'); if (ev.classList.contains('on')) openEvidence(idx);
     setTimeout(() => {
       q('.c-era').textContent = `${e.era} · ${PART[e.metal]}`;
@@ -193,7 +196,7 @@ export async function createHistory({ world, statue, director, params }) {
       const x = evidence[String(e.year)]; q('.ev-btn').style.display = x ? '' : 'none'; q('.conf').textContent = x ? '· ' + (CONF[x.confidence] || '') : '';
       card.dataset.metal = e.metal; api.onCardFill && api.onCardFill(idx, card, e); void card.offsetWidth; card.classList.add('on'); if (matchMedia('(max-width:600px)').matches && !window.__sheetClosed) card.classList.add('sheet-on');
       q('.h-year .y').textContent = e.date; q('.h-year .t').textContent = e.title; root.dataset.metal = e.metal;
-    }, st.active ? 350 : 0);
+    }, (st.active ? 350 : 0) + (roarLead ? ROAR_CARD : 0)); /* eve16: when a beast rises (and roars) the card follows the roar */
     root.querySelectorAll('.mark').forEach((m, k) => { m.classList.toggle('on', k <= idx); m.classList.toggle('cur', k === idx); });
     // statue: the kingdom on the map glows, the other sections sink into shadow
     director.list.forEach(sec => gsap.to(sec.userData, { hl: sec.name === e.metal ? 1.4 : 0, dim: sec.name === e.metal ? 0 : 1, duration: 1.4, overwrite: 'auto' }));

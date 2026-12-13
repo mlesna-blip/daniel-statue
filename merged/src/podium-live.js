@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261213eve15';
+const V = '20261213eve16';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -96,20 +96,21 @@ const RISE_VOL = .105; // merged: -40% from .175
 const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
 // ---------- music: the Prophecy track layered over the site ambience
-let duckMul = 1; /* eve12: the AD 31 darkness ducks the music to near silence */
+let duckMul = 1, crossDuck = 1; /* eve12: the AD 31 darkness ducks the music to near silence */
 const music = new Audio('audio/prophecy-track.mp3?v=' + V); music.loop = true; music.preload = 'none'; music.volume = 0; const MVOL = .7; let mTarget = 0, muted = false;
 const sndBtn = $('.pm-snd'); let fade = { v0: 0, v1: 0, t0: 0 };
 function fadeTo(v) { if (fade.v1 === v) return; fade = { v0: music.volume, v1: v, t0: performance.now() }; }
 setInterval(() => { const siteOn = !!(window.__v9 && window.__v9.on); if (muted === siteOn) { muted = !siteOn; if (muted) [...active].forEach(a => a.pause()); else if (mTarget > 0 && music.paused) music.play().catch(() => { }); } const mv = muted ? 0 : mTarget; fadeTo(mv); const k = Math.min(1, (performance.now() - fade.t0) / 2000); // ~2 s fades on the wall clock
-  music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)) * duckMul; if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
+  music.volume = Math.max(0, Math.min(1, fade.v0 + (fade.v1 - fade.v0) * k)) * duckMul * crossDuck; if (k >= 1 && fade.v1 === 0 && !music.paused) music.pause(); }, 50);
 function syncSnd() { sndBtn.textContent = muted ? '♪ Sound off' : '♪ Sound on'; sndBtn.classList.toggle('off', muted); }
 sndBtn.addEventListener('click', () => { muted = !muted; if (muted) [...active].forEach(a => a.pause()); syncSnd(); const site = document.querySelector('.snd, #snd-g'); if (window.__v9 && site && window.__v9.on === muted) site.click(); if (!muted && mTarget > 0 && music.paused) music.play().catch(() => { }); });
 let lastRoarAt = -1e9, roarNow = null, armed = false; ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => (armed = true), { capture: true, once: true }));
 function roar(id, why) { const r = ROARS[id]; if (!r || muted) return false; const t = performance.now(); if (t - lastRoarAt < ROAR_DEBOUNCE) return false; lastRoarAt = t;
-  if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
+  if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); window.__roarAt = t; window.__roarNow = roarNow; /* eve16: History narration waits for the roar */ (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
 window.__roar = roar;
+window.__histRoarWill = m => !!(armed && !muted && hist && hist.active && !PM.active && HIST_BEAST[m] && ROARS[HIST_BEAST[m]]); window.__roarFade = ms => { if (roarNow) fadeOutSfx(roarNow, ms || 700); };
 addEventListener('beast:rise', e => { if (armed && hist && hist.active && !PM.active) roar(e.detail.id, 'history'); }); // eve9: History: each beast roars as it rises for its empire
-window.__stoneSfx = () => playSfx(SFX.stone, PM.active ? .34 : .8); /* eve11: Prophecy only, -40% */ // the stone strike: see wrapper below
+let stoneAt = -1e9; window.__stoneSfx = () => { const t = performance.now(); if (PM.active && t - stoneAt < 30000) return null; stoneAt = t; return playSfx(SFX.stone, PM.active ? .34 : .8); }; /* eve16: one stone strike per pass in Prophecy */ /* eve11: Prophecy only, -40% */ // the stone strike: see wrapper below
 { const orig = D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
 // era-start roars (Prophecy): armed by the arrow keys / buttons / chips; fires once the drum has stopped on the start year of Babylon, Medo-Persia, Greece or Rome
 const ROAR_ERAS = { babylon: -605, persia: -539, greece: -331, rome: -168 }; let pendingRoar = null;
@@ -366,14 +367,15 @@ const IN = { eyebrow: 'The Prophetic Timeline · Daniel 2, 7, 8, 9', title: 'Tim
 const introEl = document.createElement('div'); introEl.id = 'pm-intro'; introEl.setAttribute('aria-live', 'polite');
 introEl.innerHTML = `<div class="pl-view"><div class="pl-roll"><div class="pl-eyebrow"></div><h2 class="pl-title"></h2><div class="pl-ref"></div><div class="pl-paras">${IN.paras.map(() => '<p></p>').join('')}</div></div></div><div class="pl-ui"><div class="pl-bar"><i></i></div><button class="pl-skip" type="button">Skip intro ›</button></div>`;
 introEl.querySelector('.pl-eyebrow').textContent = IN.eyebrow; introEl.querySelector('.pl-title').textContent = IN.title; introEl.querySelector('.pl-ref').textContent = IN.ref;
-introEl.querySelectorAll('.pl-paras p').forEach((p, i) => (p.textContent = IN.paras[i])); document.body.appendChild(introEl);
+introEl.querySelectorAll('.pl-paras p').forEach((p, i) => { p.textContent = IN.paras[i]; if (i === IN.paras.length - 1) p.classList.add('pl-sec'); }); /* eve16: the controls line is secondary text (not narrated) */ { const st = document.createElement('style'); st.textContent = '#pm-intro .pl-paras p.pl-sec{font-size:.78em;opacity:.6;font-style:italic;letter-spacing:.02em;margin-top:1.2em}'; document.head.appendChild(st); } document.body.appendChild(introEl);
 const intro = { on: false, t0: 0, dur: 0, raf: 0 }; const iRoll = introEl.querySelector('.pl-roll'), iBar = introEl.querySelector('.pl-bar i');
 function introOpen() { if (intro.on) return; try { localStorage.setItem('dan2-prophecy-intro', '1'); } catch (e) { } intro.on = true; closeCard();
-  const words = (IN.title + ' ' + IN.ref + ' ' + IN.paras.join(' ')).split(/\s+/).length; intro.dur = 2.4 + words / 2.5 + 3.2; intro.t0 = performance.now();
+  const words = (IN.title + ' ' + IN.ref + ' ' + IN.paras.join(' ')).split(/\s+/).length; const n = window.v7 && window.v7.narr, voOn = !!(n && n.on && !muted && (window.__LANG || 'en') === 'en'), who = n && n.guide === 'daniel' ? 'daniel' : 'bible'; intro.dur = voOn ? INTRO_VO[who] + 1.2 : words / 2.7 + 1; intro.t0 = performance.now(); /* eve16: bar = text (or voice) length, no empty lead-in / tail */ if (voOn) setTimeout(() => { if (intro.on) n.speak('', 'p-intro', who); }, 250);
   introEl.classList.add('on'); document.body.classList.add('pm-intro-on');
   const H = () => introEl.querySelector('.pl-view').clientHeight || innerHeight;
-  const fr = () => { if (!intro.on) return; const k = Math.min(1, (performance.now() - intro.t0) / 1000 / intro.dur); const h = H(), rh = iRoll.scrollHeight; iRoll.style.transform = `translateY(${h - k * (h + rh)}px)`; iBar.style.width = k * 100 + '%'; if (k >= 1) introClose(); else intro.raf = requestAnimationFrame(fr); }; fr(); }
-function introClose() { if (!intro.on) return; intro.on = false; cancelAnimationFrame(intro.raf); introEl.classList.remove('on'); document.body.classList.remove('pm-intro-on'); }
+  const fr = () => { if (!intro.on) return; const k = Math.min(1, (performance.now() - intro.t0) / 1000 / intro.dur); const h = H(), rh = iRoll.scrollHeight; iRoll.style.transform = `translateY(${h * .72 - k * (h * .72 + rh - h * .22)}px)`; /* eve16: text is on screen from the first frame and the bar ends as the last line leaves */ iBar.style.width = k * 100 + '%'; if (k >= 1) introClose(); else intro.raf = requestAnimationFrame(fr); }; fr(); }
+const INTRO_VO = { bible: 24.2, daniel: 22.5 }; // eve16: p-intro.mp3 lengths (s)
+function introClose() { if (!intro.on) return; intro.on = false; try { if (window.__vo && /p-intro/.test(window.__vo.src)) { window.__vo.pause(); window.__vo = null; } } catch (e) { } cancelAnimationFrame(intro.raf); introEl.classList.remove('on'); document.body.classList.remove('pm-intro-on'); }
 introEl.querySelector('.pl-skip').addEventListener('click', () => { playSfx(SFX.soft, SOFT_VOL); introClose(); });
 $('[data-a=intro]').addEventListener('click', () => { if (state.s > .97) introOpen(); });
 const introSeen = () => { try { return localStorage.getItem('dan2-prophecy-intro') === '1'; } catch (e) { return false; } };
@@ -388,9 +390,11 @@ function stopVO(y) { const key = VO[y], n = window.v7 && window.v7.narr; if (!ke
 // eve12: sound slots for the AD 31 event - Victor will supply the files; set a path (e.g. 'audio/sfx/cross-rumble.mp3') to enable
 const PM_SOUNDS = window.__pmSounds = window.__pmSounds || { crossRumble: null, crossVeil: null };
 let darkT = 0, darkK = 0, darkBase = null, shakeOff = null;
-function arrive(y, how) { if (VO[y] !== undefined && how !== 'drag') stopVO(y); if (y === 31) { darkT = performance.now(); ['crossRumble', 'crossVeil'].forEach(k => { if (PM_SOUNDS[k]) playSfx(Object.assign(new Audio(PM_SOUNDS[k]), { preload: 'auto' }), .8); }); } dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
+// eve16: crucifixion.mp3 at AD 31 (96 kbps, 44 s). Fades out over 3 s once the timeline leaves AD 31; the music ducks to 30% while it plays.
+let crossA = null, crossFading = false; setInterval(() => { const on = !!(crossA && !crossA.paused && !crossA.ended); if (on && (!PM.active || state.year !== 31) && !crossFading) { crossFading = true; const a = crossA; fadeOutSfx(a, 3000); setTimeout(() => { if (crossA === a) crossA = null; crossFading = false; }, 3100); } const tgt = on ? .3 : 1; crossDuck += (tgt - crossDuck) * .12; }, 100);
+function arrive(y, how) { if (VO[y] !== undefined && how !== 'drag') stopVO(y); if (y === 31) { darkT = performance.now(); if (!crossA || crossA.paused) { crossA = playSfx(Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=' + V), { preload: 'auto' }), .8); } ['crossRumble', 'crossVeil'].forEach(k => { if (PM_SOUNDS[k]) playSfx(Object.assign(new Audio(PM_SOUNDS[k]), { preload: 'auto' }), .8); }); } dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
   if (y === 27) liftT = performance.now();
-  if (y >= 2120 && window.__stoneSfx) window.__stoneSfx(); // eve10: the stone strike when the timeline reaches The Stone (step, chip or Play)
+  if (y >= 2120 && !(arrive.prev >= 2120) && window.__stoneSfx) window.__stoneSfx(); arrive.prev = y; /* eve16: only on entering the stone section */ // eve10: the stone strike when the timeline reaches The Stone (step, chip or Play)
   if (how !== 'play' && CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era, stopY: y });
   else if (pinned && pinned.stopY != null && pinned.stopY !== y) closeCard(); } // eve10: a stop's card no longer lingers at the next stop (AD 31 card was still open at AD 70)
 let arrivedHow = 'step'; ui.addEventListener('click', e => { if (e.target.closest('[data-y],[data-a=prev],[data-a=next]')) arrivedHow = 'step'; }, true);

@@ -3,10 +3,10 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261213eve15')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261213eve15', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261213eve16')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261213eve16', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 const ILLS = [['babylon', -583, 3.4], ['wall', -552, 3.1], ['persia', -510, 2.45], ['ram', -478, 3.0], ['scroll', -415, 2.45], ['alexander', -300, 3.1], ['goat', -240, 3.0], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['temple70', 70, 2.7], ['hands', 900, 3.0], ['feet', 1400, 2.9], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261213eve15'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261213eve16'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -240,7 +240,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261213eve15', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261213eve16', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -474,7 +474,7 @@ function build() {
   let gapMat, coreMat; // eve8: assigned below as a lit dark-bronze standard material (was an unlit pure-black MeshBasicMaterial with fog:false/toneMapped:false: ignored every light so it read as a void)
   const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x2a1f15, roughness: .7, metalness: .6, side: THREE.DoubleSide });
   relMat(T.gold); capMat.map = grimeTex; endMat.map = grimeTex;
-  gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x150e09, roughness: .66, metalness: .6, map: grimeTex, side: THREE.DoubleSide });
+  gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x150e09, roughness: .66, metalness: .6, map: grimeTex, side: THREE.DoubleSide }); coreMat = new THREE.MeshStandardMaterial({ color: 0x060403, roughness: .9, metalness: .25, map: grimeTex, side: THREE.DoubleSide }); /* eve16: the open slot's back wall (core) much darker */
   const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
   let y = 0;
   const gap = r => { solidArc({ Rin: RC, Rout: r - 2.2, h: GAP, a0: C0, a1: A1, segs: 240, bevel: .05, edge: .2, rows: 1, sideMat: gapMat, capMat: gapMat, endMat: gapMat }).forEach(m => { m.position.y = y + GAP / 2; m.renderOrder = 40; m.castShadow = false; spin.add(m); }); y += GAP; };
@@ -505,7 +505,7 @@ function build() {
   const H = y;
   const core = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, H + .2, 96), coreMat); core.position.y = H / 2; core.renderOrder = 40; spin.add(core);
   // raised era titles + flanking emblems on the main ring
-  const SZ = {}; KING.forEach(k => { const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, probe = textShapes(k.name, 1), flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6); SZ[k.id] = size; });
+  let ROMEX = null; const SZ = {}; KING.forEach(k => { const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, probe = textShapes(k.name, 1), flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6); SZ[k.id] = size; });
   { /* eve13: Babylon, Medo-Persia and Greece share one size; Rome and the Divided Kingdoms stay larger, a bit smaller than before */ const S3 = Math.min(SZ.babylon, SZ.persia, SZ.greece); ['babylon', 'persia', 'greece'].forEach(id => (SZ[id] = S3)); ['rome', 'divided'].forEach(id => (SZ[id] = Math.max(S3 * 1.05, SZ[id] * .86))); }
   KING.forEach(k => {
     const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, ac = (a0 + a1) / 2;
@@ -515,7 +515,7 @@ function build() {
     if (RELIEFS[k.id]) { // v13: centre the relief vertically between the top of the era name and the top edge of the L band
       let hR = 5.0; const wMax = arcLen * .9; if (hR * RELIEFS[k.id] > wMax) hR = wMax / RELIEFS[k.id];
       const nameTop = yc + .722 * size + Math.max(.55, size * .16) * .22;
-      LG.add(reliefBand(k.id, R_L, ac, (nameTop + yL + L_H) / 2, 5.0, wMax, mat)); }
+      LG.add(reliefBand(k.id, R_L, ac, (nameTop + yL + L_H) / 2, 5.0, wMax, mat)); if (k.id === 'rome') ROMEX = { ac, y: (nameTop + yL + L_H) / 2 }; }
     const er = size * .52, dx = t.width / 2 + er * 1.9, sh = k.id === 'babylon' ? s => crescentShape(er) : s => starShape(er * .9);
     // v12: the flanking star / crescent ornaments beside the era names are removed
   });
@@ -523,8 +523,8 @@ function build() {
   const p1 = blockDisc(R_S + 1.2); p1.position.y = H - .5; fixed.add(p1); // rim block tops ~H+1.6, inner pavers ~H+1.0
   // v5 marker: matte bronze pyramid pushed to the wall; a small housing with a lit slit sends a beam up the drum face ("you are here")
   const mk = makeMarker(); mk.scale.setScalar(.36); mk.position.set(0, TOP + 1.0, CZ + R_L + 1.4); add(mk); // eve10: sunk ~0.4 into the dais
-  const mkGlow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,205,130,.9)'); g.addColorStop(.35, 'rgba(255,170,80,.35)'); g.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex(c), color: 0xffd9a0, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); sp.scale.set(6.2, 4.6, 1); sp.position.set(0, TOP + 1.9, CZ + R_L + .75); /* eve12: glow sits BEHIND the marker (from the camera) so the triangle reads as a silhouette against it */ sp.renderOrder = 45; sp.visible = false; add(sp); return sp; })(); // eve10: soft glow where the marker meets the drum wall
+  const mkGlow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 16; i++) { const r = i / 16, e = Math.exp(-r * r * 4.2) * (1 - r); g.addColorStop(r, `rgba(255,${Math.round(150 + 50 * e)},${Math.round(60 + 60 * e)},${(.75 * e).toFixed(3)})`); } /* eve16: gaussian falloff, no visible edge */ x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex(c), color: 0xffd9a0, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); sp.scale.set(9.5, 7.2, 1); sp.position.set(0, TOP + 1.9, CZ + R_L + .75); /* eve12: glow sits BEHIND the marker (from the camera) so the triangle reads as a silhouette against it */ sp.renderOrder = 45; sp.visible = false; add(sp); return sp; })(); // eve10: soft glow where the marker meets the drum wall
   mk.children[0].material = new THREE.MeshStandardMaterial({ color: 0x3d2e20, roughness: .72, metalness: .45, map: grimeTex });
   const bt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); const im = x.createImageData(128, 512);
     for (let yy = 0; yy < 512; yy++) for (let xx = 0; xx < 128; xx++) { const u = (xx - 63.5) / 64, v = 1 - yy / 511; const core = Math.exp(-u * u / .006), wing = Math.exp(-u * u / .09) * .35; const fall = Math.pow(1 - v, .5) * .75 + .25 * Math.exp(-v * 9); const a = Math.min(1, (core + wing) * fall); const i = (yy * 128 + xx) * 4; im.data[i] = 255; im.data[i + 1] = 214 + 30 * core; im.data[i + 2] = 150 + 70 * core; im.data[i + 3] = a * 255; }
@@ -544,12 +544,12 @@ function build() {
   const W70 = rings.find(r => r.userData.rid === 'w70'); let dove = null;
   if (false && W70) { /* eve11: dove relief removed for now */ const u = W70.userData, dh = u.h * .7; dove = reliefBand('dove', u.R + .05, phiOf(27) * D2R, u.y0 + u.h / 2, dh, dh * 1.7); dove.material.color.set(0xc89868); dove.material.displacementScale = .45; W70.add(dove); }
   // merged: cross of light at AD 31 on the main band, as if cast by the beam (additive, soft; shown by apply() only from AD 31 on)
-  const mkCross = (fillA, fillB, dark) => { const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'); x.filter = 'blur(9px)'; x.fillStyle = fillA; x.fillRect(104, 30, 48, 330); x.fillRect(36, 104, 184, 52); x.filter = 'blur(1.5px)'; x.fillStyle = fillB; x.fillRect(118, 42, 20, 306); x.fillRect(58, 118, 140, 24);
+  const mkCross = (fillA, fillB, dark) => { const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'); /* eve16: a cross of light - wide soft halo, softer core, no hard edges */ x.filter = 'blur(26px)'; x.fillStyle = 'rgba(255,220,170,.55)'; x.fillRect(96, 50, 64, 290); x.fillRect(44, 110, 168, 60); x.filter = 'blur(10px)'; x.fillStyle = fillA; x.fillRect(110, 56, 36, 276); x.fillRect(62, 120, 132, 34); x.filter = 'blur(4px)'; x.fillStyle = fillB; x.fillRect(122, 70, 12, 250); x.fillRect(78, 130, 100, 12);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const crossH = Math.min(L_H * .66, 14), mkG = d => { const g = new THREE.PlaneGeometry(crossH * 256 / 384 * d, crossH * d, 8, 1); g.translate(0, yL + L_H * .62, .35); bend(g, R_L + .25, 0); return g; }; // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
-  const crossFix = new THREE.Group(); stack.add(crossFix);
+  const crossH = 8.5, mkG = d => { const g = new THREE.PlaneGeometry(crossH * 256 / 384 * d, crossH * d, 8, 1); g.translate(0, ROMEX ? ROMEX.y : yL + L_H * .8, 1.8); bend(g, R_L + .25, ROMEX ? ROMEX.ac : 0); return g; }; /* eve16: floats just off the ring above the ROME name (turns with the ring), away from the beam */ // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
+  const crossFix = new THREE.Group(); (LG || stack).add(crossFix);
   const lightCross = new THREE.Mesh(mkG(1), new THREE.MeshBasicMaterial({ map: mkCross('rgba(255,236,200,.7)', '#fffaf0'), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
-  const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; crossFix.add(under); lightCross.userData.under = under;
+  const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; under.userData.off = true; crossFix.add(under); lightCross.userData.under = under;
   lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
@@ -599,7 +599,8 @@ function apply(s, year, phiShown, offs) {
   b.key.intensity = 16 * lks; if (b.rimL) b.rimL.intensity = 1.3 * lks; b.beamL.intensity = (b.beamI || 170) * lks; b.glow.intensity = (b.glowI || 14) * lks; b.mkGlow.material.opacity = .9 * lks; b.lblMat.opacity = lks;
   b.hair.children.forEach(m => { if (m.userData.op0 !== undefined) m.material.opacity = Math.min(1, (m.userData.opT !== undefined ? m.userData.opT : m.userData.op0) * lks); });
   if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = L(year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''); if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = year < -605 ? floatLabelTexture(L('DANIEL 2'), L('THE DREAM'), L('Nebuchadnezzar dreams · Dan 2:1')) : floatLabelTexture(year >= 2050 ? L('THE STONE') : L(yrTxt(year)), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
-  b.lbl.visible = lv && !!b.lblMat.map; /* eve15: never draw the label plane before its texture exists (an untextured MeshBasicMaterial is a plain white rectangle over the belly) */
+  if (b._lkSeen !== b.lblMat.map) { b._lkSeen = b.lblMat.map; b._lkF = 3; } else if (b._lkF > 0) b._lkF--;
+  b.lbl.visible = lv && on && !!b.lblMat.map && !(b._lkF > 0) && !!(b.lblMat.map.image && b.lblMat.map.image.width); /* eve16: the plaque only shows once the podium is up and its new texture has had a few frames to upload (no white flash during the raise) */ /* eve15: never draw the label plane before its texture exists (an untextured MeshBasicMaterial is a plain white rectangle over the belly) */
   // v12: entering Prophecy (s: 0 -> 1) the outer dais (with its braziers) turns with the L ring and the four beasts slide from their old spots to the dais angle of their kingdom's name,
   // so each stands centred under its name and stays there while the stack rotates. s = 0 keeps the previous layout exactly.
   // v13: alignment travel is kept short. Dais angle D and beast angles are unwrapped continuously (never the long way round).
@@ -632,7 +633,7 @@ function apply(s, year, phiShown, offs) {
     const m = ['lion', 'bear', 'leopard', 'fourth'].map(id => T.B[id] === undefined ? BEASTS[id] : T.B[id]).sort((p, q) => p - q), tg = [(m[0] + m[1]) / 2, (m[1] + m[2]) / 2, (m[2] + m[3]) / 2, m[3] + (m[3] - m[2]) / 2];
     const nB = O.bowls.length; for (let i = 0; i < nB; i++) { const p0 = SNAP.br[i], r0 = Math.hypot(p0.x, p0.z - CZ), th0 = Math.atan2(p0.x, p0.z - CZ), th = lerpA(th0, tg[i % 4] * D2R, s), r = r0 + (72 - r0) * s, x = Math.sin(th) * r, z = CZ + Math.cos(th) * r;
       [O.bowls[i], O.fires[i], O.lights[i]].forEach(o => { if (o) { o.position.x = x; o.position.z = z; } }); } }
-  { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
+  { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under && !lc.userData.under.userData.off) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); { const mk = lks * lks * (3 - 2 * lks); O.map.position.z = O.mapZ + 64 * mk; O.map.visible = mk < .995; /* eve13: the map slides away/back smoothly with the rise instead of vanishing */ } } // eve10: no map in Prophecy (was pushed back 64 units and slid in/out) return true;
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", '-586': 'Jerusalem falls · 2 Kings 25:8–9', '-323': 'Alexander dies · Dan 8:8', 34: 'Stephen stoned · Acts 7:59–60', 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
