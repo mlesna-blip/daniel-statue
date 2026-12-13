@@ -550,7 +550,7 @@ function build() {
   const crossFix = new THREE.Group(); crossFix.position.z = R_L + 7.5; stack.add(crossFix);
   const lightCross = new THREE.Mesh(mkG(1), new THREE.MeshBasicMaterial({ map: mkCross('rgba(255,240,210,.95)', '#ffffff'), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
   const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; under.userData.off = true; crossFix.add(under); lightCross.userData.under = under;
-  lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
+  lightCross.material.color.setRGB(2.4, 2.15, 1.8); /* eve17: brighter (not tone-mapped, additive) */ lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
   return { root, spin, H, mk, mkGlow, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL, core };

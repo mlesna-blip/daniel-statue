@@ -389,6 +389,7 @@ const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // c
 // eve12: short KJV voiceovers on arrival at the main stops (EN only; Daniel's voice when Daniel narrates, otherwise the scripture reader)
 const VO = { '-625': 'p-dream', '-605': 'p-babylon', '-539': 'p-persia', '-331': 'p-greece', '-168': 'p-rome', 27: 'p-baptism', 31: 'p-cross', 476: 'p-divided', 2120: 'p-stone' };
 function stopVO(y) { const key = VO[y], n = window.v7 && window.v7.narr; if (!key || !n || !n.on || muted || (window.__LANG || 'en') !== 'en') return; const who = n.guide === 'daniel' ? 'daniel' : 'bible';
+  if (y === -625 && (intro.on || (wantIntro && !introSeen()))) return; /* eve17: the intro voiceover replaces the Dream line on first entry */
   const go = () => { if (PM.active && state.year === y) { (window.__voLog = window.__voLog || []).push([Math.round(performance.now()), key, Math.round(window.__roarAt || 0)]); n.speak('', key, who); } };
   /* eve17: a stop with a sound effect lets the effect be heard first: roar eras wait for the roar (fired once the drum settles) + ROAR_HEAD ms; the stone + STONE_HEAD; AD 31 (crucifixion) + CROSS_HEAD */
   const t0 = performance.now(), isRoar = Object.values(ROAR_ERAS).includes(y);
