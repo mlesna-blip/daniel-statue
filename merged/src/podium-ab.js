@@ -472,8 +472,8 @@ function build() {
   const dai = dais2(94); dai.position.z = CZ; add(dai);
   const stack = new THREE.Group(); root.add(stack); const spin = new THREE.Group(); stack.add(spin);
   let gapMat, coreMat; // eve8: assigned below as a lit dark-bronze standard material (was an unlit pure-black MeshBasicMaterial with fog:false/toneMapped:false: ignored every light so it read as a void)
-  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x2a1f15, roughness: .7, metalness: .6, side: THREE.DoubleSide });
-  relMat(T.gold); capMat.map = grimeTex; endMat.map = grimeTex;
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x030202, roughness: 1, metalness: 0, envMapIntensity: 0, fog: false, side: THREE.DoubleSide }); /* eve17d: the slot walls (ring end faces) were the light surface Victor marked - now deep shadow */
+  relMat(T.gold); capMat.map = grimeTex;
   gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x150e09, roughness: .66, metalness: .6, map: grimeTex, side: THREE.DoubleSide }); coreMat = new THREE.MeshStandardMaterial({ color: 0x010101, roughness: 1, metalness: 0, envMapIntensity: 0, fog: false, side: THREE.DoubleSide }); /* eve17b: no fog either - the scene haze was what lifted the slot to grey-brown */ /* eve17: near-black deep shadow (no metal reflections, no grime map) */ /* eve16: the open slot's back wall (core) much darker */
   const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
   let y = 0;
