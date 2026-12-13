@@ -34,7 +34,7 @@ window.__V16 = await fetch('data/v16.json?v=20261208v26').then(r => r.json()).ca
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
-const statue = await loadStatue(world.envMap, mats, f => loader.set(f * .9)); statue.root.position.y = world.PLAT_TOP - 1.2; world.scene.add(statue.root);
+const statue = await loadStatue(world.envMap, mats, f => loader.set(f * .9)); statue.root.position.y = world.PLAT_TOP - .4; /* eve10: raised .8 so the toes no longer sink into the inner podium */ world.scene.add(statue.root);
 const stone = createStone(world.envMap), mountain = createMountain(world.envMap); world.scene.add(stone, mountain);
 const shards = createShards(statue, world.scene);
 const ui = createUI();
@@ -60,7 +60,7 @@ createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve7c: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
-const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261212eve9').catch(e => console.error('prophecy', e)));
+const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261212eve10').catch(e => console.error('prophecy', e)));
 // eve7c: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
 { const go = () => (window.requestIdleCallback ? requestIdleCallback(loadProphecy, { timeout: 3000 }) : setTimeout(loadProphecy, 1500)); const w = setInterval(() => { if (window.__beastsReady) { clearInterval(w); setTimeout(go, 1200); } }, 300); }
 ui.on('back', () => director.unfocus());

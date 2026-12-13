@@ -224,7 +224,7 @@ function relMat(tone) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve9', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve10', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function reliefBand(id, R, a0, yc, hBand, maxW) {
   let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
   const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
@@ -445,7 +445,7 @@ function build() {
   let gapMat, coreMat; // eve8: assigned below as a lit dark-bronze standard material (was an unlit pure-black MeshBasicMaterial with fog:false/toneMapped:false: ignored every light so it read as a void)
   const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x2a1f15, roughness: .7, metalness: .6, side: THREE.DoubleSide });
   relMat(T.gold); capMat.map = grimeTex; endMat.map = grimeTex;
-  gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x35261a, roughness: .62, metalness: .6, map: grimeTex, side: THREE.DoubleSide });
+  gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x221710, roughness: .66, metalness: .6, map: grimeTex, side: THREE.DoubleSide });
   const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
   let y = 0;
   const gap = r => { solidArc({ Rin: RC, Rout: r - 2.2, h: GAP, a0: C0, a1: A1, segs: 240, bevel: .05, edge: .2, rows: 1, sideMat: gapMat, capMat: gapMat, endMat: gapMat }).forEach(m => { m.position.y = y + GAP / 2; m.renderOrder = 40; m.castShadow = false; spin.add(m); }); y += GAP; };
@@ -491,7 +491,9 @@ function build() {
   const fixed = new THREE.Group(); stack.add(fixed);
   const p1 = blockDisc(R_S + 1.2); p1.position.y = H - .5; fixed.add(p1); // rim block tops ~H+1.6, inner pavers ~H+1.0
   // v5 marker: matte bronze pyramid pushed to the wall; a small housing with a lit slit sends a beam up the drum face ("you are here")
-  const mk = makeMarker(); mk.scale.setScalar(.36); mk.position.set(0, TOP + 1.4, CZ + R_L + 1.4); add(mk);
+  const mk = makeMarker(); mk.scale.setScalar(.36); mk.position.set(0, TOP + 1.0, CZ + R_L + 1.4); add(mk); // eve10: sunk ~0.4 into the dais
+  const mkGlow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,205,130,.9)'); g.addColorStop(.35, 'rgba(255,170,80,.35)'); g.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex(c), color: 0xffd9a0, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); sp.scale.set(4.2, 2.2, 1); sp.position.set(0, TOP + .55, CZ + R_L + .55); sp.renderOrder = 45; sp.visible = false; add(sp); return sp; })(); // eve10: soft glow where the marker meets the drum wall
   mk.children[0].material = new THREE.MeshStandardMaterial({ color: 0x3d2e20, roughness: .72, metalness: .45, map: grimeTex });
   const bt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'); const im = x.createImageData(128, 512);
     for (let yy = 0; yy < 512; yy++) for (let xx = 0; xx < 128; xx++) { const u = (xx - 63.5) / 64, v = 1 - yy / 511; const core = Math.exp(-u * u / .006), wing = Math.exp(-u * u / .09) * .35; const fall = Math.pow(1 - v, .5) * .75 + .25 * Math.exp(-v * 9); const a = Math.min(1, (core + wing) * fall); const i = (yy * 128 + xx) * 4; im.data[i] = 255; im.data[i + 1] = 214 + 30 * core; im.data[i + 2] = 150 + 70 * core; im.data[i + 3] = a * 255; }
@@ -520,7 +522,7 @@ function build() {
   lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
-  return { root, spin, H, mk, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL, core };
+  return { root, spin, H, mk, mkGlow, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL, core };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(1.8)); } // v13: era lighting is done in podium-live (same look as the click highlight, 30% dimmer)
@@ -531,7 +533,7 @@ function snapshot() { if (SNAP) return; SNAP = { statueY: statue.position.y, br:
 function restore() { if (!SNAP) return; const S = SNAP; statue.position.y = S.statueY; [...O.bowls, ...O.fires, ...O.lights].forEach((o, i) => o.position.copy(S.br[i]));
   if (window.glyphs) { window.glyphs.update = S.glyphUpd; window.glyphs.slots.forEach((q, i) => (q.sp.visible = S.glyphVis[i])); }
   for (const id in S.beasts) { const it = I[id], q = S.beasts[id]; it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); it.holder.visible = q.vis; it.model.rotation.y = q.mrot; it.model.position.y = q.my; it.plinths.forEach((p, k) => { p.visible = q.pv[k]; p.scale.copy(q.ps[k][0]); p.position.y = q.ps[k][1]; }); it.mats.forEach((m, k) => m.userData.c0.copy(q.c0[k])); it.__bright = q.bright; }
-  if (!REST) { O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; } O.map.position.z = O.mapZ; SNAP = null; }
+  if (!REST) { O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; } O.map.position.z = O.mapZ; O.map.visible = true; SNAP = null; } // eve10: map back on leaving Prophecy
 const hidden = new Map();
 function suspend() { if (!built) return; if (built.align) built.align.prevS = 0; restore(); }
 function resume() { snapshot(); }
@@ -554,13 +556,13 @@ function apply(s, year, phiShown, offs) {
   if (!built) built = build(); const b = built, H = b.H;
   if (REST && s <= .001 && !SNAP) { // round podium at rest (every mode outside Prophecy): the drum sits flush, the square site platform stays gone, nothing else is touched
     O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false; b.root.position.y = TOP - (H + .03); b.dai.rotation.y = 0;
-    b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = false; b.hpl.visible = false; if (b.rimL) b.rimL.visible = false; if (b.align) { b.align.prevS = 0; b.align.seg = null; } if (b.lightCross) { b.lightCross.visible = false; b.lightCross.userData.k = 0; b.crossK = 0; } return true; }
+    b.mk.visible = b.mkGlow.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = false; b.hpl.visible = false; if (b.rimL) b.rimL.visible = false; if (b.align) { b.align.prevS = 0; b.align.seg = null; } if (b.lightCross) { b.lightCross.visible = false; b.lightCross.userData.k = 0; b.crossK = 0; } return true; }
   snapshot();
   O.plat.visible = false; O.planes.forEach(p => (p.visible = false)); if (O.rub) O.rub.visible = false;
   if (window.glyphs) { window.glyphs.update = () => {}; window.glyphs.slots.forEach(q => (q.sp.visible = false)); }
-  b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = SNAP.statueY + s * (TOP - 1.2 + H - SNAP.statueY);
+  b.root.position.y = TOP - (1 - s) * (H + .03); statue.position.y = SNAP.statueY + s * (TOP - .4 + H - SNAP.statueY);
   b.spin.rotation.y = -(phiShown ?? phiOf(year)) * Math.PI / 180; b.rings.forEach(rg => { const id = rg.userData.rid, st = offs && offs.__stag && offs.__stag[id]; rg.position.y = ((offs && offs.__rise && offs.__rise[id]) || 0) * (H + .03); rg.rotation.y = ((offs && offs[id]) || 0) + (st != null ? -(st - (phiShown ?? phiOf(year))) * Math.PI / 180 : 0); });
-  const on = s > .5; b.mk.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on; if (b.rimL) b.rimL.visible = on;
+  const on = s > .5; b.mk.visible = b.mkGlow.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = on; if (b.rimL) b.rimL.visible = on;
   if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''; if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = floatLabelTexture(year >= 2050 ? 'THE STONE' : yrTxt(year), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
   // v12: entering Prophecy (s: 0 -> 1) the outer dais (with its braziers) turns with the L ring and the four beasts slide from their old spots to the dais angle of their kingdom's name,
   // so each stands centred under its name and stays there while the stack rotates. s = 0 keeps the previous layout exactly.
@@ -585,13 +587,13 @@ function apply(s, year, phiShown, offs) {
   const dDeg = s * T.D;
   b.dai.rotation.y = dDeg * D2R;
   beastReset();
-  { const n = O.bowls.length, all = [...O.bowls, ...O.fires, ...O.lights], dy = [0, 6.2, 9.8]; all.forEach((o, i) => { const g = Math.floor(i / n), k = i % n, a = (40 + dDeg + k * 360 / n) * D2R, p0 = SNAP.br[i]; o.position.set(p0.x + (Math.sin(a) * 86 - p0.x) * s, p0.y + (TOP + dy[g] - p0.y) * s, p0.z + (CZ + Math.cos(a) * 86 - p0.z) * s); }); }
+  /* eve10: braziers stay exactly where they are in the other modes (no Prophecy layout, so they never fly through the drum) */
   for (const id in BEASTS) { const w = T.B[id] === undefined ? BEASTS[id] : T.B[id], q = SNAP.beasts[id], t = w * D2R, it = I[id];
     it.model.rotation.y = q.mrot; if (s <= .001) { it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); continue; }
     const p1x = Math.sin(t) * 72, p1z = CZ + Math.cos(t) * 72, r0 = Math.hypot(q.pos.x, q.pos.z - CZ), th0 = Math.atan2(q.pos.x, q.pos.z - CZ), th = lerpA(th0, t, s), r = r0 + (72 - r0) * s;
     it.holder.position.set(Math.sin(th) * r, q.pos.y + (TOP - q.pos.y) * s, CZ + Math.cos(th) * r); it.holder.scale.setScalar(q.sc); it.holder.rotation.y = lerpA(q.rotY + q.mrot, t - BS[id], s) - q.mrot; /* eve8: size never changes; the whole facing (holder + model) tweens the short way from the rest facing */ }
   { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
-  if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); O.map.position.z = O.mapZ + 64; } return true;
+  if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); O.map.visible = false; } // eve10: no map in Prophecy (was pushed back 64 units and slid in/out) return true;
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
 function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }

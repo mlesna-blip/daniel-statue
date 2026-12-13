@@ -1769,3 +1769,11 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
   #callouts .co-lbl.m24 .co-icon img { width: 100% !important; height: 100% !important; object-fit: contain !important; image-rendering: auto; transform: none !important; }
   #callouts .co-lbl.m24 .co-name { font-size: 13.8px !important; max-width: 144px !important; }
 }
+
+/* eve10: ◂ ▸ beside History's play button (look lives in podium-live.js css, shared with Prophecy) */
+#hist .h-ctrl.v9 { width: 300px !important; }
+#hist .h-ctrl.v9 .pp-state { left: 46px !important; }
+#hist .h-ctrl.v9 .pv { flex: 0 0 auto; }
+#vctrl .pm-pv,#hist .h-ctrl.v9 .pv{position:relative;width:36px!important;height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;cursor:pointer;color:#22130a!important;background:var(--clay-pits),var(--clay-noise),var(--clay)!important;background-size:90px 90px,160px 160px,100% 100%!important;box-shadow:inset 0 2px 0 rgba(255,226,186,.38),inset 0 -4px 7px rgba(40,18,6,.6),0 4px 12px rgba(0,0,0,.75)!important;backdrop-filter:none!important;opacity:1!important;display:inline-flex;align-items:center;justify-content:center}
+#vctrl .pm-pv:hover,#hist .h-ctrl.v9 .pv:hover{filter:brightness(1.12)}
+#vctrl .pm-pv svg,#hist .h-ctrl.v9 .pv svg{width:20px;height:20px;fill:none;stroke:#22130a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}

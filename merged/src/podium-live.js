@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve9';
+const V = '20261212eve10';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -54,9 +54,8 @@ const css = document.createElement('style'); css.textContent = `
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
 const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
-ui.innerHTML = `<div class="bar off"><div class="row"><button data-a="prev" title="Previous era (←)">◂</button><button data-a="next" title="Next era (→)">▸</button>
-<div class="yr"></div><input type="range" min="0" max="1000" step="1" aria-label="Year"><button data-a="intro" class="intro-b" title="Replay the Prophecy intro">Intro</button></div></div>
-<div class="chips off" role="group" aria-label="Prophecy stops">${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}</div>
+ui.innerHTML = `<div class="bar off"><div class="row"><div class="yr" hidden></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div></div>
+<div class="chips off" role="group" aria-label="Prophecy stops"><button data-a="intro" class="pm-replay" type="button" title="Replay intro" aria-label="Replay intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/></svg><span>Replay intro</span></button>${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}</div>
 <div class="pm-hint">Click a ring for details · drag a ring to turn it · drag elsewhere to orbit · ← → step · Space plays</div><button class="pm-snd" title="Music on/off" hidden>♪ Sound on</button>`;
 ui.style.display = 'none';
 document.body.appendChild(ui);
@@ -66,13 +65,18 @@ const playBtn = document.createElement('button'); playBtn.className = 'pp pm-pp'
 playBtn.innerHTML = '<svg viewBox="0 0 40 40"><circle class="ring" cx="20" cy="20" r="18.5"/><path class="i-play" d="M16 12.5 L28 20 L16 27.5Z"/><g class="i-pause"><rect x="14" y="12.5" width="4" height="15" rx="1"/><rect x="22" y="12.5" width="4" height="15" rx="1"/></g></svg>';
 const ppState = document.createElement('div'); ppState.className = 'pp-state pm-state'; ppState.textContent = 'Paused';
 const setPlay = on => { playBtn.classList.toggle('on', !!on); playBtn.title = on ? 'Pause (Space)' : 'Play (Space)'; playBtn.setAttribute('aria-label', on ? 'Pause' : 'Play'); ppState.textContent = on ? 'Playing' : 'Paused'; };
-const mountPP = () => { const vc = document.getElementById('vctrl'); if (vc) { vc.insertBefore(playBtn, vc.firstChild); vc.insertBefore(ppState, playBtn.nextSibling); } };
-const unmountPP = () => { playBtn.remove(); ppState.remove(); };
+// eve10: ◂ ▸ sit either side of the play button (smaller clay buttons, same style); the "Paused/Playing" label stays under the play button
+const ppWrap = document.createElement('span'); ppWrap.className = 'pm-ppw'; ppWrap.append(playBtn, ppState);
+const mkPv = (dir) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pv pm-pv'; b.dataset.a = dir; b.title = dir === 'prev' ? 'Previous stop (←)' : 'Next stop (→)'; b.setAttribute('aria-label', b.title);
+  b.innerHTML = dir === 'prev' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>'; return b; };
+const prevBtn = mkPv('prev'), nextBtn = mkPv('next');
+const mountPP = () => { const vc = document.getElementById('vctrl'); if (vc) { vc.insertBefore(nextBtn, vc.firstChild); vc.insertBefore(ppWrap, nextBtn); vc.insertBefore(prevBtn, ppWrap); } };
+const unmountPP = () => { ppWrap.remove(); prevBtn.remove(); nextBtn.remove(); };
 // eve9: the stop list is a vertical stack on the left; the current stop wears the site's selected look (.on)
 let stopIdx = -2;
 function markStop() { const ys = CHIPS.map(c => c[0]); let i = -1; for (let k = 0; k < ys.length; k++) if (ys[k] <= state.year + .5) i = k; if (i === stopIdx) return; stopIdx = i;
-  [...chipsEl.children].forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-  const cur = chipsEl.children[i]; if (cur && chipsEl.scrollHeight > chipsEl.clientHeight + 2) { const a = cur.offsetTop - chipsEl.offsetTop, h = chipsEl.clientHeight; if (a < chipsEl.scrollTop || a + cur.offsetHeight > chipsEl.scrollTop + h) chipsEl.scrollTop = Math.max(0, a - h / 2 + cur.offsetHeight / 2); } }
+  [...chipsEl.querySelectorAll('[data-y]')].forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  const cur = chipsEl.querySelectorAll('[data-y]')[i]; if (cur && chipsEl.scrollHeight > chipsEl.clientHeight + 2) { const a = cur.offsetTop - chipsEl.offsetTop, h = chipsEl.clientHeight; if (a < chipsEl.scrollTop || a + cur.offsetHeight > chipsEl.scrollTop + h) chipsEl.scrollTop = Math.max(0, a - h / 2 + cur.offsetHeight / 2); } }
 
 // ---------- weighted rotation: jumps tween with ease-in-out (duration grows with angle, avg <= ~90 deg/s); slider/play follow a damped spring
 const rot = { shown: ab.phiOf(2026), tw: null }, offs = {}, offTw = {};
@@ -84,7 +88,7 @@ function rotTo(phi, stagger) { const d = phi - rot.shown; if (Math.abs(d) < .05)
   const order = d > 0 ? RING_ORDER.slice().reverse() : RING_ORDER; const delay = {}; let acc = 0; order.forEach((id, i) => { delay[id] = acc; acc += 40 + Math.random() * 40; });
   rot.tw = { a: rot.shown, b: phi, t0: now, dur: durFor(d), stagger: !!stagger, delay, base }; if (stagger) grindStart(2.6); else grindStart(1); }
 let follow = false;
-function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const prevYear = state.year; state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
+function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const prevYear = state.year; state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); range.style.setProperty('--p', (range.value / 10) + '%'); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
   if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; markStop(); }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
@@ -118,10 +122,10 @@ function setMode(p) {
   else { state.playing = false; setPlay(false); closeCard(); fly = null; }
 }
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
-range.addEventListener('input', () => { state.playing = false; setPlay(false); setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
+range.addEventListener('input', () => { range.style.setProperty('--p', (range.value / 10) + '%'); state.playing = false; setPlay(false); setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
 ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { state.playing = false; setPlay(false); setYear(+b.dataset.y); if (state.target === 0) setMode(true); armEraRoar(); }));
 let wantStagger = false; const step = d => { wantStagger = true; setTimeout(armEraRoar, 0); const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
-$('[data-a=prev]').addEventListener('click', () => step(-1)); $('[data-a=next]').addEventListener('click', () => step(1));
+prevBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(-1); }); nextBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(1); });
 playBtn.addEventListener('click', () => { state.playing = !state.playing; wantStagger = state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); setPlay(state.playing); playSfx(SFX.click, .55); });
 addEventListener('keydown', e => { if (!PM.active) return; if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
   if (e.key === 'Escape') { if (intro.on) introClose(); else closeCard(); e.stopImmediatePropagation(); return; }
@@ -212,7 +216,7 @@ function playLag(now, stag) { // Play: continuous motion; each ring follows the 
 // start: History, drum flush, statue low
 setYear(Y0, false, false); rot.shown = ab.phiOf(Y0); state.s = 0; syncSnd();
 
-let last = performance.now(), lastKey = '', T = 0; const HIST_BEAST = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; let histMetal = null;
+let playF = null; let last = performance.now(), lastKey = '', T = 0; const HIST_BEAST = { head: 'lion', chest: 'bear', belly: 'leopard', legs: 'fourth', feet: 'fourth' }; let histMetal = null;
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; T += dt;
   { // eve7c: History raises the empire-name ring (see podium-ab histApply)
@@ -226,7 +230,7 @@ function tick(now) {
   // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
   if (hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; } } else histMetal = null; // eve9: the History roar now fires from the 'beast:rise' event (below), exactly when each beast starts to come up
   if (pendingRoar && !rot.tw && state.target === 1 && state.s > .97 && state.year === pendingRoar.year) { const id = pendingRoar.id; pendingRoar = null; roar(id, 'era'); }
-  if (state.playing && !rot.tw) { const py = state.year, f = fOf(state.year) + dt / 45; setYear(f >= F1 ? Y1 : yOf(f), false, false); for (const k in ROAR_ERAS) { const y0 = ROAR_ERAS[k]; if (py < y0 && state.year >= y0) { const kk = ab.KING.find(q => q.id === k); roar(kk.beast, 'play'); } } if (state.year >= Y1) { state.playing = false; setPlay(false); } }
+  if (!state.playing) playF = null; if (state.playing && !rot.tw) { const py = state.year; if (playF == null || Math.abs(yOf(playF) - state.year) > 1) playF = fOf(state.year); playF += dt / 45; const f = playF; setYear(f >= F1 ? Y1 : yOf(f), false, false); /* eve10: progress kept as a float - yOf() rounds to whole years, and at 605 BC one frame's step is < 0.5 year, so Play never moved */ for (const k in ROAR_ERAS) { const y0 = ROAR_ERAS[k]; if (py < y0 && state.year >= y0) { const kk = ab.KING.find(q => q.id === k); roar(kk.beast, 'play'); } } if (state.year >= Y1) { state.playing = false; setPlay(false); } }
   // drum rotation
   const tgt = ab.phiOf(state.year);
   const stag = {};
@@ -317,6 +321,36 @@ body.prophecy #vctrl .dd{order:-1}
   #pm-ui .chips{left:8px;right:8px;top:auto;bottom:136px;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px} #pm-ui .chips button{width:auto;padding:6px 9px}
 }
 @media (max-height:720px){#pm-ui .chips{top:140px;gap:4px;padding:6px}#pm-ui .chips button{padding:4px 3px}}
+
+/* eve10: slim scrubber (no year, no frame), filled/unfilled track + diamond playhead, in line with the play button */
+#pm-ui .bar{left:330px;right:384px;width:auto;bottom:54px;transform:none;background:none;border:0;backdrop-filter:none;padding:0}
+#pm-ui .bar .row{gap:0}
+#pm-ui .bar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;background:transparent;cursor:pointer}
+#pm-ui .bar input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#e8c27a 0,#e8c27a var(--p,0%),rgba(232,194,122,.22) var(--p,0%),rgba(232,194,122,.22) 100%);box-shadow:0 1px 3px rgba(0,0,0,.8)}
+#pm-ui .bar input[type=range]::-moz-range-track{height:2px;background:rgba(232,194,122,.22)}
+#pm-ui .bar input[type=range]::-moz-range-progress{height:2px;background:#e8c27a}
+#pm-ui .bar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;margin-top:-4.5px;background:#f3d48e;border:0;border-radius:0;transform:rotate(45deg);box-shadow:0 0 0 1px #22130a,0 0 8px rgba(255,190,90,.6)}
+#pm-ui .bar input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#f3d48e;border:0;border-radius:0;transform:rotate(45deg);box-shadow:0 0 0 1px #22130a,0 0 8px rgba(255,190,90,.6)}
+#pm-ui .pm-hint{bottom:42px;right:24px;max-width:340px;text-align:right}
+/* eve10: stops stack - no outlines, dark backer, no blur; current stop bold in gold, the others a darker gold */
+#pm-ui .chips{border:0;backdrop-filter:none;background:rgba(8,5,3,.72)}
+#pm-ui .chips button[data-y]{border:0!important;box-shadow:none!important;background:transparent!important;color:#a8894f;font-weight:400}
+#pm-ui .chips button[data-y]:hover{color:#c9a565}
+#pm-ui .chips button[data-y].on{color:#e8c27a;font-weight:700}
+/* eve10: "Replay intro" - one-to-one with History's .h-replay button */
+#pm-ui .chips .pm-replay{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:100%;margin-bottom:4px;font:400 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink,#f3e6cc);background:rgba(12,8,6,.35);border:1px solid var(--line,rgba(232,194,122,.35));padding:9px 6px;backdrop-filter:blur(6px);border-radius:0;cursor:pointer;white-space:nowrap}
+#pm-ui .chips .pm-replay:hover{background:rgba(232,194,122,.16);border-color:var(--gold,#e8c27a);color:#fff}
+#pm-ui .chips .pm-replay svg{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pm-ui .chips{width:156px}
+/* eve10: ◂ ▸ either side of the play button (Prophecy + History), same clay look, smaller */
+#vctrl .pm-ppw{position:relative;display:inline-flex}
+#vctrl .pm-pv,#hist .h-ctrl.v9 .pv{position:relative;width:36px!important;height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;cursor:pointer;color:#22130a!important;background:var(--clay-pits),var(--clay-noise),var(--clay)!important;background-size:90px 90px,160px 160px,100% 100%!important;box-shadow:inset 0 2px 0 rgba(255,226,186,.38),inset 0 -4px 7px rgba(40,18,6,.6),0 4px 12px rgba(0,0,0,.75)!important;backdrop-filter:none!important;opacity:1!important;display:inline-flex;align-items:center;justify-content:center}
+#vctrl .pm-pv:hover,#hist .h-ctrl.v9 .pv:hover{filter:brightness(1.12)}
+#vctrl .pm-pv svg,#hist .h-ctrl.v9 .pv svg{width:20px;height:20px;fill:none;stroke:#22130a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+body.pm-intro-on #vctrl .pm-pv{opacity:0!important;pointer-events:none!important}
+body.prophecy #vctrl{width:300px}
+@media (max-width:900px){#pm-ui .bar{left:12px;right:12px;bottom:172px}}
+@media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-ui .bar{bottom:78px} #vctrl .pm-pv{width:30px!important;height:30px!important} #pm-ui .chips{width:auto}}
 `; document.head.appendChild(st);
   // the intro reuses the History crawl's own CSS: copy every #prologue rule to #pm-intro
   const copy = (rules, sink) => { for (const r of rules) { try { if (r.cssRules && r.media) { const inner = []; copy(r.cssRules, inner); if (inner.length) sink.push(`@media ${r.media.mediaText}{${inner.join('')}}`); } else if (r.selectorText && /#prologue|body\.prologue/.test(r.selectorText)) sink.push(r.cssText.replace(/#prologue/g, '#pm-intro').replace(/body\.prologue/g, 'body.pm-intro-on')); } catch (e) { } } };
@@ -345,7 +379,9 @@ let arrived = null, lift = 0, liftT = -1e9, wantIntro = false;
 const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // controllable beam (for the cross later): window.__prophecy.beam({ color, intensity, hair })
 function arrive(y, how) { dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
   if (y === 27) liftT = performance.now();
-  if (how !== 'play' && CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era }); }
+  if (y >= 2120 && window.__stoneSfx) window.__stoneSfx(); // eve10: the stone strike when the timeline reaches The Stone (step, chip or Play)
+  if (how !== 'play' && CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era, stopY: y });
+  else if (pinned && pinned.stopY != null && pinned.stopY !== y) closeCard(); } // eve10: a stop's card no longer lingers at the next stop (AD 31 card was still open at AD 70)
 let arrivedHow = 'step'; ui.addEventListener('click', e => { if (e.target.closest('[data-y],[data-a=prev],[data-a=next]')) arrivedHow = 'step'; }, true);
 // eve9: the cross of light belongs to the AD 31 stop only: it fades in once the drum has arrived on AD 31, and fades out as soon as the timeline moves on (next stop / Play) or back
 function crossWant() { const y = state.year; return state.target === 1 && state.s > .5 && (arrived === 31 || (state.playing && y > 31 && y < 70)) ? 1 : 0; }
@@ -354,7 +390,7 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
   if (state.s > .97 && !intro.on && wantIntro) { wantIntro = false; if (!introSeen()) introOpen(); }
   const still = !rot.tw && state.s > .97 && Math.abs(ab.phiOf(state.year) - rot.shown) < .05;
   if (still && arrived !== state.year) { arrived = state.year; arrive(state.year, state.playing ? 'play' : arrivedHow); } else if (!still && !state.playing) arrived = rot.tw ? null : arrived;
-  if (state.playing && arrived !== null && arrived !== state.year) { [27, 31].forEach(y => { if (arrived < y && state.year >= y) arrive(y, 'play'); }); arrived = state.year; }
+  if (state.playing && arrived !== null && arrived !== state.year) { [27, 31, 2120].forEach(y => { if (arrived < y && state.year >= y) arrive(y, 'play'); }); arrived = state.year; }
   const el = (performance.now() - liftT) / 1000; lift = el < 0 ? 0 : el < 1.2 ? el / 1.2 : el < 5 ? 1 : Math.max(0, 1 - (el - 5) / 2.5); // gentle rise, hold, fade
   { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = crossWant(); lc.userData.k += (want - lc.userData.k) * .06; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } b.crossK = lc.userData.k; } }
   const cw = b.crossK || 0; // AD 31+: the beam warms toward white
@@ -363,6 +399,13 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
   if (b.glow) b.glow.intensity = 14 * (1 + 1.2 * lift); }
 { const t0 = tick; } // (tick runs stopTick below)
 const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimationFrame(_raf);
+// eve10: the statue section of the kingdom in focus lights up (History's own hl/dim values), the others dim; eased per frame, released on leaving
+const SECMAP = { babylon: 'head', persia: 'chest', greece: 'belly', rome: 'legs', divided: 'feet' }; let litFade = false;
+const _lit = () => { requestAnimationFrame(_lit); if (!PM.active && !litFade) return;
+  const k0 = PM.active && state.s > .5 && state.year < 2050 ? ab.kingAt(state.year) : null, want = k0 ? SECMAP[k0.id] || null : null; let busy = false;
+  (D.list || []).forEach(sec => { const u = sec.userData, th = want && sec.name === want ? 1.4 : 0, td = want ? (sec.name === want ? 0 : 1) : 0; u.hl = (u.hl || 0) + (th - (u.hl || 0)) * .06; u.dim = (u.dim || 0) + (td - (u.dim || 0)) * .06; if (Math.abs(th - u.hl) > .01 || Math.abs(td - u.dim) > .01) busy = true; else { u.hl = th; u.dim = td; } });
+  litFade = !PM.active && busy; };
+requestAnimationFrame(_lit);
 
 // ---- enter / leave
 function enter() { if (PM.active) return; const H3 = window.history3d;
@@ -373,7 +416,7 @@ function enter() { if (PM.active) return; const H3 = window.history3d;
   if (D.state !== 'assembled') { try { D.assemble(); } catch (e) { } }
   PM.active = true; PM.leaving = null; mountPP(); markStop(); ab.resume(); ui.style.display = ''; document.body.classList.add('prophecy'); hideChrome(); D.ui.setMode('prophecy'); lastKey = '';
   RISE.total = 5.2; arrived = null; wantIntro = true; setMode(true); }
-function leave(next) { PM.wantEnter = false; if (!PM.active) { next && next(); return; } PM.active = false; introClose(); closeCard(); state.playing = false; setPlay(false); unmountPP();
+function leave(next) { PM.wantEnter = false; if (!PM.active) { next && next(); return; } PM.active = false; introClose(); closeCard(); state.playing = false; setPlay(false); unmountPP(); litFade = true;
   setMode(false); /* eve8: lowering uses the same 5.2 s, easing and staggered group delays as raising (was 1.6 s and a flat, un-staggered 'simple' drop) */ PM.leaving = next || (() => { }); }
 document.addEventListener('click', e => { if (!PM.active) return; const b = e.target.closest && e.target.closest('#ui .modes button'); if (!b || b.dataset.act === 'prophecy') return;
   e.stopPropagation(); e.preventDefault(); leave(() => b.click()); }, true);

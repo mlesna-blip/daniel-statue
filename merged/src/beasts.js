@@ -6,8 +6,8 @@ import { radialSprite, pavingMaps } from './textures.js?v=20261208v26';
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
 export const BEASTS = [
-  { id: 'lion', file: 'lion', sec: 'head', pos: [-48, -13], len: 20.4, face: .35, hYaw: 0 },
-  { id: 'bear', file: 'bear', sec: 'chest', pos: [48, -13], len: 20.4, face: .87, /* v26: mirrors the lion (it faced straight at the viewer) */ hYaw: -Math.PI / 2 },
+  { id: 'lion', file: 'lion', sec: 'head', pos: [-57, -16] /* eve10: out from the drum (was -48,-13) */, len: 20.4, face: .35, hYaw: 0 },
+  { id: 'bear', file: 'bear', sec: 'chest', pos: [57, -16] /* eve10: was 48,-13 */, len: 20.4, face: .87, /* v26: mirrors the lion (it faced straight at the viewer) */ hYaw: -Math.PI / 2 },
   { id: 'leopard', file: 'leopard', sec: 'belly', pos: [-60, -47], len: 20.4, face: .55, hYaw: -Math.PI / 2 },
   { id: 'fourth', file: 'beast4', sec: 'legs', pos: [60, -47], len: 21.6, face: -.55, hYaw: -Math.PI / 2 },
 ];

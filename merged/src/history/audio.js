@@ -110,7 +110,7 @@ export function createDrone() {
       pads.forEach(({ o, st, oct }) => o.frequency.setTargetAtTime(hz(st, oct), t, 2.5)); sub.frequency.setTargetAtTime(hz(0, -2), t, 2.5);
       if (on) { gong(t + .05, hz(0, -1)); if (SCORE) horn(t + .4, hz(0, -1), 5, .07, 600); }
     },
-    battle() { if (!ctx || !on) return; const t = ctx.currentTime + .05; warDrums(t); horn(t + .2, hz(0, -1), 3, .1, 1100); clash(t + 2.2, 3.5); fireBurst(t + 3.5, 6); },
+    battle() { if (!ctx || !on) return; const t = ctx.currentTime + .05; const b0 = bus; if (!this._bb) { this._bb = ctx.createGain(); this._bb.gain.value = .6; this._bb.connect(b0); } bus = this._bb; try { warDrums(t); horn(t + .2, hz(0, -1), 3, .1, 1100); clash(t + 2.2, 3.5); fireBurst(t + 3.5, 6); } finally { bus = b0; } }, // eve10: battle -40% (own .6 gain into the bus)
     event() { if (!ctx || !on) return; gong(ctx.currentTime + .05, hz(7, -2)); },
   };
 }

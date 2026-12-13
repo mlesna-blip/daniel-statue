@@ -201,7 +201,9 @@ export function createV16({ director, history, v7, params }) {
   history.enter = instant => {
     enter0(instant);
     const forced = params.has('prologue');
-    const want = CR.historian && !window.__presenter && (forced || (!instant && !params.has('year') && !params.has('noprologue') && history.st.s < .5));
+    let seen = false; try { seen = localStorage.getItem('dan2-history-intro') === '1'; } catch (e) { } // eve10: the History intro auto-plays on the first visit only; afterwards it runs only from 'Replay intro'
+    const want = CR.historian && !window.__presenter && (forced || (!seen && !instant && !params.has('year') && !params.has('noprologue') && history.st.s < .5));
+    if (want) { try { localStorage.setItem('dan2-history-intro', '1'); } catch (e) { } }
     if (want) start(forced ? Math.min(.999, Math.max(0, +params.get('prologue') || 0)) : 0);
   };
   history.exit = () => { abort(); exit0(); };
