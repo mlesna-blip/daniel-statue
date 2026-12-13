@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261213eve13';
+const V = '20261213eve14';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -16,7 +16,7 @@ let hRise = 0, hMid = 0; const HMAP = {};
 const state = { s: 0, target: 0, year: 2026, playing: false };
 // year <-> slider fraction (the site's non-linear scale, same as the drum)
 const SC = ab.SC;
-const fOf = y => { if (y <= SC[0][0]) return 0; for (let i = 1; i < SC.length; i++) if (y <= SC[i][0]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return fa + (y - a) / (b - a) * (fb - fa); } return 1; };
+const fOf = y => { if (y <= SC[0][0]) return SC[0][1]; for (let i = 1; i < SC.length; i++) if (y <= SC[i][0]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return fa + (y - a) / (b - a) * (fb - fa); } return 1; };
 const yOf = f => { for (let i = 1; i < SC.length; i++) if (f <= SC[i][1]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return Math.round(a + (f - fa) / (fb - fa) * (b - a)); } return 2200; };
 const Y0 = -625, Y1 = 2200, F0 = fOf(Y0), F1 = fOf(Y1);
 const yrTxt = y => y < 0 ? Math.abs(y) + ' BC' : 'AD ' + y;
@@ -109,7 +109,7 @@ function roar(id, why) { const r = ROARS[id]; if (!r || muted) return false; con
   if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
 window.__roar = roar;
 addEventListener('beast:rise', e => { if (armed && hist && hist.active && !PM.active) roar(e.detail.id, 'history'); }); // eve9: History: each beast roars as it rises for its empire
-window.__stoneSfx = () => playSfx(SFX.stone, PM.active ? .48 : .8); /* eve11: Prophecy only, -40% */ // the stone strike: see wrapper below
+window.__stoneSfx = () => playSfx(SFX.stone, PM.active ? .34 : .8); /* eve11: Prophecy only, -40% */ // the stone strike: see wrapper below
 { const orig = D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
 // era-start roars (Prophecy): armed by the arrow keys / buttons / chips; fires once the drum has stopped on the start year of Babylon, Medo-Persia, Greece or Rome
 const ROAR_ERAS = { babylon: -605, persia: -539, greece: -331, rome: -168 }; let pendingRoar = null;
@@ -315,7 +315,7 @@ body.prophecy #vctrl .dd{order:-1}
 #vctrl .pm-pp.on .i-play{display:none} #vctrl .pm-pp.on .i-pause{display:block}
 #vctrl .pm-pp.on{background:radial-gradient(circle at 35% 30%,#ffe6ad,#e8c27a 55%,#b88a45);box-shadow:0 0 0 2px #ffe2a6,0 0 22px rgba(255,170,70,.75),0 5px 16px rgba(0,0,0,.7)}
 #vctrl .pm-pp:not(.on)::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:ppbreath3 2.4s ease-in-out infinite} /* eve12: same pulse ring as History (pseudo-element, so no !important box-shadow can block it) */
-#vctrl .pm-state{position:absolute;left:0;bottom:-19px;width:58px;text-align:center;font:400 9px Cinzel,serif;letter-spacing:.26em;text-transform:uppercase;color:#e8c27a;pointer-events:none}
+#vctrl .pm-state{position:absolute;left:50%;transform:translateX(-50%);bottom:-21px;width:auto;white-space:nowrap;text-align:center;font:400 8.5px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#e8c27a;pointer-events:none}
 @media (max-width:900px){#pm-ui .bar{left:12px;width:calc(100vw - 24px);bottom:172px}}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){
   body.prophecy #vctrl{left:10px;bottom:12px;width:auto;flex-wrap:nowrap;gap:6px} body.prophecy #vctrl .dd{order:0} #vctrl .pm-pp{width:46px;height:46px} #vctrl .pm-state{display:none}
@@ -413,11 +413,11 @@ const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimatio
 // eve10: the statue section of the kingdom in focus lights up (History's own hl/dim values), the others dim; eased per frame, released on leaving
 const SECMAP = { babylon: 'head', persia: 'chest', greece: 'belly', rome: 'legs', divided: 'feet' }; let litFade = false;
 const darkTick = () => { /* eve12: AD 31 - darkness falls: braziers, ring/scene light and exposure drop, the light cross (not tone-mapped) stays the brightest thing; gentle shake (Matt 27:51), music ducked; light returns after ~9 s or on leaving the stop */
-  const now = performance.now(), w = world, cam = w.camera; if (shakeOff) { cam.position.sub(shakeOff); shakeOff = null; }
+  const now = performance.now(), w = world, cam = w.camera; 
   const want = PM.active && state.year === 31 && darkT && now - darkT < 9000 ? 1 : 0; const dtD = Math.min(.25, (now - (darkTick.t || now)) / 1000); darkTick.t = now; darkK += (want - darkK) * Math.min(1, dtD * (want ? 2.6 : .9)); /* time-based: ~1 s to fall, ~3 s to return */ if (darkK < .002 && !want) darkK = 0;
   if (darkK > 0 && !darkBase) darkBase = { mood: w.mood.level, exp: w.renderer.toneMappingExposure };
-  if (darkBase) { w.mood.level = darkBase.mood * (1 - .9 * darkK); w.renderer.toneMappingExposure = darkBase.exp * (1 - .62 * darkK); duckMul = 1 - .92 * darkK; if (darkK === 0) { w.mood.level = darkBase.mood; w.renderer.toneMappingExposure = darkBase.exp; duckMul = 1; darkBase = null; } }
-  const st = (now - darkT) / 1000; if (want && st > .35 && st < 2.6) { const a = .32 * Math.sin(Math.min(1, (st - .35) / .3) * Math.PI / 2) * (1 - (st - .35) / 2.25); shakeOff = new THREE.Vector3(Math.sin(now * .061) * a, Math.sin(now * .047 + 1) * a * .6, Math.sin(now * .053 + 2) * a * .4); cam.position.add(shakeOff); } };
+  if (darkBase) { w.mood.level = darkBase.mood * (1 - .97 * darkK); w.renderer.toneMappingExposure = darkBase.exp * (1 - .86 * darkK); duckMul = 1 - .92 * darkK; if (darkK === 0) { w.mood.level = darkBase.mood; w.renderer.toneMappingExposure = darkBase.exp; duckMul = 1; darkBase = null; } }
+  /* eve14: camera shake removed */ };
 const _lit = () => { requestAnimationFrame(_lit); darkTick(); if (!PM.active && !litFade) return;
   { const kw = PM.active && state.s > .5 && state.year >= -605 && state.year < 2050 ? ab.kingAt(state.year).id : null; if (!kw) eraHeld = null; else if (!rot.tw || !eraHeld) eraHeld = kw; }
   const want = eraHeld ? SECMAP[eraHeld] || null : null; let busy = false;

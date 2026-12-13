@@ -3,9 +3,10 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261213eve13')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261213eve13', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261213eve14')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261213eve14', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
-const ILL = {}; await Promise.all(['babylon', 'persia', 'scroll'].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261213eve13'; })));
+const ILLS = [['babylon', -583, 3.4], ['wall', -552, 3.1], ['persia', -510, 2.45], ['ram', -478, 3.0], ['scroll', -415, 2.45], ['alexander', -300, 3.1], ['goat', -240, 3.0], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['temple70', 70, 2.7], ['hands', 900, 3.0], ['feet', 1400, 2.9], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261213eve14'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -42,9 +43,9 @@ function brazierRing(r, y, startDeg = 45) { const n = O.bowls.length;
   O.fires.forEach((f, i) => { const a = (startDeg + i * 360 / n) * Math.PI / 180; f.position.set(Math.sin(a) * r, y + 6.2, CZ + Math.cos(a) * r); });
   O.lights.forEach((L, i) => { const a = (startDeg + i * 360 / n) * Math.PI / 180; L.position.set(Math.sin(a) * r, y + 9.8, CZ + Math.cos(a) * r); }); }
 // ---------- the site's own time scale (data/prophecy.json "scale"): year -> position 0..1; the drum covers ARC degrees, the rest is the gap before 605 BC
-const SC = [[-625, 0], [-605, .02], [-539, .085], [-457, .145], [-331, .215], [-168, .28], [27, .36], [31, .397], [34, .432], [70, .468], [476, .54], [508, .56], [538, .58], [1798, .78], [1844, .85], [2050, .935], [2200, 1]];
+const SC = [[-625, -.03636], [-605, 0], [-539, .085], [-457, .145], [-331, .215], [-168, .28], [27, .36], [31, .397], [34, .432], [70, .468], [476, .54], [508, .56], [538, .58], [1798, .78], [1844, .85], [2050, .935], [2200, 1]];
 const ARC = 330;
-const fOf = y => { if (y <= SC[0][0]) return 0; for (let i = 1; i < SC.length; i++) if (y <= SC[i][0]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return fa + (y - a) / (b - a) * (fb - fa); } return 1; };
+const fOf = y => { if (y <= SC[0][0]) return SC[0][1]; for (let i = 1; i < SC.length; i++) if (y <= SC[i][0]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return fa + (y - a) / (b - a) * (fb - fa); } return 1; };
 const phiOf = y => fOf(y) * ARC;
 const GOLD = ['#d9a73a', '#7b5a12'], SILV = ['#b4b8bf', '#5a5e67'], BRON = ['#b2723a', '#623812'], IRON = ['#7a8088', '#383d44'], CLAY = ['#a58468', '#4e3a2a'], STONE = ['#d8d2c0', '#8a826c'];
 const KING = [
@@ -160,16 +161,16 @@ function paintMain(chips) {
         // eve7c: the dark crack lines are removed (the clay patches and the colour blend stay)
       }
       const cx = (X0 + X1) / 2, w = X1 - X0;
-      engrave(u, k.yrs + (METALW[k.id] ? '  ·  ' + METALW[k.id] : ''), cx, yOf(k.fade ? 8.6 : 8.1), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' }); /* eve11: years + metal sit above the dotted line */
-      motifs(u, X0, X1, yOf(k.fade ? 5.2 : 6.5), ppu * .55, 'dots'); if (!RELIEFS[k.id]) motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs'); /* eve13: the glyph row (circles with a centre dot) showed through the relief cut-outs as 'holes' */
+      engrave(u, k.yrs + (METALW[k.id] ? '  ·  ' + METALW[k.id] : ''), cx, yOf(k.fade ? 8.6 : 8.45), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' }); /* eve11: years + metal sit above the dotted line */
+      motifs(u, X0, X1, yOf(k.fade ? 5.2 : 6.9), ppu * .55, 'dots'); if (!RELIEFS[k.id]) motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs'); /* eve13: the glyph row (circles with a centre dot) showed through the relief cut-outs as 'holes' */
       if (k.fade) engrave(u, L('DAY AND HOUR UNKNOWN · MATT 24:36'), cx, yOf(6.9), ppu * 1.35, { align: 'center', maxW: w * .92, weight: 700, col: '#d8c79c' });
     });
     // year ticks on the lower lip band
     MARKS.forEach(([y, t]) => { const X = px(y); hx.fillStyle = 'rgb(55,55,55)'; hx.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); ax.fillStyle = '#1a120b'; ax.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); engrave(u, L(t), X + 8, yOf(1.5), ppu * 1.25, { weight: 700, col: '#d8b872' }); });
-    // eve12: line-art illustrations engraved into the lower band (below the dotted line), the same recessed height + albedo treatment as the lettering
-    [['babylon', -605, -539], ['persia', -539, -457], ['scroll', -457, -331]].forEach(([k, a, b]) => { const im = ILL[k]; if (!im) return; const X0 = px(a), X1 = px(b); let h = ppu * 3.5, w = h * im.width / im.height; if (w > (X1 - X0) * .82) { w = (X1 - X0) * .82; h = w * im.height / im.width; }
+    // eve14: line-art illustrations engraved into the lower band, each centred on its year, standing on one baseline well below the dotted line (dots moved up). [key, year, height in ring units]
+    ILLS.forEach(([k, yr, hu]) => { const im = ILL[k]; if (!im) return; const X = px(yr); const h = ppu * hu, w = h * im.width / im.height;
       const t = document.createElement('canvas'); t.width = Math.ceil(w) + 4; t.height = Math.ceil(h) + 4; const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; for (const [dx, dy] of [[0, 0], [.6, 0], [-.6, 0], [0, .6], [0, -.6]]) g.drawImage(im, 2 + dx, 2 + dy, w, h); /* slight dilation so the lines survive the ring's texel size */
-      g.globalCompositeOperation = 'source-in'; const cx = (X0 + X1) / 2 - t.width / 2, cy = yOf(4.35) - t.height / 2;
+      g.globalCompositeOperation = 'source-in'; const cx = X - t.width / 2, cy = yOf(ILL_BASE + hu / 2) - t.height / 2;
       g.fillStyle = 'rgb(62,62,62)'; g.fillRect(0, 0, t.width, t.height); hx.drawImage(t, cx, cy); g.fillStyle = '#d8b872'; g.fillRect(0, 0, t.width, t.height); ax.drawImage(t, cx, cy); });
     { const X = px(31), cw = ppu * .34, vh = ppu * 2.5, bw = ppu * 1.5, y0 = yOf(6.0); /* eve12: small engraved cross at AD 31, same recessed look as the lettering */ for (const [c, f] of [[hx, 'rgb(58,58,58)'], [ax, '#d8b872']]) { c.fillStyle = f; c.fillRect(X - cw / 2, y0, cw, vh); c.fillRect(X - bw / 2, y0 + vh * .26, bw, cw); } }
     for (let y = -600; y <= 2100; y += 50) { const X = px(y); hx.fillStyle = 'rgb(80,80,80)'; hx.fillRect(X - 1, yOf(1.1), 2, ppu * .6); }
@@ -239,7 +240,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261213eve13', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261213eve14', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -509,7 +510,7 @@ function build() {
   KING.forEach(k => {
     const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, ac = (a0 + a1) / 2;
     const size = SZ[k.id];
-    const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id], 1), yc = yL + 12.0 - size * .36; /* eve11/eve12: names sit just above the year + metal line (band below kept free for illustrations) */
+    const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id], .25), yc = yL + 12.0 - size * .36; /* eve11/eve12: names sit just above the year + metal line (band below kept free for illustrations) */
     LG.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
     if (RELIEFS[k.id]) { // v13: centre the relief vertically between the top of the era name and the top edge of the L band
       let hR = 5.0; const wMax = arcLen * .9; if (hR * RELIEFS[k.id] > wMax) hR = wMax / RELIEFS[k.id];
