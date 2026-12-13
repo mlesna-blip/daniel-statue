@@ -111,7 +111,7 @@ export async function createHistory({ world, statue, director, params }) {
     else dwell(!api.spokenAt || api.spokenAt !== Math.round(st.s));
   }
   // Single narration owner while playing: dwell schedules speak via _narrTok; ignore repeats for same event.
-  const ROAR_CARD = 1300, ROAR_VOICE = 3400; // eve16 (ms after the beast starts to rise): card appears, then the voiceover starts and the roar tail fades
+  const ROAR_CARD = 1300, ROAR_VOICE = 1700; /* eve17: voice 1.7 s after the roar is actually audible */ // eve16 (ms after the beast starts to rise): card appears, then the voiceover starts and the roar tail fades
   function requestSpeak(idx, delay) {
     clearTimeout(api._narrT);
     const tok = ++api._narrTok;
@@ -121,8 +121,10 @@ export async function createHistory({ world, statue, director, params }) {
       if (Math.round(st.s) !== idx) return;
       if (api.spokenAt === idx && api.narrBusy && api.narrBusy()) return;
       if (api.spokenAt === idx) return;
-      { const left = (api._roarUntil || 0) - performance.now(); if (left > 0) { api._narrT = setTimeout(() => { if (api._narrTok === tok) { window.__roarFade && window.__roarFade(700); if (api.onEvent && Math.round(st.s) === idx && api.spokenAt !== idx) api.onEvent(idx); } }, left); return; } } /* eve16: roar first, voice after */
+      { const now = performance.now(), rp = window.__roarPend, ra = window.__roarAt || -1e9; if (rp && now - rp < 3500 && now - (api._evAt || 0) < 6000) { if (api._narrTok === tok) requestSpeak(idx, 80); return; } /* eve17: roar requested but not audible yet - wait for it */ if (now - ra < ROAR_VOICE && now - (api._evAt || 0) < 8000) api._roarUntil = Math.max(api._roarUntil || 0, ra + ROAR_VOICE); }
+      { const left = (api._roarUntil || 0) - performance.now(); if (left > 0) { api._narrT = setTimeout(() => { if (api._narrTok === tok) { window.__roarFade && window.__roarFade(2500); if (api.onEvent && Math.round(st.s) === idx && api.spokenAt !== idx) api.onEvent(idx); } }, left); return; } } /* eve16: roar first, voice after */
       try { console.info('[narr] fire', { idx, tok, playing: st.playing, via: 'requestSpeak' }); } catch (e) {}
+      try { (window.__voLogH = window.__voLogH || []).push([Math.round(performance.now()), idx, Math.round(window.__roarAt || 0)]); } catch (e) {}
       if (api.onEvent) api.onEvent(idx);
     }, wait);
   }
@@ -187,7 +189,7 @@ export async function createHistory({ world, statue, director, params }) {
   const hex = h => { const c = new THREE.Color(h); return { r: c.r, g: c.g, b: c.b }; };
   function showEvent(idx) {
     if (idx === curEv) return; const prevMetal = curEv >= 0 ? events[curEv].metal : null; curEv = idx; const e = events[idx];
-    const roarLead = st.active && prevMetal !== e.metal && !!(window.__histRoarWill && window.__histRoarWill(e.metal)); if (roarLead) api._roarUntil = performance.now() + ROAR_VOICE;
+    const roarLead = st.active && prevMetal !== e.metal && !!(window.__histRoarWill && window.__histRoarWill(e.metal)); api._evAt = performance.now(); if (roarLead) api._roarUntil = performance.now() + 350 + ROAR_VOICE;
     card.classList.remove('on'); card.classList.add('swap'); if (ev.classList.contains('on')) openEvidence(idx);
     setTimeout(() => {
       q('.c-era').textContent = `${e.era} · ${PART[e.metal]}`;
