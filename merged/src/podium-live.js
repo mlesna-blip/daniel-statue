@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261212eve10';
+const V = '20261212eve11';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -18,7 +18,7 @@ const state = { s: 0, target: 0, year: 2026, playing: false };
 const SC = ab.SC;
 const fOf = y => { if (y <= SC[0][0]) return 0; for (let i = 1; i < SC.length; i++) if (y <= SC[i][0]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return fa + (y - a) / (b - a) * (fb - fa); } return 1; };
 const yOf = f => { for (let i = 1; i < SC.length; i++) if (f <= SC[i][1]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return Math.round(a + (f - fa) / (fb - fa) * (b - a)); } return 2200; };
-const Y0 = -605, Y1 = 2200, F0 = fOf(Y0), F1 = fOf(Y1);
+const Y0 = -625, Y1 = 2200, F0 = fOf(Y0), F1 = fOf(Y1);
 const yrTxt = y => y < 0 ? Math.abs(y) + ' BC' : 'AD ' + y;
 
 const css = document.createElement('style'); css.textContent = `
@@ -53,7 +53,7 @@ const css = document.createElement('style'); css.textContent = `
 @media (max-width:700px){#pm-ui .pm-hint{display:none}#pm-ui .yr{min-width:90px;font-size:20px}}
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
-const CHIPS = [[-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
+const CHIPS = [[-625, 'The Dream'], [-605, '605 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
 ui.innerHTML = `<div class="bar off"><div class="row"><div class="yr" hidden></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div></div>
 <div class="chips off" role="group" aria-label="Prophecy stops"><button data-a="intro" class="pm-replay" type="button" title="Replay intro" aria-label="Replay intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/></svg><span>Replay intro</span></button>${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}</div>
 <div class="pm-hint">Click a ring for details · drag a ring to turn it · drag elsewhere to orbit · ← → step · Space plays</div><button class="pm-snd" title="Music on/off" hidden>♪ Sound on</button>`;
@@ -74,7 +74,7 @@ const mountPP = () => { const vc = document.getElementById('vctrl'); if (vc) { v
 const unmountPP = () => { ppWrap.remove(); prevBtn.remove(); nextBtn.remove(); };
 // eve9: the stop list is a vertical stack on the left; the current stop wears the site's selected look (.on)
 let stopIdx = -2;
-function markStop() { const ys = CHIPS.map(c => c[0]); let i = -1; for (let k = 0; k < ys.length; k++) if (ys[k] <= state.year + .5) i = k; if (i === stopIdx) return; stopIdx = i;
+function markStop() { const ys = CHIPS.map(c => c[0]); prevBtn.disabled = state.year <= ys[0] + .5; nextBtn.disabled = state.year >= ys[ys.length - 1] - .5; let i = -1; for (let k = 0; k < ys.length; k++) if (ys[k] <= state.year + .5) i = k; if (i === stopIdx) return; stopIdx = i;
   [...chipsEl.querySelectorAll('[data-y]')].forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   const cur = chipsEl.querySelectorAll('[data-y]')[i]; if (cur && chipsEl.scrollHeight > chipsEl.clientHeight + 2) { const a = cur.offsetTop - chipsEl.offsetTop, h = chipsEl.clientHeight; if (a < chipsEl.scrollTop || a + cur.offsetHeight > chipsEl.scrollTop + h) chipsEl.scrollTop = Math.max(0, a - h / 2 + cur.offsetHeight / 2); } }
 
@@ -108,7 +108,7 @@ function roar(id, why) { const r = ROARS[id]; if (!r || muted) return false; con
   if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
 window.__roar = roar;
 addEventListener('beast:rise', e => { if (armed && hist && hist.active && !PM.active) roar(e.detail.id, 'history'); }); // eve9: History: each beast roars as it rises for its empire
-window.__stoneSfx = () => playSfx(SFX.stone, .8); // the stone strike: see wrapper below
+window.__stoneSfx = () => playSfx(SFX.stone, PM.active ? .48 : .8); /* eve11: Prophecy only, -40% */ // the stone strike: see wrapper below
 { const orig = D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
 // era-start roars (Prophecy): armed by the arrow keys / buttons / chips; fires once the drum has stopped on the start year of Babylon, Medo-Persia, Greece or Rome
 const ROAR_ERAS = { babylon: -605, persia: -539, greece: -331, rome: -168 }; let pendingRoar = null;
@@ -124,7 +124,7 @@ function setMode(p) {
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
 range.addEventListener('input', () => { range.style.setProperty('--p', (range.value / 10) + '%'); state.playing = false; setPlay(false); setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
 ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { state.playing = false; setPlay(false); setYear(+b.dataset.y); if (state.target === 0) setMode(true); armEraRoar(); }));
-let wantStagger = false; const step = d => { wantStagger = true; setTimeout(armEraRoar, 0); const ys = CHIPS.map(c => c[0]); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
+let wantStagger = false; const step = d => { const ys = CHIPS.map(c => c[0]); if ((d < 0 && state.year <= ys[0] + .5) || (d > 0 && state.year >= ys[ys.length - 1] - .5)) return; /* eve11: no wrap at either end */ wantStagger = true; setTimeout(armEraRoar, 0); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
 prevBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(-1); }); nextBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(1); });
 playBtn.addEventListener('click', () => { state.playing = !state.playing; wantStagger = state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); setPlay(state.playing); playSfx(SFX.click, .55); });
 addEventListener('keydown', e => { if (!PM.active) return; if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
@@ -263,10 +263,11 @@ let hlClicked = null, hlClickT = 0;
 { let dn = null; addEventListener('pointerdown', e => { dn = e.target === cvs && e.button === 0 ? [e.clientX, e.clientY] : null; }, true);
   addEventListener('pointerup', e => { if (!dn || e.target !== cvs) { dn = null; return; } const moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5; dn = null; if (moved || !window.beasts || !window.beasts.pickHit) return;
     const bh = window.beasts.pickHit(e); const rh = hitAt(e.clientX, e.clientY); if (bh && !(rh && rh.distance < bh.d)) { hlClicked = bh.id; hlClickT = performance.now(); } else if (!bh) hlClicked = null; }, true); }
+let eraHeld = null; /* eve11: kingdom whose beast + statue section are lit; changes only when the kingdom changes (held while the ring is still turning into the next one) */
 const HL = .7; let eraK = 0; // 30% less bright than before
 if (window.beasts && window.beasts.update) { const orig = window.beasts.update.bind(window.beasts); window.beasts.update = function (t, dt, activeSec) {
   orig(t, dt, activeSec); const items = window.beasts.items; if (!items) return;
-  const era = PM.active && state.s > .5 && !state.playing && !rot.tw ? (ab.kingAt(state.year).beast || null) : null; // stopped in a kingdom era (Play / ring turns don't light)
+  const era = eraHeld ? (ab.KING.find(q => q.id === eraHeld).beast || null) : null;
   const clickAge = (performance.now() - hlClickT) / 1000; const clicked = PM.active && hlClicked && clickAge < 6 ? hlClicked : null;
   for (const id in items) { const it = items[id]; const lit = it.k > .5 || era === id || clicked === id; if (!lit) continue;
     it.mats.forEach(m => { m.color.copy(m.userData.c0).multiplyScalar(.2 + HL * .8); m.emissiveIntensity = HL * .12; m.envMapIntensity = .3 + HL * .6; });
@@ -347,6 +348,7 @@ body.prophecy #vctrl .dd{order:-1}
 #vctrl .pm-pv,#hist .h-ctrl.v9 .pv{position:relative;width:36px!important;height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;cursor:pointer;color:#22130a!important;background:var(--clay-pits),var(--clay-noise),var(--clay)!important;background-size:90px 90px,160px 160px,100% 100%!important;box-shadow:inset 0 2px 0 rgba(255,226,186,.38),inset 0 -4px 7px rgba(40,18,6,.6),0 4px 12px rgba(0,0,0,.75)!important;backdrop-filter:none!important;opacity:1!important;display:inline-flex;align-items:center;justify-content:center}
 #vctrl .pm-pv:hover,#hist .h-ctrl.v9 .pv:hover{filter:brightness(1.12)}
 #vctrl .pm-pv svg,#hist .h-ctrl.v9 .pv svg{width:20px;height:20px;fill:none;stroke:#22130a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#vctrl .pm-pv:disabled,#hist .h-ctrl.v9 .pv:disabled{opacity:.3!important;pointer-events:none;filter:none}
 body.pm-intro-on #vctrl .pm-pv{opacity:0!important;pointer-events:none!important}
 body.prophecy #vctrl{width:300px}
 @media (max-width:900px){#pm-ui .bar{left:12px;right:12px;bottom:172px}}
@@ -402,7 +404,8 @@ const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimatio
 // eve10: the statue section of the kingdom in focus lights up (History's own hl/dim values), the others dim; eased per frame, released on leaving
 const SECMAP = { babylon: 'head', persia: 'chest', greece: 'belly', rome: 'legs', divided: 'feet' }; let litFade = false;
 const _lit = () => { requestAnimationFrame(_lit); if (!PM.active && !litFade) return;
-  const k0 = PM.active && state.s > .5 && state.year < 2050 ? ab.kingAt(state.year) : null, want = k0 ? SECMAP[k0.id] || null : null; let busy = false;
+  { const kw = PM.active && state.s > .5 && state.year >= -605 && state.year < 2050 ? ab.kingAt(state.year).id : null; if (!kw) eraHeld = null; else if (!rot.tw || !eraHeld) eraHeld = kw; }
+  const want = eraHeld ? SECMAP[eraHeld] || null : null; let busy = false;
   (D.list || []).forEach(sec => { const u = sec.userData, th = want && sec.name === want ? 1.4 : 0, td = want ? (sec.name === want ? 0 : 1) : 0; u.hl = (u.hl || 0) + (th - (u.hl || 0)) * .06; u.dim = (u.dim || 0) + (td - (u.dim || 0)) * .06; if (Math.abs(th - u.hl) > .01 || Math.abs(td - u.dim) > .01) busy = true; else { u.hl = th; u.dim = td; } });
   litFade = !PM.active && busy; };
 requestAnimationFrame(_lit);

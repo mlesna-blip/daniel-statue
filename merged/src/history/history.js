@@ -84,7 +84,7 @@ export async function createHistory({ world, statue, director, params }) {
   const yIdx = params.has('year') ? events.reduce((bi, e, i) => Math.abs(e.year - +params.get('year')) < Math.abs(events[bi].year - +params.get('year')) ? i : bi, 0) : null;
   const st = { s: params.has('s') ? +params.get('s') : (yIdx ?? 0), free: false, intro: 1, playing: false, active: false, pull: params.has('pull') ? +params.get('pull') : 0 };
   const range = q('input[type=range]');
-  const setS = (v, fromUser) => { st.s = Math.max(0, Math.min(N - 1, v)); range.value = st.s; const p = yearPos(st.s) + '%'; q('.fill').style.width = p; q('.head').style.left = p; if (fromUser) { pause(); setFree(false); } };
+  const setS = (v, fromUser) => { st.s = Math.max(0, Math.min(N - 1, v)); range.value = st.s; { const pb = q('[data-a=hprev]'), nb = q('[data-a=hnext]'); if (pb) { pb.disabled = Math.round(st.s) <= 0; nb.disabled = Math.round(st.s) >= N - 1; } } /* eve11: chevrons disabled at the ends */ const p = yearPos(st.s) + '%'; q('.fill').style.width = p; q('.head').style.left = p; if (fromUser) { pause(); setFree(false); } };
   range.addEventListener('input', () => setS(+range.value, true));
   root.addEventListener('click', e => {
     const m = e.target.closest('.mark'); if (m) { pause(); setFree(false); gsap.to(st, { s: +m.dataset.i, duration: 2.4, ease: 'power2.inOut', onUpdate: () => setS(st.s) }); return; }
