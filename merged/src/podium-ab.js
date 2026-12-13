@@ -105,10 +105,16 @@ function ringMaps(R, h, spec) {
 }
 const FS = "'Cormorant SC','Cormorant Garamond',Georgia,serif";
 // engraved inlaid text: recessed in height, pale worn gold in albedo
-function engrave(u, txt, x, y, size, { align = 'left', weight = 700, col = '#c9a865', depth = 58, maxW, spacing = 0, outline = 0 } = {}) {
+function engrave(u, txt, x, y, size, { align = 'left', weight = 700, col = '#c9a865', depth = 58, maxW, spacing = 0, outline = 0, topShade = 0 } = {}) {
   for (const [c, fill] of [[u.hx, `rgb(${depth},${depth},${depth})`], [u.ax, col]]) { c.save(); c.font = `${weight} ${size}px ${FS}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = fill; if (spacing) c.letterSpacing = `${(spacing * size).toFixed(2)}px`; if (maxW) { let s = size; while (c.measureText(txt).width > maxW && s > 10) { s -= 2; c.font = `${weight} ${s}px ${FS}`; if (spacing) c.letterSpacing = `${(spacing * s).toFixed(2)}px`; } }
     if (outline) { c.save(); c.lineJoin = 'round'; c.lineWidth = Math.max(2, c.measureText('M').width * .0 + outline * size); c.strokeStyle = c === u.hx ? 'rgb(28,28,28)' : 'rgba(12,8,5,.92)'; c.strokeText(txt, x, y); c.restore(); } // v13: dark inset halo behind the glyphs for contrast
-    c.fillText(txt, x, y); c.restore(); }
+    c.fillText(txt, x, y);
+    if (topShade && c === u.ax && align === 'left') { // eve9: slim rings only - darken the TOP INNER edge of every engraved glyph (glyph minus a copy of itself shifted down/right = a thin band under each top edge)
+      const fs = parseFloat((c.font.match(/(\d+(?:\.\d+)?)px/) || [0, size])[1]), pad = Math.ceil(fs * .3), tw = Math.ceil(c.measureText(txt).width) + pad * 2, th = Math.ceil(fs * 1.7), d = Math.max(2, fs * .085) * topShade;
+      const t = document.createElement('canvas'); t.width = tw; t.height = th; const k = t.getContext('2d'); k.font = c.font; k.textAlign = 'left'; k.textBaseline = 'middle'; if (spacing) k.letterSpacing = c.letterSpacing;
+      k.fillStyle = '#000'; k.fillText(txt, pad, th / 2); k.globalCompositeOperation = 'destination-out'; k.fillText(txt, pad + d * .3, th / 2 + d); k.globalCompositeOperation = 'source-in'; k.fillStyle = 'rgba(22,12,5,.9)'; k.fillRect(0, 0, tw, th);
+      c.drawImage(t, x - pad, y - th / 2); }
+    c.restore(); }
 }
 function divider(u, x, full = true) { const { hx, ax, H } = u; hx.fillStyle = 'rgb(50,50,50)'; hx.fillRect(x - 3, 0, 6, H); hx.fillStyle = 'rgb(170,170,170)'; hx.fillRect(x - 7, 0, 3, H); hx.fillRect(x + 4, 0, 3, H); ax.fillStyle = 'rgba(15,10,6,.8)'; ax.fillRect(x - 3, 0, 6, H); }
 function raisedBand(u, x0, x1, y0, y1, col, lvl = 162) { const { hx, ax } = u; hx.fillStyle = `rgb(${lvl},${lvl},${lvl})`; hx.fillRect(x0, y0, x1 - x0, y1 - y0); hx.fillStyle = 'rgb(70,70,70)'; hx.fillRect(x0, y0, x1 - x0, 2); hx.fillRect(x0, y1 - 2, x1 - x0, 2); hx.fillRect(x0, y0, 2, y1 - y0); hx.fillRect(x1 - 2, y0, 2, y1 - y0); ax.fillStyle = col; ax.fillRect(x0, y0, x1 - x0, y1 - y0); }
@@ -177,7 +183,7 @@ function paintS(id) {
       const single = cells.length <= 2 && cells[0][1] - cells[0][0] > 300;
       const sz = (b - a) * .62;
       // v12: every slim-ring label starts at the segment's START edge (small padding): the edge the marker reaches first as time moves forward, so you read it as you approach
-      engrave(u, txt.toUpperCase(), X0 + ppu * .9, (a + b) / 2 + 1, sz * 1.03, { maxW: X1 - X0 - ppu * 1.6, col: '#ecd49c', depth: 104, spacing: .04, weight: 700 }); // merged: v12 embossed look (no outline), lighter warm fill + a little more weight/depth for contrast
+      engrave(u, txt.toUpperCase(), X0 + ppu * .9, (a + b) / 2 + 1, sz * 1.03, { maxW: X1 - X0 - ppu * 1.6, col: '#ecd49c', depth: 104, spacing: .04, weight: 700, topShade: 1 }); // eve9: topShade; merged: v12 embossed look (no outline), lighter warm fill + a little more weight/depth for contrast
       if (id === 'w70' && y0 === 31) { hx.fillStyle = 'rgb(25,25,25)'; hx.fillRect(X0 - 7, top, 8, bot - top); ax.fillStyle = 'rgba(255,214,140,.9)'; ax.fillRect(X0 - 5, top + 2, 4, bot - top - 4); } // split mark at AD 31 (midst of the week)
     });
     const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30);
@@ -218,7 +224,7 @@ function relMat(tone) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 1024 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve8', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261212eve9', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function reliefBand(id, R, a0, yc, hBand, maxW) {
   let h = hBand, w = h * RELIEFS[id]; if (w > maxW) { w = maxW; h = w / RELIEFS[id]; }
   const sx = Math.min(360, Math.round(w * 16)), sy = Math.max(24, Math.round(sx * h / w)), g = new THREE.PlaneGeometry(w, h, sx, sy); g.translate(0, yc, .1); bend(g, R, a0);
@@ -290,7 +296,7 @@ function floatLabelTexture(yr, king, note) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
   x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 18;
   const draw = (t, y, size, w, col, st = '') => { x.fillStyle = col; fitText(x, t, 960, size, w, st); for (let i = 0; i < 3; i++) x.fillText(t, 512, y); };
-  draw(yr, note ? 92 : 104, 140, 700, '#f6dc9a'); draw(king, note ? 190 : 208, 52, 600, '#ecd9ad'); if (note) draw(note, 244, 36, 500, '#cdb98c', 'italic');
+  draw(yr, note ? 80 : 98, note ? 128 : 140, 700, '#f6dc9a'); draw(king, note ? 168 : 204, 50, 600, '#ecd9ad'); if (note) draw(note, 243, 58, 500, '#d9c799', 'italic'); // eve9: third line 36 -> 58 px (+60%), brighter
   const t = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
 import { Line2 } from 'three/addons/lines/Line2.js';
@@ -464,7 +470,8 @@ function build() {
     engrave(u, '605 BC', W / 2, yOf(5.6), ppu * 2.3, { align: 'center', maxW: W * .86, col: '#f3dca4', depth: 104 });
     engrave(u, 'Daniel 1:1', W / 2, yOf(3.2), ppu * 1.05, { align: 'center', maxW: W * .86, col: '#dcc28a', weight: 600, depth: 104 }); };
   BELOW.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title), false, id); gap(R_S); });
-  const yL = ring(R_L, L_H, paintMain(), 9, 2.0, capL, true, 'L'); const LG = rings[rings.length - 1]; gap(R_S);
+  // eve9: capStar off for the main ring (the star above 'BEGINNING' is gone; space left empty)
+  const yL = ring(R_L, L_H, paintMain(), 9, 2.0, capL, false, 'L'); const LG = rings[rings.length - 1]; gap(R_S);
   ABOVE.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(SPANS[id].title), false, id); gap(R_S); });
   const H = y;
   const core = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, H + .2, 96), coreMat); core.position.y = H / 2; core.renderOrder = 40; spin.add(core);
@@ -494,7 +501,7 @@ function build() {
   [[2.2, 0, 1], [2.2, Math.PI / 2, .5], [5.5, 0, .35]].forEach(([w, ry, op]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, BH), beamMat.clone()); m.material.opacity = .8 * op; m.geometry.translate(0, BH / 2, 0); m.rotation.y = ry; m.renderOrder = 45; hair.add(m); });
   const beamL = new THREE.SpotLight(0xffc37a, 170, 120, THREE.MathUtils.degToRad(1.6), .6, 1.2); beamL.position.set(0, TOP + 1, CZ + R_L + 9); beamL.target.position.set(0, TOP + H + 2, CZ + R_L - 1.5); add(beamL); add(beamL.target); hair.userData.light = beamL;
   // v6: flat plaque at the top of the beam, centred on it, fixed in world space facing outward
-  const lblMat = new THREE.MeshBasicMaterial({ transparent: true, fog: false, toneMapped: false }); const lbl = new THREE.Mesh(new THREE.PlaneGeometry(26, 7.6), lblMat); lbl.renderOrder = 46; lbl.position.set(0, TOP + H + 4.0, CZ + R_L + 1.6); add(lbl);
+  const lblMat = new THREE.MeshBasicMaterial({ transparent: true, fog: false, toneMapped: false }); const lbl = new THREE.Mesh(new THREE.PlaneGeometry(26, 7.6), lblMat); lbl.renderOrder = 46; lbl.position.set(0, TOP + H + 7.2, CZ + R_L + 1.6); add(lbl);
   const glow = new THREE.PointLight(0xffb050, 14, 8, 1.8); glow.position.set(0, TOP + 1.2, CZ + R_L + 1.2); add(glow);
   const hl = new THREE.Group(); hl.visible = false;
   const key = new THREE.SpotLight(0xffd2a0, 16, 0, THREE.MathUtils.degToRad(17), .55, 0); key.position.set(-70, 175, 185); key.target.position.set(0, 24, CZ); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04; key.shadow.camera.near = 50; key.shadow.camera.far = 600; add(key); add(key.target);
@@ -565,12 +572,13 @@ function apply(s, year, phiShown, offs) {
   // final angle of the target year by the shortest arc, in step with the ring tween's progress (it does not follow the ring's long way round).
   const T = b.align || (b.align = { D: 0, prevS: 0, B: {}, seg: null });
   const angT = (-phiOf(year) * D2R + (Lg ? Lg.rotation.y : 0)) / D2R; // the L ring's final angle for the target year
-  if (s <= .001) { T.D = 0; T.prevS = 0; T.seg = null; for (const id in BEASTS) T.B[id] = BEASTS[id]; }
+  // eve9: the dais is LOCKED to the L ring (the ring that carries the kingdom names): D = ring angle + a constant 360-multiple chosen once on entry (the short way from rest).
+  // Before, D tweened towards the target year by its own segment (re-started every frame during Play and while the ring's stagger offset moved), so the beasts stalled
+  // and then caught up with a snap. Now beasts, braziers and dais turn frame-for-frame with the ring: same easing, same duration, no separate tween.
+  if (s <= .001) { T.D = 0; T.prevS = 0; T.C = null; for (const id in BEASTS) T.B[id] = BEASTS[id]; }
   else {
-    if (T.prevS <= .001) { T.D = wrap(angT); T.seg = { D0: T.D, a0: angT, aT: angT }; }
-    else if (!T.seg || Math.abs(wrap(angT - T.seg.aT)) > 1e-6) T.seg = { D0: T.D, a0: angL, aT: angT };
-    const g = T.seg, span = g.aT - g.a0, p = Math.abs(span) < 1e-6 ? 1 : Math.max(0, Math.min(1, (angL - g.a0) / span));
-    T.D = g.D0 + wrap(g.aT - g.D0) * p; T.prevS = s;
+    if (T.prevS <= .001 || T.C == null) T.C = wrap(angT) - angT;
+    T.D = angL + T.C; T.prevS = s;
     for (const id in BEASTS) { const kk = KING.find(q => q.beast === id && q.id !== 'divided'); T.B[id] = (phiOf(kk.y0) + phiOf(kk.y1)) / 2 + T.D; }
   }
   window.__daisLog = { D: T.D, angT, angL, s };
@@ -582,7 +590,7 @@ function apply(s, year, phiShown, offs) {
     it.model.rotation.y = q.mrot; if (s <= .001) { it.holder.position.copy(q.pos); it.holder.rotation.y = q.rotY; it.holder.scale.setScalar(q.sc); continue; }
     const p1x = Math.sin(t) * 72, p1z = CZ + Math.cos(t) * 72, r0 = Math.hypot(q.pos.x, q.pos.z - CZ), th0 = Math.atan2(q.pos.x, q.pos.z - CZ), th = lerpA(th0, t, s), r = r0 + (72 - r0) * s;
     it.holder.position.set(Math.sin(th) * r, q.pos.y + (TOP - q.pos.y) * s, CZ + Math.cos(th) * r); it.holder.scale.setScalar(q.sc); it.holder.rotation.y = lerpA(q.rotY + q.mrot, t - BS[id], s) - q.mrot; /* eve8: size never changes; the whole facing (holder + model) tweens the short way from the rest facing */ }
-  { const lc = b.lightCross, want = on && year >= 31 ? 1 : 0; lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
+  { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); O.map.position.z = O.mapZ + 64; } return true;
 }
 const EVENT = { '-605': "Nebuchadnezzar's accession · Dan 1:1", 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };

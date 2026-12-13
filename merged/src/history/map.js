@@ -42,7 +42,7 @@ void main(){
   vec3 p = position; p.y += hv; p.y = mix(-.3, p.y, smoothstep(0., .35, e));
   vec4 w = modelMatrix * vec4(p,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const frag = `
-uniform sampler2D uN, uL, uTA, uTB; uniform float uMix, uTime, uClayA, uClayB, uReveal, uDim, uFree;
+uniform sampler2D uN, uL, uTA, uTB; uniform float uMix, uTime, uClayA, uClayB, uReveal, uDim, uFree, uPlain;
 uniform vec3 uColA, uColB, uAmb; uniform vec2 uFocus; uniform float uFocusR; uniform vec2 uTexel;
 uniform vec3 uFire; uniform float uFireI; uniform vec2 uSize;
 varying vec2 vUv; varying vec3 vW; varying float vH, vEdge;
@@ -101,7 +101,7 @@ void main(){
   float ib = mix(a.g, b.g, uMix) * 255. / 16.;
   float core = exp(-abs(sd)*1.5), halo = exp(-abs(sd)*.25);
   float flick = .8 + .2*noise(vUv*300. + uTime*1.5);
-  inside = 0.; core = 0.; halo = 0.; ib = 99.; // eve8: no territory fill, outlines/borders or highlight glow on the History map
+  inside *= 1. - uPlain; core *= 1. - uPlain; halo *= 1. - uPlain; ib = mix(ib, 99., uPlain); // eve9: History = the full lit map (uPlain 0); every other mode = plain (uPlain 1: no territory fill, borders or glow); faded by a tween
   float bfoc = mix(.45, 1., spot);
   col += tcol * alb * 1.1 * (.08 + .9*sh) * inside * land * foc;                        // metal leaf over the clay inside the empire
   col += tcol * crack * inside * land * .08 * flick * foc;                                  // light seeping through the cracks
@@ -112,7 +112,7 @@ void main(){
   col += uAmb * .006 * land;
   col *= mix(1., .85, uFree);
   // fade into the surrounding darkness
-  col *= .6; // eve8: the map sits darker, in the scene's shadow
+  col *= mix(1., .6, uPlain); // eve9: outside History the map sits darker, in the scene's shadow
   col *= smoothstep(.0, .9, vEdge) * uReveal;
   // v6: the clay dissolves into the dark outside the pool of light: radial mask warped by slow noise, no hard edge
   float R = uFocusR * mix(1.25, 2.0, uFree);
@@ -223,7 +223,7 @@ export async function createMap(world, opts = {}) {
     uH: { value: tH }, uN: { value: tN }, uL: { value: tL }, uTA: { value: terr.babylon }, uTB: { value: terr.babylon }, uHS: { value: HS }, uHK: { value: HK },
     uMix: { value: 0 }, uTime: { value: 0 }, uColA: { value: new THREE.Vector3(...METAL.gold) }, uColB: { value: new THREE.Vector3(...METAL.gold) }, uClayA: { value: 0 }, uClayB: { value: 0 },
     uAmb: { value: new THREE.Vector3(1, .7, .4) }, uFocus: { value: new THREE.Vector2() }, uFocusR: { value: 60 }, uDim: { value: .3 }, uReveal: { value: 1 }, uTexel: { value: new THREE.Vector2(1 / HW, 1 / HH) },
-    uSize: { value: new THREE.Vector2(MW, MD) }, uFree: { value: 0 }, uFire: { value: new THREE.Vector3() }, uFireI: { value: 0 },
+    uSize: { value: new THREE.Vector2(MW, MD) }, uFree: { value: 0 }, uPlain: { value: 1 }, uFire: { value: new THREE.Vector3() }, uFireI: { value: 0 },
   };
   const segX = opts.lite ? 511 : 1023, segZ = Math.round(segX * HH / HW);
   const pg = new THREE.PlaneGeometry(MW, MD, segX, segZ); pg.rotateX(-Math.PI / 2); pg.translate(0, TOP, 0);
@@ -319,16 +319,18 @@ export async function createMap(world, opts = {}) {
       uniforms.uColA.value.set(...METAL[ma]); uniforms.uColB.value.set(...METAL[mb]); uniforms.uClayA.value = ma === 'clay' ? 1 : 0; uniforms.uClayB.value = mb === 'clay' ? 1 : 0;
       cnt = 0; routes.flat().forEach(r => (r.trail.visible = false));
       const march = THREE.MathUtils.smoothstep(f, .02, .88);
-      /* eve8: no routes / marching armies on the History map */
+      const live = 1 - uniforms.uPlain.value; // eve9: 1 in History, fades to 0 in every other mode
+      if (live > .02) routes[i + 1].forEach(r => drawRoute(r, march, live, t, Math.max(0, (f - .8) / .2)));
       const linger = 1 - THREE.MathUtils.smoothstep(f, .05, .35);
-      /* eve8: (linger routes off) */
+      if (linger > 0 && live > .02) routes[i].forEach(r => drawRoute(r, 1, linger * live, t, 1));
       army.count = cnt; army.instanceMatrix.needsUpdate = true; army.instanceColor.needsUpdate = true;
       // battle: a flash on arrival, then fire, smoke and embers that burn on while the event is current
       let fl = 0, burn = 0, site = null;
       if (B.battle && f > .74) { site = B.battle; fl = THREE.MathUtils.smoothstep(f, .78, .88) * (1 - THREE.MathUtils.smoothstep(f, .92, 1.0)); burn = THREE.MathUtils.smoothstep(f, .76, .9); }
       else if (A.battle && f < .45) { site = A.battle; burn = 1 - THREE.MathUtils.smoothstep(f, .2, .45); }
       if (site && events[site === B.battle && f > .74 ? i + 1 : i].fire === false) burn *= .0;
-      fl = 0; burn = 0; site = null; // eve8: no fires or battle FX
+      if (api.quiet) { fl = 0; burn = 0; site = null; }
+      fl *= live; burn *= live; if (live < .5) site = null; // eve9: fires and battle FX only in History (faded)
       if (site && poiObjs[site]) {
         const p = poiObjs[site].mesh.position; flash.position.set(p.x, p.y + 1.5, p.z); flashLight.position.set(p.x, p.y + 3, p.z);
         battleFire.position.set(p.x, p.y + .2, p.z); fireRing.forEach(fr => { fr.position.copy(p).add(fr.userData.off); fr.position.y = groundAt(fr.position.x + group.position.x, fr.position.z + group.position.z) - group.position.y + .1; });

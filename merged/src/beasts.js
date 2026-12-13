@@ -122,6 +122,7 @@ export async function createBeasts({ world, statue, history }) {
         it.holder.rotation.y = FIXED_YAW - it.face + (it.hYaw || 0); // v19: fixed yaw, never re-aimed at the camera; v19b: hYaw turns each beast to face the same way as the lion (History only)
         it.holder.visible = true; it.grounded = false;
         slideTo(it, 0, hShown ? .35 : .15, 1); // rise in (sx 1→0)
+        { const bid = want; setTimeout(() => { if (hShown === bid) dispatchEvent(new CustomEvent('beast:rise', { detail: { id: bid } })); }, (hShown ? .35 : .15) * 1000); } // eve9: History roar cue = the moment this beast starts to come up
         const d = mkDust(it); d.material.opacity = 0; d.scale.set(10, 4, 1);
       }
       hShown = want;

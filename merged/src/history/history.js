@@ -219,6 +219,7 @@ export async function createHistory({ world, statue, director, params }) {
 
   function hideCaps(hide) { try { const st = window.__statue || statue; if (!st) return; st.root && st.root.traverse(o => { if (o.isMesh && /^cap_/.test(o.name || '')) { o.visible = !hide ? true : false; if (hide && o.material) { const m = o.material; if (m.color) m.color.setHex(0x140e0a); if ('emissive' in m) m.emissive.setHex(0x000000); if (m.userData && m.userData.capU && m.userData.capU.uGlow) m.userData.capU.uGlow.value.setRGB(0,0,0); m.envMapIntensity = 0; m.needsUpdate = true; } } }); } catch (e) {} }
   function enter(instant) { if (world.topKey) { gsap.killTweensOf(world.topKey); world.topKey.intensity = 0; }
+    gsap.to(map.uniforms.uPlain, { value: 0, duration: 1.4, ease: 'sine.inOut', overwrite: true }); // eve9: the full lit map fades in
     st.active = true; document.body.classList.add('history'); director.historyMode = true; director.ui.hidePanel(); root.classList.add('on'); hideCaps(true);
     window.__sheetClosed = false; st._coIntro = false; curEv = -1; api.spokenAt = null; clearTimeout(api._narrT); api._narrTok++;
     setFree(params.has('free') && instant); setS(st.s);
@@ -243,6 +244,7 @@ export async function createHistory({ world, statue, director, params }) {
     else if (st.intro >= 1) { directed(st.s); world.camera.position.copy(goalP); world.controls.target.copy(goalT); }
   }
   function exit() {
+    gsap.to(map.uniforms.uPlain, { value: 1, duration: 1.4, ease: 'sine.inOut', overwrite: true }); // eve9: back to the plain dim map
     clearTimeout(api._autoplayT); api._autoplayT = null; api._autoplayPending = false; pause(); closeEvidence(); gsap.killTweensOf(st); st.active = false; st.intro = 1; document.body.classList.remove('history'); director.historyMode = false; root.classList.remove('on'); hideCaps(false); setFree(false); world.controls.enabled = true;
     director.list.forEach(sec => gsap.to(sec.userData, { hl: 0, dim: 0, duration: .8, overwrite: 'auto' })); director.assemble(); drone.mute();
     
