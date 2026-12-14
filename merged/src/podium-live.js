@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve20l';
+const V = '20261214eve20m';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -376,7 +376,7 @@ body.prophecy #vctrl{width:300px}
 
 // ---- intro (History-crawl style, plays once after the podium has risen; "Intro" replays it; Skip / Esc close)
 const IN = { eyebrow: 'The Prophetic Timeline · Daniel 2, 7, 8, 9', title: 'Times and Seasons', ref: '“He changeth the times and the seasons: he removeth kings, and setteth up kings.” — Daniel 2:21',
-  paras: ['Daniel saw kingdoms rise and fall long before they came, and heard time measured in days, weeks and years. Each ring here is one of those prophecies. Turn them, line them up, and see where they meet.', 'Step with ◂ ▸ or the year chips, press Play to let time run, and click any ring for its story.'] };
+  paras: ['Daniel saw kingdoms rise and fall long before they came, and heard time measured in days, weeks and years. Each ring here is one of those prophecies. Turn them, line them up, and see where they meet.', 'Step with ◂ ▸ or the marks on the timeline, press Play to let time run, and click any ring for its story.'] };
 const introEl = document.createElement('div'); introEl.id = 'pm-intro'; introEl.setAttribute('aria-live', 'polite');
 introEl.innerHTML = `<div class="pl-view"><div class="pl-roll"><div class="pl-eyebrow"></div><h2 class="pl-title"></h2><div class="pl-ref"></div><div class="pl-paras">${IN.paras.map(() => '<p></p>').join('')}</div></div></div><div class="pl-ui"><div class="pl-bar"><i></i></div><button class="pl-skip" type="button">Skip intro ›</button></div>`;
 introEl.querySelector('.pl-eyebrow').textContent = IN.eyebrow; introEl.querySelector('.pl-title').textContent = IN.title; introEl.querySelector('.pl-ref').textContent = IN.ref;
@@ -489,3 +489,33 @@ import('./podium-conn.js?v=' + V).then(C => C.initConnectors(ab, ui)).catch(e =>
     const els = { eyebrow: tl.querySelector('.eyebrow'), h1: tl.querySelector('h1'), sub: tl.querySelector('.sub') };
     if (!orig) { orig = {}; for (const k in els) if (els[k]) orig[k] = els[k].textContent; }
     for (const k in els) if (els[k]) els[k].textContent = on ? tr(PT[k]) : orig[k]; }, 200); }
+// eve20: the stacked years column is gone. Stops are ticks on the timeline under the stage (diamond playhead = the slider thumb);
+// hovering a tick shows a diamond outline + its label, clicking jumps there; arrows/space unchanged. Top-left keeps Replay intro with Connections right under it.
+{ const st = document.createElement('style'); st.textContent = `
+#pm-ui .chips{bottom:auto!important;width:150px;overflow:visible;padding:8px}
+#pm-ui .chips button[data-y]{display:none!important}
+#pm-ui .bar .row{position:relative}
+#pm-ui .bar input[type=range]{position:relative;z-index:1}
+#pm-ui .bar input[type=range]::-webkit-slider-thumb{width:13px;height:13px;margin-top:-5.5px}
+#pm-ui .pm-tl{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:0}
+#pm-ui .pm-tl i{position:absolute;top:4px;width:1px;height:10px;margin-left:-.5px;background:rgba(232,194,122,.5)}
+#pm-ui .pm-tl i.on{background:#f3d48e;height:12px;top:3px}
+#pm-ui .pm-tk{position:absolute;left:0;right:0;bottom:100%;height:22px;pointer-events:none;z-index:2}
+#pm-ui .pm-tk button{position:absolute;bottom:0;width:14px;height:22px;margin-left:-7px;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;cursor:pointer;pointer-events:auto}
+#pm-ui .pm-tk button::before{content:'';position:absolute;left:50%;bottom:-15px;width:11px;height:11px;margin-left:-6.5px;border:1px solid #f3d48e;transform:rotate(45deg);opacity:0;transition:opacity .15s;pointer-events:none}
+#pm-ui .pm-tk button::after{content:attr(data-l);position:absolute;left:50%;bottom:24px;transform:translateX(-50%);white-space:nowrap;font:400 11px Cinzel,serif;letter-spacing:.12em;text-transform:uppercase;color:#f3e6cc;background:rgba(8,5,3,.82);padding:4px 7px;opacity:0;transition:opacity .15s;pointer-events:none}
+#pm-ui .pm-tk button:hover::before,#pm-ui .pm-tk button:focus-visible::before,#pm-ui .pm-tk button:hover::after,#pm-ui .pm-tk button:focus-visible::after{opacity:1}
+#pm-ui .pm-tk button.on::after{opacity:.9;color:#e8c27a}
+@media (max-width:600px){#pm-ui .chips{width:auto}}`; document.head.appendChild(st);
+  const row = bar.querySelector('.row'), tl = document.createElement('div'), tk = document.createElement('div'); tl.className = 'pm-tl'; tk.className = 'pm-tk'; tk.setAttribute('role', 'group'); tk.setAttribute('aria-label', 'Prophecy stops');
+  const trT = s => { try { return (window.__tr && window.__tr(s)) || s; } catch (e) { return s; } };
+  const pos = y => `calc(6.5px + (100% - 13px) * ${((fOf(y) - F0) / (F1 - F0)).toFixed(5)})`;
+  const lines = [], btns = [];
+  for (const [y, t] of CHIPS) { const i = document.createElement('i'); i.style.left = pos(y); tl.appendChild(i); lines.push(i);
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.y = y; b.dataset.l = t; b.style.left = pos(y); b.setAttribute('aria-label', t); const lab = () => { const v = trT(t); b.dataset.l = v; b.setAttribute('aria-label', v); }; b.addEventListener('mouseenter', lab); b.addEventListener('focus', lab); setTimeout(lab, 1500);
+    b.addEventListener('click', () => { state.playing = false; setPlay(false); setYear(y); if (state.target === 0) setMode(true); armEraRoar(); }); tk.appendChild(b); btns.push(b); }
+  row.append(tl, tk);
+  let last = -9; setInterval(() => { let k = -1; for (let j = 0; j < CHIPS.length; j++) if (Math.abs(CHIPS[j][0] - state.year) < .5) k = j; if (k === last) return; last = k; lines.forEach((e, j) => e.classList.toggle('on', j === k)); btns.forEach((e, j) => { e.classList.toggle('on', j === k); if (j === k) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current'); }); }, 150);
+  // Connections panel sits directly under Replay intro
+  setInterval(() => { const c = document.getElementById('pm-conn'); if (!c || window.innerWidth <= 600) return; const r = chipsEl.getBoundingClientRect(); if (!r.height) return; c.style.left = r.left + 'px'; c.style.top = Math.round(r.bottom + 8) + 'px'; }, 250);
+}
