@@ -634,6 +634,31 @@
    ]
   },
   {
+   "year": -301,
+   "date": "323–301 BC",
+   "title": "Four Kingdoms from One",
+   "territory": "diadochi",
+   "metal": "belly",
+   "era": "Greece",
+   "text": "Alexander's generals fight over his empire for twenty years. At Ipsus in 301 BC Antigonus falls, and four kingdoms remain: Cassander in Macedonia, Lysimachus in Thrace and Asia Minor, Seleucus in Syria and the East, Ptolemy in Egypt.",
+   "verse": "Daniel 8:22 — “…four kingdoms shall stand up out of the nation, but not in his power.”",
+   "pois": [
+    "pella",
+    "antioch",
+    "alexandria",
+    "babylon"
+   ],
+   "battle": null,
+   "cam": {
+    "lon": 37.0,
+    "lat": 34.0,
+    "dist": 205,
+    "pitch": 48,
+    "yaw": 0
+   },
+   "routes": []
+  },
+  {
    "year": -168,
    "date": "168 BC",
    "title": "Pydna",
