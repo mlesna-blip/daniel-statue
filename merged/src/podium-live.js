@@ -481,3 +481,11 @@ if (window.__prophecyWant) { window.__prophecyWant = false; enter(); }
 import('./podium-conn.js?v=' + V).then(C => C.initConnectors(ab, ui)).catch(e => console.warn('connectors', e));
 // eve19: the stacked years column (and the Connections panel) sit BEHIND the narrator and language pop-ups
 { const s = document.createElement('style'); s.textContent = `body.prophecy #vctrl{z-index:40}`; document.head.appendChild(s); }
+// eve20: the top-left title lockup speaks for the Prophecy page while it is active (History / main keep theirs)
+{ const PT = { eyebrow: 'The Book of Daniel', h1: 'The Prophetic Timeline', sub: '“There is a God in heaven that revealeth secrets” · Daniel 2:28' };
+  const tr = s => { try { const t = window.__tr && window.__tr(s); return t || s; } catch (e) { return s; } };
+  let orig = null, was = null;
+  setInterval(() => { const tl = document.querySelector('#ui .title'); if (!tl) return; const on = document.body.classList.contains('prophecy'); if (on === was) return; was = on;
+    const els = { eyebrow: tl.querySelector('.eyebrow'), h1: tl.querySelector('h1'), sub: tl.querySelector('.sub') };
+    if (!orig) { orig = {}; for (const k in els) if (els[k]) orig[k] = els[k].textContent; }
+    for (const k in els) if (els[k]) els[k].textContent = on ? tr(PT[k]) : orig[k]; }, 200); }
