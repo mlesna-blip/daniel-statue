@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261213eve19c';
+const V = '20261213eve19d';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -387,7 +387,7 @@ const introSeen = () => { try { return localStorage.getItem('dan2-prophecy-intro
 let arrived = null, lift = 0, liftT = -1e9, wantIntro = false;
 const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // controllable beam (for the cross later): window.__prophecy.beam({ color, intensity, hair })
 // eve12: short KJV voiceovers on arrival at the main stops (EN only; Daniel's voice when Daniel narrates, otherwise the scripture reader)
-const VO = { '-625': 'p-dream', '-605': 'p-babylon', '-539': 'p-persia', '-331': 'p-greece', '-168': 'p-rome', 27: 'p-baptism', 31: 'p-cross', 476: 'p-divided', 2120: 'p-stone' };
+const VO = { '-625': 'p-dream', '-605': 'p-babylon', '-539': 'p-persia', '-331': 'p-greece', '-168': 'p-rome', 27: 'p-baptism', 31: 'p-cross', 70: 'p-temple70', 476: 'p-divided', 538: 'p-y538', 1844: 'p-y1844', 2120: 'p-stone' };
 function stopVO(y) { const key = VO[y], n = window.v7 && window.v7.narr; if (!key || !n || !n.on || muted || (window.__LANG || 'en') !== 'en') return; const who = n.guide === 'daniel' ? 'daniel' : 'bible';
   if (y === -625 && (intro.on || (wantIntro && !introSeen()))) return; /* eve17: the intro voiceover replaces the Dream line on first entry */
   const go = () => { if (PM.active && state.year === y) { (window.__voLog = window.__voLog || []).push([Math.round(performance.now()), key, Math.round(window.__roarAt || 0)]); n.speak('', key, who); } };
@@ -406,7 +406,7 @@ let crossA = null, crossFading = false; setInterval(() => { const on = !!(crossA
 function arrive(y, how) { if (VO[y] !== undefined && how !== 'drag') stopVO(y); if (y === 31) { darkT = performance.now(); if (!crossA || crossA.paused) { crossA = playSfx(CRUX, .8); } ['crossRumble', 'crossVeil'].forEach(k => { if (PM_SOUNDS[k]) playSfx(Object.assign(new Audio(PM_SOUNDS[k]), { preload: 'auto' }), .8); }); } dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
   if (y === 27) liftT = performance.now();
   if (y >= 2120 && !(arrive.prev >= 2120) && window.__stoneSfx) window.__stoneSfx(); arrive.prev = y; /* eve16: only on entering the stone section */ // eve10: the stone strike when the timeline reaches The Stone (step, chip or Play)
-  if (how !== 'play' && CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era, stopY: y });
+  if (CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era, stopY: y });
   else if (pinned && pinned.stopY != null && pinned.stopY !== y) closeCard(); } // eve10: a stop's card no longer lingers at the next stop (AD 31 card was still open at AD 70)
 let arrivedHow = 'step'; ui.addEventListener('click', e => { if (e.target.closest('[data-y],[data-a=prev],[data-a=next]')) arrivedHow = 'step'; }, true);
 // eve9: the cross of light belongs to the AD 31 stop only: it fades in once the drum has arrived on AD 31, and fades out as soon as the timeline moves on (next stop / Play) or back
