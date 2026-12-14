@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261208v26';
-import { createPlume, createFire } from './fire.js?v=20261208v26';
+import { createPlume, createFire } from './fire.js?v=20261214eve20l';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -164,18 +164,18 @@ export function createWorld(container) {
   for (let i = 0; i < 160; i++) { const a = rnd() * 6.283, r = 4 + rnd() * 22 * rnd(); const side = i % 2 ? 8 : -8; d.position.set(side + Math.cos(a) * r, PLAT_TOP + .1, 3 + Math.sin(a) * r); const s = .25 + rnd() * .9; d.scale.set(s, s * .6, s); d.rotation.set(rnd() * 3, rnd() * 3, 0); d.updateMatrix(); rub.setMatrixAt(i, d.matrix); rub.setColorAt(i, new THREE.Color().setHSL(.06, .15 + rnd() * .1, .07 + rnd() * .07)); }
   rub.castShadow = rub.receiveShadow = true; scene.add(rub);
 
-  // braziers flanking the statue: fire light on the feet and paving, ritual smoke
-  const fires = []; const brazierLights = []; let world_citySmoke = null;
+  // braziers flanking the statue: fire light on the feet and paving
+  const fires = []; const brazierLights = [];
   const bowlGeo = mergeGeometries([new THREE.CylinderGeometry(2.6, 1.2, 1.6, 16).translate(0, 5.6, 0), new THREE.CylinderGeometry(.35, .5, 5, 8).translate(0, 2.5, 0), new THREE.CylinderGeometry(1.6, 2, .5, 12).translate(0, .25, 0)]);
   const bronze = new THREE.MeshStandardMaterial({ color: 0x4a3020, metalness: .8, roughness: .45, envMap, envMapIntensity: .6 });
   for (const [x, z] of [[-66, 19], [66, 19], [-66, -63], [66, -63]]) {
     const b = new THREE.Mesh(bowlGeo, bronze); b.position.set(x, PLAT_TOP, z); b.castShadow = true; scene.add(b);
-    const f = createFire({ scale: .9, flames: 70, smoke: 50, embers: 30, smokeColor: 0x241c17, wind: .3 }); f.position.set(x, PLAT_TOP + 6.2, z); f.userData.set(1); scene.add(f); fires.push(f);
+    const f = createFire({ scale: .9, flames: 70, embers: 30 }); f.position.set(x, PLAT_TOP + 6.2, z); f.userData.set(1); scene.add(f); fires.push(f);
     const L = new THREE.PointLight(0xff8a3a, 0, 85, 1.8); L.position.set(x, PLAT_TOP + 9.8, z); scene.add(L); brazierLights.push(L);
   }
   brazierLights[0].castShadow = false;
 
-  // Babylon in the distance: silhouettes, a soft glow from behind, torches and slow ritual smoke
+  // Babylon in the distance: silhouettes, a soft glow from behind, torches
   const walls = babylonWalls(); scene.add(walls);
   const gc = document.createElement('canvas'); gc.width = 256; gc.height = 128; const gx = gc.getContext('2d'); const gimg = gx.createImageData(256, 128);
   for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) { const u = x / 255, v = 1 - y / 127; const hz = Math.pow(Math.sin(Math.PI * u), 2.2) * (.75 + .25 * Math.sin(u * 19) * Math.sin(u * 7)); const vt = Math.exp(-Math.pow((v - .32) / .2, 2)) * Math.min(1, v / .1); const a = hz * vt; const i = (y * 256 + x) * 4; gimg.data[i] = 255; gimg.data[i + 1] = 130; gimg.data[i + 2] = 50; gimg.data[i + 3] = a * 255; }
@@ -197,23 +197,7 @@ export function createWorld(container) {
     vertexShader: `attribute float ph, sz; uniform float uTime, uPx; varying float vF; void main(){ float k = fract(ph*.6180339); float f; vec3 pp = position; /* v18: livelier city fires, by kind */ if (k < .38) { f = .8 + .1*sin(uTime*6.3+ph) + .07*sin(uTime*11.7+ph*1.7) + .05*sin(uTime*2.9+ph*2.3); f *= .8 + .2*smoothstep(-.7, .6, sin(uTime*.55+ph*5.)); } else if (k < .62) { f = .82 + .16*sin(uTime*1.25+ph); } else { f = .9 + .06*sin(uTime*.9+ph) + .03*sin(uTime*2.3+ph*3.); } if (k > .84) { pp.x += sin(uTime*1.3+ph)*1.6; pp.y += sin(uTime*2.1+ph*1.3)*.9; } vF = f; vec4 mv = modelViewMatrix*vec4(pp,1.); gl_PointSize = clamp(sz*uPx/-mv.z*f*1.6, 1.6, 26.); gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D uMap; uniform float uFade; varying float vF; void main(){ vec4 c = texture2D(uMap, gl_PointCoord); gl_FragColor = vec4(c.rgb*vec3(1.6,1.,.6)*vF*1.4, c.a*uFade); }` });
   const torches = new THREE.Points(tg, torchMat); torches.frustumCulled = false; scene.add(torches);
-  // wisps of incense smoke over the city and drifting past the camps
-  const wisps = createPlume({ kind: 'wisp', count: 60, size: 220, height: 180, spread: 60, rate: .012, color: 0x2a1a12, area: [1400, 260], wind: .4 });
-  wisps.position.set(0, 20, -1050); wisps.material.uniforms.uInt.value = .55; scene.add(wisps);
-  const nearWisps = createPlume({ kind: 'wisp', count: 18, size: 60, height: 70, spread: 18, rate: .02, color: 0x1e1814, area: [260, 160], wind: .5 });
-  nearWisps.position.set(0, 2, -120); nearWisps.material.uniforms.uInt.value = .4; scene.add(nearWisps);
-
-  // eve13: three slow plumes of dark smoke rising from the distant city, fading as they climb. One instanced draw call (21 soft billboard quads, all motion in the vertex shader).
-  // Easy off switch: ?nosmoke in the URL, localStorage 'dan2-smoke' = 'off', or world.citySmoke.visible = false at runtime.
-  const citySmoke = (() => { const SPOTS = [[-.3, 22, .95, 0, .6], [.04, 25, .92, 0, 1], [.31, 24, .95, 0, 1.5]] /* eve20: all three dark; small, mid, large (5th value = size) */ /* eve16: three slim faint plumes - two black, one dark grey (4th value) */, PER = 12, N = SPOTS.length * PER; const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv; g.instanceCount = N;
-    const ip = new Float32Array(N * 3), ph = new Float32Array(N), am = new Float32Array(N), sd = new Float32Array(N), sz = new Float32Array(N); let n = 0;
-    SPOTS.forEach(([a, y, amp, gr, ssz = 1], si) => { for (let i = 0; i < PER; i++, n++) { const r = 1060 + si * 6; ip[n * 3] = Math.sin(a) * r + (rnd() - .5) * 12; ip[n * 3 + 1] = y; ip[n * 3 + 2] = -Math.cos(a) * r; ph[n] = (i + rnd() * .5) / PER; am[n] = amp + (gr ? 10 : 0); sd[n] = rnd() * 6.28; sz[n] = ssz; } });
-    g.setAttribute('iPos', new THREE.InstancedBufferAttribute(ip, 3)); g.setAttribute('iPh', new THREE.InstancedBufferAttribute(ph, 1)); g.setAttribute('iAmp', new THREE.InstancedBufferAttribute(am, 1)); g.setAttribute('iSd', new THREE.InstancedBufferAttribute(sd, 1)); g.setAttribute('iSz', new THREE.InstancedBufferAttribute(sz, 1));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 } },
-      vertexShader: 'attribute vec3 iPos; attribute float iPh, iAmp, iSd, iSz; uniform float uTime; varying vec2 vUv; varying float vA, vUk, vG; void main(){ float k = fract(uTime / 80. + iPh); vec3 c = iPos; c.y += k * 200. * mix(1., iSz, .5); c.x += k * k * 60. + sin(uTime * .15 + iSd) * 8. * k; float sz = (46. + k * 76.) * iSz; float gry = step(5., iAmp); vG = gry; vA = (iAmp - gry * 10.) * smoothstep(0., .1, k) * pow(1. - k, 1.5); vUk = k; vUv = uv; vec4 mv = modelViewMatrix * vec4(c, 1.); mv.xy += position.xy * vec2(sz * .8, sz * 2.4); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'varying vec2 vUv; varying float vA, vUk, vG; void main(){ float d = length(vUv - .5) * 2.; float dx = abs(vUv.x - .5) * 2., dy = abs(vUv.y - .5) * 2.; float a = smoothstep(1., .0, dx) * smoothstep(1., .2, dy) * vA; if (a < .002) discard; gl_FragColor = vec4(mix(vec3(.012, .011, .01), vec3(.11, .105, .1), vG), min(a, .92)); }' });
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -6; let off = false; try { off = new URLSearchParams(location.search).has('nosmoke') || localStorage.getItem('dan2-smoke') === 'off'; } catch (e) { } mesh.userData.off = off; mesh.visible = false; scene.add(mesh); return mesh; })();
-  world_citySmoke = citySmoke;
+  // eve20: no smoke on the site (the incense wisps and the city smoke plumes are removed)
 
   // god rays: very faint fan behind the head
   const rays = new THREE.Group(); rays.position.set(0, 112, 0).addScaledVector(SUN_DIR, 260); const rt = rayTexture();
@@ -252,14 +236,14 @@ export function createWorld(container) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .3, .6, .9); composer.addPass(bloom); composer.addPass(new OutputPass());
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); controls.update(); });
 
-  const world = { citySmoke: world_citySmoke, renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 } };
+  const world = { renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 } };
   world.update = function (t, dt) {
     skyMat.uniforms.uTime.value = t; torchMat.uniforms.uTime.value = t; torchMat.uniforms.uPx.value = innerHeight;
     const gy = world.groundAt ? world.groundAt(camera.position.x, camera.position.z) : 0;
     if (camera.position.y < gy + 1.6) camera.position.y = gy + 1.6; // never below the ground or the map relief
     rays.quaternion.copy(camera.quaternion);
     rays.children.forEach(p => { if (p.userData.base) p.material.opacity = p.userData.base * (.85 + .15 * Math.sin(t * p.userData.sp * .4 + p.userData.ph)); });
-    citySmoke.material.uniforms.uTime.value = t; citySmoke.visible = !citySmoke.userData.off && !!(window.__prophecy && window.__prophecy.active); /* eve20: the city smoke now shows only in Prophecy (removed from the main site) */ fires.forEach(f => f.userData.tick(t)); wisps.userData.tick(t); nearWisps.userData.tick(t);
+    fires.forEach(f => f.userData.tick(t));
     brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 125 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
     for (const [p, sp] of [[embers, 1], [ash, .7]].filter(x => x[0])) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + .25) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
     { const hist = document.body.classList.contains('history'); if (hist && !hEmbers.visible) hOrigin.set(1e9, 0, 0); hEmbers.visible = hAsh.visible = hist;
