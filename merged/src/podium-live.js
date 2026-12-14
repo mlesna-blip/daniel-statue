@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261213eve19d';
+const V = '20261213eve19e';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -466,3 +466,7 @@ if (window.__prophecyWant) { window.__prophecyWant = false; enter(); }
 
 // eve7c: History empire -> phi of the empire's centre on the ring
 { const mk = { head: 'babylon', chest: 'persia', belly: 'greece', legs: 'rome', feet: 'divided' }; for (const m in mk) { const k = ab.KING.find(q => q.id === mk[m]); HMAP[m] = (ab.phiOf(k.y0) + ab.phiOf(Math.min(k.y1, 2050))) / 2; } hMid = HMAP.head; }
+
+// eve19: connectors (Symbols to Kingdoms)
+// eve19: the stacked years column (and the Connections panel) sit BEHIND the narrator and language pop-ups
+{ const s = document.createElement('style'); s.textContent = `body.prophecy #vctrl{z-index:40}`; document.head.appendChild(s); }
