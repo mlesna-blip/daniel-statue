@@ -3,10 +3,10 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve20n')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve20n', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve20o')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve20o', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -552, 3.1], ['persia', -524, 2.45], ['ram', -478, 3.0], ['scroll', -415, 2.45], ['alexander', -310, 3.1], ['goat', -240, 3.0], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['feet', 843, 2.9], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve20n'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve20o'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -240,7 +240,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve20n', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve20o', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -588,14 +588,33 @@ function resume() { snapshot(); }
 const lerpA = (a, b, t) => a + (((b - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) * t - Math.PI * t; // shortest-way angle lerp (radians)
 // ---- eve7c: History mode raises ONLY the empire-name ring (L) under the statue's feet and turns it so the empire in focus faces the camera
 const HIST = { on: false, base: 0, ang: null };
-function histEnd() { if (!HIST.on) return; HIST.on = false; const b = built; if (!b) return; b.spin.children.forEach(c => (c.visible = true)); b.key.visible = false; b.key.intensity = 16; b.hpl.visible = false; b.spin.rotation.y = 0; b.rings.forEach(rg => (rg.position.y = 0)); b.root.position.y = TOP - (b.H + .03); statue.position.y = HIST.base; HIST.ang = null; }
+// eve20: History spotlight - the panel in focus is lit from above by the existing History spot (hpl: tight cone, soft penumbra), the other
+// panels dim through a lerped colour multiplier on the raised ring's materials (shader patch, angle-based), plus a faint additive light cone.
+const HDIM = { uF0: { value: 0 }, uF1: { value: .5 }, uDim: { value: 0 } }; let hdimTo = [0, .5], hcone = null;
+function hdimPatch(Lg) { Lg.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (!m || m.userData.hdim || !m.isMeshStandardMaterial) return; m.userData.hdim = 1; const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); Object.assign(sh.uniforms, HDIM);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vHdLp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHdLp = position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHdLp; uniform float uF0, uF1, uDim;\nfloat hdimIn() { float a = atan(vHdLp.x, vHdLp.y); if (a < 0.) a += 6.2831853; return smoothstep(uF0 - .045, uF0 + .045, a) * (1. - smoothstep(uF1 - .045, uF1 + .045, a)); }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat hdK = hdimIn(); diffuseColor.rgb *= mix(1. - .62 * uDim, 1. + .1 * uDim, hdK);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(1. - .75 * uDim, 1. + .15 * uDim, hdK);'); };
+  const ck = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ''; m.customProgramCacheKey = () => ck() + '|hdim'; m.needsUpdate = true; }); }); }
+function hdimCone(b) { if (hcone) return hcone; const g = new THREE.CylinderGeometry(3.5, 16, 1, 48, 1, true); g.translate(0, -.5, 0);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uO: { value: 0 } },
+    vertexShader: 'varying float vY; varying float vE; void main(){ vY = -position.y; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.); vE = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uO; varying float vY; varying float vE; void main(){ float a = smoothstep(.05, .7, vY) * (1. - smoothstep(.8, 1., vY)) * pow(vE, 1.6); gl_FragColor = vec4(vec3(1., .82, .58) * a * uO, 1.); }' });
+  hcone = new THREE.Mesh(g, m); hcone.renderOrder = 41; hcone.frustumCulled = false; hcone.visible = false; add(hcone); return hcone; }
+function histEnd() { if (!HIST.on) return; HIST.on = false; const b = built; if (!b) return; b.spin.children.forEach(c => (c.visible = true)); b.key.visible = false; b.key.intensity = 16; b.hpl.visible = false; HDIM.uDim.value = 0; if (hcone) hcone.visible = false; b.spin.rotation.y = 0; b.rings.forEach(rg => (rg.position.y = 0)); b.root.position.y = TOP - (b.H + .03); statue.position.y = HIST.base; HIST.ang = null; }
 // hr 0..1 = how far the ring has risen; mid = phi (deg on the drum scale) of the empire in focus; dt for the turn smoothing
 function histApply(hr, mid, dt) { if (!built || (REST === false)) return; const b = built, H = b.H;
   if (hr <= .0005 && !HIST.on) return; if (SNAP) return; // Prophecy owns the podium while it is rising/active
   const Lg = b.rings.find(r => r.userData.rid === 'L');
-  if (!HIST.on) { HIST.on = true; HIST.base = statue.position.y; b.spin.children.forEach(c => (c.visible = c === Lg || c === b.core)); }
+  if (!HIST.on) { HIST.on = true; HIST.base = statue.position.y; b.spin.children.forEach(c => (c.visible = c === Lg || c === b.core)); hdimPatch(Lg); hdimCone(b); }
   if (HIST.ang === null) HIST.ang = mid; else { const d = ((mid - HIST.ang + 540) % 360) - 180; const k = 1 - Math.exp(-dt * 2.6); HIST.ang += d * k; if (Math.abs(d) < .02) HIST.ang = mid; } // shortest way round, eased
-  b.key.visible = hr > .05; b.key.intensity = 16 * Math.min(1, hr) * .85; b.hpl.visible = hr > .05; b.hpl.intensity = 15 * Math.min(1, hr); // soft key on the raised ring while History runs
+  b.key.visible = hr > .05; b.key.intensity = 16 * Math.min(1, hr) * .5; b.hpl.visible = hr > .05; b.hpl.intensity = 46 * Math.min(1, hr); // soft key on the raised ring while History runs (eve20: key lower, the spot carries the focus)
+  { const yT = TOP - .03 + hr * (L_H + .03) - L_H * .5; b.hpl.position.set(0, yT + L_H * .5 + 64, CZ + R_L + 30); b.hpl.target.position.set(0, yT - 1, CZ + R_L); b.hpl.angle = THREE.MathUtils.degToRad(13); b.hpl.penumbra = .7;
+    const kq = KING.find(k => mid >= phiOf(k.y0) - .01 && mid <= phiOf(Math.min(k.y1, 2200)) + .01) || KING[0]; hdimTo = [phiOf(kq.y0) * D2R, phiOf(Math.min(kq.y1, 2200)) * D2R];
+    const kk = 1 - Math.exp(-dt * 3.2); HDIM.uF0.value += (hdimTo[0] - HDIM.uF0.value) * kk; HDIM.uF1.value += (hdimTo[1] - HDIM.uF1.value) * kk; HDIM.uDim.value += ((hr > .5 ? 1 : 0) - HDIM.uDim.value) * (1 - Math.exp(-dt * 1.6));
+    if (hcone) { const P = b.hpl.position, T = new THREE.Vector3(0, yT - 3, CZ + R_L + 1.5), d = T.clone().sub(P); hcone.position.copy(P); hcone.scale.set(1, d.length(), 1); hcone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize()); hcone.visible = hr > .05; hcone.material.uniforms.uO.value = .032 * HDIM.uDim.value; } }
   b.spin.rotation.y = -HIST.ang * D2R; Lg.rotation.y = 0;
   Lg.position.y = H - (Lg.userData.y0 + L_H);
   b.root.position.y = TOP - (H + .03) + hr * (L_H + .03); statue.position.y = HIST.base + hr * L_H;
