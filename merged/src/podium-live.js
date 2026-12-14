@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261213eve19e';
+const V = '20261213eve19d';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -429,7 +429,7 @@ const _raf = () => { stopTick(); requestAnimationFrame(_raf); }; requestAnimatio
 const SECMAP = { babylon: 'head', persia: 'chest', greece: 'belly', rome: 'legs', divided: 'feet' }; let litFade = false;
 const darkTick = () => { /* eve12: AD 31 - darkness falls: braziers, ring/scene light and exposure drop, the light cross (not tone-mapped) stays the brightest thing; gentle shake (Matt 27:51), music ducked; light returns after ~9 s or on leaving the stop */
   const now = performance.now(), w = world, cam = w.camera; 
-  const ad31 = PM.active && state.year === 31 && darkT && now - darkT < 9000, iDim = PM.active && intro.on; const want = ad31 || iDim ? 1 : 0; /* eve17: the Prophecy intro dims the scene like AD 31 so the text reads */ const dtD = Math.min(.25, (now - (darkTick.t || now)) / 1000); darkTick.t = now; darkK += (want - darkK) * Math.min(1, dtD * (want ? 2.6 : .9)); /* time-based: ~1 s to fall, ~3 s to return */ if (darkK < .002 && !want) darkK = 0;
+  const ad31 = PM.active && state.year === 31 && darkT && now - darkT < 9000, iDim = PM.active && intro.on; const want = ad31 || iDim ? 1 : 0; /* eve17: the Prophecy intro dims the scene like AD 31 so the text reads */ const dtD = Math.min(.25, (now - (darkTick.t || now)) / 1000); darkTick.t = now; darkK += (want - darkK) * Math.min(1, dtD * (want ? 2.6 : .45)); /* time-based: ~1 s to fall, ~3 s to return; eve19: return ~2x slower */ if (darkK < .002 && !want) darkK = 0;
   if (darkK > 0 && !darkBase) darkBase = { mood: w.mood.level, exp: w.renderer.toneMappingExposure };
   if (darkBase) { w.mood.level = darkBase.mood * (1 - .97 * darkK); w.renderer.toneMappingExposure = darkBase.exp * (1 - .86 * darkK); duckMul = 1 - (ad31 ? .92 : .45) * darkK; if (darkK === 0) { w.mood.level = darkBase.mood; w.renderer.toneMappingExposure = darkBase.exp; duckMul = 1; darkBase = null; } }
   /* eve14: camera shake removed */ };
