@@ -3,10 +3,10 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve20e')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve20e', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve20f')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve20f', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 const ILLS = [['babylon', -583, 3.4], ['wall', -552, 3.1], ['persia', -510, 2.45], ['ram', -478, 3.0], ['scroll', -415, 2.45], ['alexander', -300, 3.1], ['goat', -240, 3.0], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['hands', 900, 3.0], ['feet', 1400, 2.9], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve20e'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve20f'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -240,7 +240,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve20e', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve20f', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -551,22 +551,23 @@ function build() {
   const W70 = rings.find(r => r.userData.rid === 'w70'); let dove = null;
   if (false && W70) { /* eve11: dove relief removed for now */ const u = W70.userData, dh = u.h * .7; dove = reliefBand('dove', u.R + .05, phiOf(27) * D2R, u.y0 + u.h / 2, dh, dh * 1.7); dove.material.color.set(0xc89868); dove.material.displacementScale = .45; W70.add(dove); }
   // merged: cross of light at AD 31 on the main band, as if cast by the beam (additive, soft; shown by apply() only from AD 31 on)
-  const mkCross = (fillA, fillB, dark) => { const c = document.createElement('canvas'); c.width = 512; c.height = 768; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
-    /* eve19: golden cross of light - tall thin vertical beam, shorter crossbar ~1/3 from the top, soft starburst rays from the crossing, broad amber halo, white-hot centre */
-    const cx = 256, cy = 290, top = 70, bot = 690, arm = 118, bar = 22;
-    const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250); halo.addColorStop(0, 'rgba(255,176,84,.7)'); halo.addColorStop(.35, 'rgba(240,140,50,.34)'); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(0, 0, 512, 768);
-    x.save(); x.translate(cx, cy); const N = 36; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2 + (k % 2) * .04, len = (k % 3 === 0 ? 250 : k % 2 ? 150 : 200), wdt = k % 3 === 0 ? .018 : .010; x.rotate(a); const g = x.createLinearGradient(0, 0, len, 0); g.addColorStop(0, 'rgba(255,214,140,.85)'); g.addColorStop(.4, 'rgba(255,180,90,.34)'); g.addColorStop(1, 'rgba(255,160,70,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -wdt * 60); x.lineTo(len, 0); x.lineTo(0, wdt * 60); x.closePath(); x.fill(); x.rotate(-a); } x.restore();
+  const CROSS_W = 512, CROSS_H = 640; /* eve20: canvas aspect matches the plane exactly (no stretch) */
+  const mkCross = () => { const c = document.createElement('canvas'); c.width = CROSS_W; c.height = CROSS_H; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
+    /* eve20: reference proportions - upright ~1.7x the crossbar width, crossbar 1/3 down; visible starburst + broad amber halo, white-hot centre */
+    const cx = 256, top = 70, bot = 570, cy = top + (bot - top) / 3, arm = Math.round((bot - top) / 1.7 / 2), bar = 20;
+    const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250); halo.addColorStop(0, 'rgba(255,180,90,.9)'); halo.addColorStop(.3, 'rgba(240,145,55,.45)'); halo.addColorStop(.7, 'rgba(220,120,40,.12)'); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(0, 0, CROSS_W, CROSS_H);
+    x.save(); x.translate(cx, cy); const N = 40; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2 + (k % 2) * .05, len = (k % 4 === 0 ? 245 : k % 2 ? 150 : 205), wdt = k % 4 === 0 ? 2.4 : 1.4; x.rotate(a); const g = x.createLinearGradient(0, 0, len, 0); g.addColorStop(0, 'rgba(255,225,160,1)'); g.addColorStop(.35, 'rgba(255,190,100,.5)'); g.addColorStop(1, 'rgba(255,160,70,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -wdt); x.lineTo(len, 0); x.lineTo(0, wdt); x.closePath(); x.fill(); x.rotate(-a); } x.restore();
     const beam = (x0, y0, w, h, blur, col) => { x.save(); x.filter = `blur(${blur}px)`; x.fillStyle = col; x.fillRect(x0, y0, w, h); x.restore(); };
-    beam(cx - 34, top, 68, bot - top, 30, 'rgba(255,170,70,.55)'); beam(cx - arm, cy - 30, arm * 2, 60, 30, 'rgba(255,170,70,.5)');
-    beam(cx - bar / 2 - 6, top + 10, bar + 12, bot - top - 20, 12, 'rgba(255,196,110,.8)'); beam(cx - arm + 8, cy - bar / 2 - 5, arm * 2 - 16, bar + 10, 12, 'rgba(255,196,110,.8)');
-    beam(cx - 6, top + 24, 12, bot - top - 48, 4, 'rgba(255,232,180,.95)'); beam(cx - arm + 18, cy - 5, arm * 2 - 36, 10, 4, 'rgba(255,232,180,.95)');
-    const core = x.createRadialGradient(cx, cy, 0, cx, cy, 70); core.addColorStop(0, 'rgba(255,255,250,1)'); core.addColorStop(.25, 'rgba(255,240,200,.8)'); core.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = core; x.fillRect(cx - 70, cy - 70, 140, 140);
+    beam(cx - 32, top - 6, 64, bot - top + 12, 26, 'rgba(255,170,70,.55)'); beam(cx - arm - 6, cy - 32, arm * 2 + 12, 64, 26, 'rgba(255,170,70,.55)');
+    beam(cx - bar / 2 - 6, top + 4, bar + 12, bot - top - 8, 10, 'rgba(255,196,110,.85)'); beam(cx - arm + 4, cy - bar / 2 - 6, arm * 2 - 8, bar + 12, 10, 'rgba(255,196,110,.85)');
+    beam(cx - 5, top + 16, 10, bot - top - 32, 3, 'rgba(255,236,190,.95)'); beam(cx - arm + 14, cy - 5, arm * 2 - 28, 10, 3, 'rgba(255,236,190,.95)');
+    const core = x.createRadialGradient(cx, cy, 0, cx, cy, 64); core.addColorStop(0, 'rgba(255,255,250,1)'); core.addColorStop(.3, 'rgba(255,240,200,.85)'); core.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = core; x.fillRect(cx - 64, cy - 64, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const crossH = 15.6, mkG = d => { const g = new THREE.PlaneGeometry(crossH * 512 / 768 * d, crossH * d); g.translate(0, yL + L_H * .58, 0); return g; }; /* eve19: +25% and lower, still above the ROME label */ /* eve17: bigger, flat, centred on the beam but floating in front of it (between the beam and the viewer) */ /* eve16: floats just off the ring above the ROME name (turns with the ring), away from the beam */ // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
+  const crossH = 15.6, mkG = d => { const g = new THREE.PlaneGeometry(crossH * CROSS_W / CROSS_H * d, crossH * d); g.translate(0, yL + L_H * .66, 0); return g; }; /* eve20: crossing point sits above the raised ROME title */ /* eve19: +25% and lower, still above the ROME label */ /* eve17: bigger, flat, centred on the beam but floating in front of it (between the beam and the viewer) */ /* eve16: floats just off the ring above the ROME name (turns with the ring), away from the beam */ // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
   const crossFix = new THREE.Group(); crossFix.position.z = R_L + 7.5; stack.add(crossFix);
   const lightCross = new THREE.Mesh(mkG(1), new THREE.MeshBasicMaterial({ map: mkCross('rgba(255,240,210,.95)', '#ffffff'), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
   const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; under.userData.off = true; crossFix.add(under); lightCross.userData.under = under;
-  lightCross.material.color.setRGB(1.55, 1.35, 1.05); /* eve17: brighter (not tone-mapped, additive) */ lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
+  lightCross.material.color.setRGB(1.35, 1.15, .9); /* eve17: brighter (not tone-mapped, additive) */ lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
   return { root, spin, H, mk, mkGlow, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL, core };
