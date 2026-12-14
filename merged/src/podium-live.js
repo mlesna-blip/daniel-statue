@@ -53,7 +53,7 @@ const css = document.createElement('style'); css.textContent = `
 @media (max-width:700px){#pm-ui .pm-hint{display:none}#pm-ui .yr{min-width:90px;font-size:20px}}
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
-const CHIPS = [[-625, 'The Dream'], [-605, '605 BC'], [-586, '586 BC'], [-539, '539 BC'], [-457, '457 BC'], [-331, '331 BC'], [-323, '323 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [34, 'AD 34'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
+const CHIPS = [[-625, 'The Dream'], [-605, '605 BC'], [-586, '586 BC'], [-539, '539 BC'], [-480, '480 BC'], [-457, '457 BC'], [-331, '331 BC'], [-323, '323 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [34, 'AD 34'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [843, 'AD 843'], [1496, 'AD 1496'], [1798, 'AD 1798'], [1844, 'AD 1844'], [2026, 'AD 2026'], [2120, 'The Stone']];
 ui.innerHTML = `<div class="bar off"><div class="row"><div class="yr" hidden></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div></div>
 <div class="chips off" role="group" aria-label="Prophecy stops"><button data-a="intro" class="pm-replay" type="button" title="Replay intro" aria-label="Replay intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/></svg><span>Replay intro</span></button>${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}</div>
 <div class="pm-hint">Click a ring for details · drag a ring to turn it · drag elsewhere to orbit · ← → step · Space plays</div><button class="pm-snd" title="Music on/off" hidden>♪ Sound on</button>`;
@@ -397,7 +397,7 @@ const introSeen = () => { try { return localStorage.getItem('dan2-prophecy-intro
 let arrived = null, lift = 0, liftT = -1e9, wantIntro = false;
 const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // controllable beam (for the cross later): window.__prophecy.beam({ color, intensity, hair })
 // eve12: short KJV voiceovers on arrival at the main stops (EN only; Daniel's voice when Daniel narrates, otherwise the scripture reader)
-const VO = { '-625': 'p-dream', '-605': 'p-babylon', '-539': 'p-persia', '-331': 'p-greece', '-168': 'p-rome', 27: 'p-baptism', 31: 'p-cross', 70: 'p-temple70', 476: 'p-divided', 538: 'p-y538', 1844: 'p-y1844', 2120: 'p-stone' };
+const VO = { '-625': 'p-dream', '-605': 'p-babylon', '-539': 'p-persia', '-480': 'p-ram', '-457': 'p-y457', '-331': 'p-greece', '-168': 'p-rome', 27: 'p-baptism', 31: 'p-cross', 70: 'p-temple70', 476: 'p-y476', 538: 'p-y538', 843: 'p-y843', 1496: 'p-divided', 1798: 'p-y1798', 1844: 'p-y1844', 2120: 'p-stone' };
 function stopVO(y) { const key = VO[y], n = window.v7 && window.v7.narr; if (!key || !n || !n.on || muted || (window.__LANG || 'en') !== 'en') return; const who = n.guide === 'daniel' ? 'daniel' : 'bible';
   if (y === -625 && (intro.on || (wantIntro && !introSeen()))) return; /* eve17: the intro voiceover replaces the Dream line on first entry */
   const go = () => { if (PM.active && state.year === y) { (window.__voLog = window.__voLog || []).push([Math.round(performance.now()), key, Math.round(window.__roarAt || 0)]); n.speak('', key, who); } };
