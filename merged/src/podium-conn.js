@@ -28,10 +28,10 @@ const GROUPS = {
     [['d7', -249.5], ['L', 'greece']], [['d8', -249.5], ['L', 'greece']], // leopard, goat (and its four horns: one label) -> Greece
   ] },
   time: { label: 'Prophetic Timelines', links: [
-    [['L', -415, 'ill'], ['w70', -215]],                  // decree of 457 BC (scroll) -> the 70 weeks
-    [['L', -415, 'ill'], ['L', 27, 'ill'], 1],            // -> baptism AD 27 (Messiah the Prince, Dan 9:25)
-    [['L', -415, 'ill'], ['L', 31, 'cross'], 1],          // -> the cross AD 31 (midst of the week, Dan 9:27)
-    [['L', -415, 'ill'], ['L', 1844, 'ill'], 1],          // -> the 2,300 days end AD 1844 (Dan 8:14)
+    [['L', -457, 'ill'], ['w70', -215]],                  // decree of 457 BC (scroll) -> the 70 weeks
+    [['L', -457, 'ill'], ['L', 27, 'ill'], 1],            // -> baptism AD 27 (Messiah the Prince, Dan 9:25)
+    [['L', -457, 'ill'], ['L', 31, 'cross'], 1],          // -> the cross AD 31 (midst of the week, Dan 9:27)
+    [['L', -457, 'ill'], ['L', 1844, 'ill'], 1],          // -> the 2,300 days end AD 1844 (Dan 8:14)
   ] },
   kog: { label: 'The Kingdom of God', links: [
     [['d7', 2125], ['L', 'stone'], 1],                    // the Son of man receives the kingdom (Dan 7:13-14) -> the stone kingdom (Dan 2:34-35, 44)
@@ -51,7 +51,9 @@ export function initConnectors(ab, ui) {
     const ring = id => b.rings.find(r => r.userData.rid === id);
     const L = ring('L'); if (!L) return false;
     const P = ([rid, a, where]) => { const rg = ring(rid); if (!rg) return null; const u = rg.userData; let yr = a, h = u.y0 + u.h / 2;
-      if (typeof a === 'string') { const kk = ab.KING.find(q => q.id === a); yr = (kk.y0 + kk.y1) / 2; h = u.y0 + u.h * .62; }
+      if (typeof a === 'string') { const kk = ab.KING.find(q => q.id === a); yr = (kk.y0 + kk.y1) / 2; h = u.y0 + u.h * .62; /* eve21: end at the raised kingdom NAME text */ if (rid === 'L') h = Math.max(h, u.y0 + 12.0 + ((a === 'rome' || a === 'divided') ? 1.1 : 0)); }
+      else if (where === 'ill') { /* eve21: start on the illustration itself */ const im = window.__abIll && window.__abIll.slice().sort((p, q) => Math.abs(p.year - a) - Math.abs(q.year - a)).find(q => Math.abs(q.year - a) < 120); if (im) { yr = im.year; h = u.y0 + 2.7 + im.hu / 2; } }
+      else if (typeof a === 'number') { const il = window.__abIll && window.__abIll.find(q => Math.abs(q.year - a) < 14); if (il) h = u.y0 + 2.7 + il.hu / 2; }
       else if (where === 'ill') h = u.y0 + 4.2; else if (where === 'cross') h = u.y0 + 7.3;
       // eve21: a symbol on a slim ring starts at its engraved TEXT label (recorded by podium-ab while painting), not the middle of the cell
       const lb = rid !== 'L' && typeof a === 'number' && window.__abLbl && (window.__abLbl[rid] || []).find(c => a >= c.y0 && a < c.y1);
@@ -98,7 +100,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false">${g.label}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261214eve21f'); BUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261214eve21g'); BUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { const g = G[btn.dataset.c]; g.on = !g.on; if (g.on && !(window.__v9 && !window.__v9.on)) { try { const a = BUILD.cloneNode(); a.volume = .8; a.play().catch(() => { }); } catch (e) { } } btn.classList.toggle('on', g.on); btn.setAttribute('aria-pressed', String(g.on)); }));
   setInterval(() => { const chips = document.querySelector('#pm-ui .chips'); box.classList.toggle('on-stage', !!(chips && !chips.classList.contains('off') && document.body.classList.contains('prophecy'))); }, 250);
   let warned = false; (function loop() { try { tick(); } catch (e) { if (!warned) { warned = true; console.warn('connectors tick', e); } } requestAnimationFrame(loop); })();
