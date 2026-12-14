@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve21g';
+const V = '20261214eve21h';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -436,7 +436,7 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
   if (still && arrived !== state.year) { arrived = state.year; arrive(state.year, state.playing ? 'play' : arrivedHow); } else if (!still && !state.playing) arrived = rot.tw ? null : arrived;
   /* eve19: the guided Play tour arrives at every stop for real (drum settled), so the old fly-past trigger for AD 27 / 31 / The Stone is gone */
   const el = (performance.now() - liftT) / 1000; lift = el < 0 ? 0 : el < 1.2 ? el / 1.2 : el < 5 ? 1 : Math.max(0, 1 - (el - 5) / 2.5); // gentle rise, hold, fade
-  { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = crossWant(); lc.userData.k += (want - lc.userData.k) * .06; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } b.crossK = lc.userData.k; } }
+  { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = crossWant(); lc.userData.k += (want - lc.userData.k) * .06; if (!want && lc.userData.k < .3) lc.userData.k = 0; /* eve21b: no dim leftover crosses away from AD 31 */ lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } b.crossK = lc.userData.k; } }
   { const ln = b.lightNow; if (ln) { const w = nowWant(); ln.userData.k += (w - ln.userData.k) * .06; ln.material.opacity = Math.min(1, ln.userData.k * 1.25); ln.visible = ln.userData.k > .01; } } /* eve21: present-day figure of light */
   const cw = b.crossK || 0; // AD 31+: the beam warms toward white
   if (b.beamL) { b.beamL.color.copy(BEAM.color).lerp(new THREE.Color(0xfff4e6), .7 * cw); b.beamI = BEAM.intensity * (1 + .8 * lift); b.beamL.intensity = b.beamI * (b.lk ?? 1); }

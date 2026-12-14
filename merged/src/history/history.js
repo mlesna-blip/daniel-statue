@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261214eve21g';
-import { createDrone } from './audio.js?v=20261214eve21g';
+import { createMap } from './map.js?v=20261214eve21h';
+import { createDrone } from './audio.js?v=20261214eve21h';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261214eve21g').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261214eve21h').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -67,7 +67,7 @@ export async function createHistory({ world, statue, director, params }) {
   cardBtn.innerHTML = sheetBtn.querySelector('svg').outerHTML + '<b>Event card</b>'; document.body.appendChild(cardBtn);
   { const c = root.querySelector('.card'); const sync = () => { try { const nd = document.querySelector('#hist .h-ctrl .dd-narr'); const nl = nd && nd.getBoundingClientRect().left; if (nl > 0) document.documentElement.style.setProperty('--ecb-left', Math.round(nl) + 'px'); /* v25: left edge = Narrator button */ } catch (e) { } try { cardBtn.classList.toggle('show', !c.classList.contains('on') && !c.classList.contains('swap') && curEv >= 0); } catch (e) { } }; new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['class'] }); api_sync = sync; }
   // eve20: on desktop the event card never reaches down over the Narrator / language pills (bottom-left): its height is capped to end 14px above them, the content scrolls
-  { const c = root.querySelector('.card'); const fit = () => { try { if (innerWidth <= 600) { c.style.maxHeight = ''; cardBtn.style.bottom = ''; return; } const nd = document.querySelector('#hist .h-ctrl .dd-narr') || document.querySelector('#hist .h-ctrl'); if (!nd) return; const ntop = nd.getBoundingClientRect().top; if (ntop > 0) cardBtn.style.bottom = Math.round(innerHeight - ntop + 16) + 'px'; /* eve21: the reopen tab sits 16px clear above the Narrator pill */ const lim = ntop - 18, top = c.getBoundingClientRect().top; if (!(lim > 0) || !(top >= 0)) return; const mh = Math.max(160, Math.floor(lim - top)) + 'px'; if (c.style.maxHeight !== mh) { c.style.maxHeight = mh; c.style.overflowY = 'auto'; c.style.overscrollBehavior = 'contain'; } } catch (e) { } }; setInterval(fit, 300); addEventListener('resize', fit); }
+  { const c = root.querySelector('.card'); const fit = () => { try { if (innerWidth <= 600) { c.style.maxHeight = ''; cardBtn.style.bottom = ''; return; } const nd = document.querySelector('#hist .h-ctrl .dd-narr') || document.querySelector('#hist .h-ctrl'); if (!nd) return; const ntop = nd.getBoundingClientRect().top; if (ntop > 0) cardBtn.style.bottom = Math.round(innerHeight - ntop + 24) + 'px'; /* eve21: the reopen tab sits ~16px clear above the Narrator pill (measured 8px with +16, the tab's box extends below its layout edge) */ const lim = ntop - 18, top = c.getBoundingClientRect().top; if (!(lim > 0) || !(top >= 0)) return; const mh = Math.max(160, Math.floor(lim - top)) + 'px'; if (c.style.maxHeight !== mh) { c.style.maxHeight = mh; c.style.overflowY = 'auto'; c.style.overscrollBehavior = 'contain'; } } catch (e) { } }; setInterval(fit, 300); addEventListener('resize', fit); }
   cardBtn.addEventListener('click', e => { e.stopPropagation(); window.__sheetClosed = false; const c = q('.card'); c.classList.add('on'); cardBtn.classList.remove('show'); });
   sheetBtn.addEventListener('click', () => { window.__sheetClosed = false; const c = q('.card'); c.classList.add('sheet-on'); c.classList.add('on'); });
   // swipe/close: tap outside or Esc already handled; add a close on second tap of strip area
@@ -196,7 +196,7 @@ export async function createHistory({ world, statue, director, params }) {
     setTimeout(() => {
       q('.c-era').textContent = `${e.era} · ${PART[e.metal]}`;
       q('.c-date').textContent = e.date; try { const st = document.getElementById('ev-strip'); if (st) st.textContent = (e.date || '') + ' · ' + (e.title || ''); } catch (er) {}; q('.c-title').textContent = e.title; const gl = api.guideLine && api.guideLine(idx); q('.c-body').textContent = gl ? gl.text : e.text; q('.c-body').dataset.who = gl ? gl.who : ''; q('.c-verse').textContent = e.verse;
-      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg?v=20261214eve21g`; img.alt = `Relief: ${e.title}`;
+      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg?v=20261214eve21h`; img.alt = `Relief: ${e.title}`;
       const x = evidence[String(e.year)]; q('.ev-btn').style.display = x ? '' : 'none'; q('.conf').textContent = x ? '· ' + (CONF[x.confidence] || '') : '';
       card.dataset.metal = e.metal; api.onCardFill && api.onCardFill(idx, card, e); void card.offsetWidth; card.classList.add('on'); if (matchMedia('(max-width:600px)').matches && !window.__sheetClosed) card.classList.add('sheet-on');
       q('.h-year .y').textContent = e.date; q('.h-year .t').textContent = e.title; root.dataset.metal = e.metal;
