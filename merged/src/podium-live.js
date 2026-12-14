@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve21a';
+const V = '20261214eve21b';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -203,7 +203,7 @@ function grindStop() { grindTimers.forEach(clearTimeout); grindTimers = []; clea
 // v11: primary buttons keep click.mp3; secondary UI (card close X, year chips, the sound toggle) gets the short quiet click-soft.mp3
 const SOFT_VOL = .26;
 ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('pm-snd') || b.closest('.chips') || b.closest('#pm-intro')) playSfx(SFX.soft, SOFT_VOL); else if (!b.classList.contains('x')) playSfx(SFX.click, .55); }, true);
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pm-card .x'); if (b) playSfx(SFX.soft, SOFT_VOL); }, true);
+// eve21: the card X's click now comes from the site-wide close-button handler (main.js)
 // v11: clicking a beast statue roars (ring hits keep priority when the ring is nearer)
 { let dn = null; addEventListener('pointerdown', e => { dn = e.target === cvs && e.button === 0 ? [e.clientX, e.clientY] : null; }, true);
   addEventListener('pointerup', e => { if (!dn || e.target !== cvs) { dn = null; return; } const moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5; dn = null; if (moved || !window.beasts || !window.beasts.pickHit) return;

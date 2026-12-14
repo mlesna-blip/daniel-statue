@@ -73,6 +73,8 @@ export function initConnectors(ab, ui) {
     if (built !== ab.built) { grp = null; built = null; }
     if (!grp && ab.built && !build()) return;
     if (!grp) return;
+    // eve21: connectors belong to Prophecy only - leaving it switches every group off (nothing carries over to History or the other pages)
+    if (!document.body.classList.contains('prophecy') || document.body.classList.contains('history')) { let was = false; for (const id in G) { if (G[id].on) was = true; G[id].on = false; G[id].k = 0; } if (was) box.querySelectorAll('button').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); grp.visible = false; return; }
     let any = false;
     for (const id in G) { const g = G[id], tgt = g.on ? 1 : 0; g.k += (tgt - g.k) * Math.min(1, dt * 1000 / (tgt ? CONN.drawMs / 3 : CONN.fadeMs / 3)); if (!tgt && g.k < .004) g.k = 0; if (tgt && g.k > .996) g.k = 1;
       const e = g.k * g.k * (3 - 2 * g.k), n = g.lines.length; if (g.k > 0) any = true;
