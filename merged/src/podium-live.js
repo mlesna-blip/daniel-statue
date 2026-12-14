@@ -195,7 +195,7 @@ function playSfx(src, vol) { if (muted) return null; const a = src.cloneNode(); 
 function fadeOutSfx(a, ms = 350) { if (!a) return; const v0 = a.volume, t0 = performance.now(); const k = setInterval(() => { const q = (performance.now() - t0) / ms; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(k); a.pause(); active.delete(a); } }, 30); }
 let grindTimers = [];
 // v12: the continuous grind may only run while something is actually turning (a ring tween, Play, a ring being dragged/settling, or the slider follow). Every start path used to leak its own interval (grindStart never cleared the previous loop), so Pause only stopped the newest one.
-const grindMoving = () => !!(rot.tw || state.playing || drag && drag.moved || Object.keys(offTw).length || (follow && Math.abs(ab.phiOf(state.year) - rot.shown) > .01));
+const grindMoving = () => !!(rot.tw || drag && drag.moved || Object.keys(offTw).length || (follow && Math.abs(ab.phiOf(state.year) - rot.shown) > .01));
 function grindStart(n = 1) { grindTimers.forEach(clearTimeout); grindTimers = []; clearInterval(grindStart.loop); grindStart.loop = null; const pick = () => SFX.grind[Math.floor(Math.random() * 5)];
   if (n > 1) grindStart.loop = setInterval(() => { if (!grindMoving()) { grindStop(); return; } if (!muted && ![...active].some(a => /grind/.test(a.src))) playSfx(pick(), .32); }, 1100);
   grindTimers.push(setTimeout(() => playSfx(pick(), n > 1 ? .34 : .5), 0)); if (n > 1) for (let i = 1; i < 3; i++) grindTimers.push(setTimeout(() => playSfx(pick(), .22), 120 + i * (90 + Math.random() * 120))); }
@@ -213,7 +213,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function rotAt(id, now) { const tw = rot.tw; if (!tw) return rot.shown; const el = (now - tw.t0) / 1000; if (!tw.stagger) return rot.shown; const q = (el - tw.delay[id] / 1000) / tw.dur; return q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); }
 let playOn = false; const hist2 = [];
 function playLag(now, stag) { // Play: continuous motion; each ring follows the stack with a small time lag (40-80 ms steps)
-  if (!playOn) { playOn = true; grindStart(2.2); }
+  if (!playOn) { playOn = true; } /* eve20: no grind for Play itself - the tour's ring moves (rot.tw) bring their own, silent at stops */
   hist2.push([now, rot.shown]); while (hist2.length > 2 && hist2[1][0] < now - 1200) hist2.shift();
   let acc = 0; RING_ORDER.forEach((id, i) => { if (i) acc += 40 + ((i * 37) % 40); const t = now - acc; let v = hist2[0][1]; for (let j = 1; j < hist2.length; j++) { if (hist2[j][0] >= t) { const [ta, va] = hist2[j - 1], [tb, vb] = hist2[j]; v = va + (vb - va) * (tb > ta ? (t - ta) / (tb - ta) : 1); break; } v = hist2[j][1]; } stag[id] = v; });
 }
@@ -252,8 +252,8 @@ function tick(now) {
   if (rot.tw) { const tw = rot.tw, el = (now - tw.t0) / 1000; rot.shown = tw.a + (tw.b - tw.a) * easeIO(Math.min(1, el / tw.dur));
     let done = el >= tw.dur;
     if (tw.stagger) { RING_ORDER.forEach(id => { const q = (el - tw.delay[id] / 1000) / tw.dur; stag[id] = q <= 0 ? tw.base[id] : tw.base[id] + (tw.b - tw.base[id]) * easeIO(Math.min(1, q)); if (q < 1) done = false; }); }
-    if (done) { rot.shown = tw.b; rot.tw = null; if (!state.playing) grindStop(); } }
-  else if (follow) { const k = 1 - Math.exp(-dt * 5); rot.shown += (tgt - rot.shown) * k; if (Math.abs(tgt - rot.shown) < .01) { rot.shown = tgt; if (!state.playing) grindStop(); } }
+    if (done) { rot.shown = tw.b; rot.tw = null; grindStop(); } }
+  else if (follow) { const k = 1 - Math.exp(-dt * 5); rot.shown += (tgt - rot.shown) * k; if (Math.abs(tgt - rot.shown) < .01) { rot.shown = tgt; grindStop(); } }
   else if (Math.abs(tgt - rot.shown) > .05) rotTo(tgt);
   if (state.playing) { playLag(now, stag); } else if (playOn) { playOn = false; grindStop(); }
   if (!grindMoving() && (grindStart.loop || grindTimers.length || [...active].some(a => /grind/.test(a.src) && a !== (drag && drag.grind)))) grindStop(); // v12 watchdog: nothing is moving -> no grind
