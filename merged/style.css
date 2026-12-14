@@ -1787,3 +1787,9 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 #hist .h-ctrl.v9 .pp { position: relative; animation: none !important; }
 #hist .h-ctrl.v9 .pp:not(.on)::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; animation: ppbreath3 2.4s ease-in-out infinite; }
 @keyframes ppbreath3 { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,194,122,0); } 50% { box-shadow: 0 0 0 2px rgba(232,194,122,.7), 0 0 18px rgba(255,170,70,.55); } }
+
+/* eve19: top-left title lockup - one left edge, tight rhythm, verse as secondary text */
+#ui .title, #hist .title { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+#ui .title .eyebrow, #hist .title .eyebrow { margin: 0 0 5px -1px; padding: 0; line-height: 1; letter-spacing: .3em; }
+#ui .title h1, #hist .title h1 { margin: 0; padding: 0; line-height: 1; letter-spacing: .1em; text-indent: 0; }
+#ui .title .sub, #hist .title .sub { margin: 7px 0 0 1px; padding: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: 15px; letter-spacing: .06em; line-height: 1.1; color: var(--dim); opacity: .85; }
