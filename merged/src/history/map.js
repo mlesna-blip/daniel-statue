@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFire } from '../fire.js?v=20261214eve20p';
+import { createFire } from '../fire.js?v=20261214eve21a';
 
 // Map: real DEM relief (AWS Terrarium / SRTM+GEBCO), Natural Earth coasts & rivers,
 // historical-basemaps territories as signed-distance fields that morph between keyframes.
@@ -274,9 +274,9 @@ export async function createMap(world, opts = {}) {
       return { ...r, pts, cum, len: cum[cum.length - 1], col, trail, soldiers };
     });
   });
-  // battle fire and embers (eve20: no smoke); a second smoulder for lingering destruction
-  const battleFire = createFire({ scale: 1.9, spread: 2.2, flames: 70, embers: 60 }); battleFire.userData.set(0); group.add(battleFire);
-  const fireRing = []; for (let k = 0; k < 4; k++) { const f = createFire({ scale: 1.3 + hsh(k) * .6, flames: 40, embers: 14 }); f.userData.set(0); f.userData.off = new THREE.Vector3(Math.cos(k * 1.7) * (3 + k * 1.1), 0, Math.sin(k * 1.7) * (2.6 + k * .9)); group.add(f); fireRing.push(f); }
+  // battle fire, smoke and embers; a second smoulder for lingering destruction
+  const battleFire = createFire({ scale: 1.9, spread: 2.2, flames: 70, smoke: 70, embers: 60, smokeColor: 0x3e3024, wind: .5 }); battleFire.userData.set(0); group.add(battleFire);
+  const fireRing = []; for (let k = 0; k < 4; k++) { const f = createFire({ scale: 1.3 + hsh(k) * .6, flames: 40, smoke: 26, embers: 14, smokeColor: 0x34281f }); f.userData.set(0); f.userData.off = new THREE.Vector3(Math.cos(k * 1.7) * (3 + k * 1.1), 0, Math.sin(k * 1.7) * (2.6 + k * .9)); group.add(f); fireRing.push(f); }
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: sprite, color: new THREE.Color(1, .6, .3), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
   flash.scale.setScalar(1); group.add(flash);
   const flashLight = new THREE.PointLight(0xff8a3a, 0, 60, 1.6); group.add(flashLight);

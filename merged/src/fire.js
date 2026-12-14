@@ -52,15 +52,16 @@ export function createPlume({ kind = 'fire', count = 120, size = 1, height = 4, 
   pts.userData.tick = t => { m.uniforms.uTime.value = t; m.uniforms.uPx.value = innerHeight * .9; };
   return pts;
 }
-// A fire = flames + embers, with one shared intensity. (eve20: no smoke anywhere on the site - the smoke plume is gone)
+// A fire = flames + smoke + embers, with one shared intensity.
 export function createFire(opts = {}) {
   const s = opts.scale || 1; const grp = new THREE.Group();
   const sp = opts.spread || 1;
   const fire = createPlume({ kind: 'fire', count: opts.flames || 90, size: 1.5 * s, height: 2.6 * s, spread: .55 * s * sp, rate: 1.1, area: sp > 1 ? [s * sp * .9, s * sp * .7] : null });
+  const smoke = createPlume({ kind: 'smoke', count: opts.smoke || 60, size: 2.6 * s, height: 9 * s, spread: .9 * s * sp, rate: .16, color: opts.smokeColor || 0x1c1714, wind: opts.wind ?? .6 });
   const ember = createPlume({ kind: 'ember', count: opts.embers || 50, size: 1.2 * s, height: 6 * s, spread: 1.2 * s, rate: .35 });
-  grp.add(fire, ember);
-  grp.userData.parts = [fire, ember];
-  grp.userData.set = v => { fire.material.uniforms.uInt.value = v; ember.material.uniforms.uInt.value = Math.min(1, v * 1.3); grp.visible = v > .003; };
+  smoke.position.y = 1.2 * s; grp.add(smoke, fire, ember);
+  grp.userData.parts = [fire, smoke, ember];
+  grp.userData.set = v => { fire.material.uniforms.uInt.value = v; ember.material.uniforms.uInt.value = Math.min(1, v * 1.3); smoke.material.uniforms.uInt.value = Math.min(.85, v * .9); grp.visible = v > .003; };
   grp.userData.tick = t => grp.userData.parts.forEach(p => p.userData.tick(t));
   return grp;
 }
