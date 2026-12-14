@@ -67,7 +67,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   // an irregular set of battles. Every battle event: 605 Carchemish M, 586 Jerusalem N, 539 Babylon N, 334 Granicus M, 333 Issus N,
   // 331 Gaugamela M, 168 Pydna M, 63 Pompey N, 30 Alexandria M, AD 70 Jerusalem N, AD 476 Ravenna N.
   const MED = new Set([-605, -334, -331, -168, -30]);
-  const addBattle = (src, lvl, med) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl * .6; /* eve10: battle sounds -40% */ a.med = !!med; battles.push(a); window.__battleLog && window.__battleLog.push({ src, at: performance.now(), a }); a.onended = () => battles.splice(battles.indexOf(a), 1); };
+  const addBattle = (src, lvl, med) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl * .6 * .75; /* eve10: battle sounds -40% */ /* eve18: battle/war SFX a further -25% */ a.med = !!med; battles.push(a); window.__battleLog && window.__battleLog.push({ src, at: performance.now(), a }); a.onended = () => battles.splice(battles.indexOf(a), 1); };
   history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261208v26', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
 
   // ---------------------------------------------------------------- sources + staged cards + tale glints

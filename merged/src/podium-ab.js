@@ -3,10 +3,10 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261213eve17')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261213eve17', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261213eve18')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261213eve18', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 const ILLS = [['babylon', -583, 3.4], ['wall', -552, 3.1], ['persia', -510, 2.45], ['ram', -478, 3.0], ['scroll', -415, 2.45], ['alexander', -300, 3.1], ['goat', -240, 3.0], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['temple70', 70, 2.7], ['hands', 900, 3.0], ['feet', 1400, 2.9], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261213eve17'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261213eve18'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -240,7 +240,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261213eve17', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261213eve18', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -474,7 +474,7 @@ function build() {
   let gapMat, coreMat; // eve8: assigned below as a lit dark-bronze standard material (was an unlit pure-black MeshBasicMaterial with fog:false/toneMapped:false: ignored every light so it read as a void)
   const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x030202, roughness: 1, metalness: 0, envMapIntensity: 0, fog: false, side: THREE.DoubleSide }); /* eve17d: the slot walls (ring end faces) were the light surface Victor marked - now deep shadow */
   relMat(T.gold); capMat.map = grimeTex;
-  gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x150e09, roughness: .66, metalness: .6, map: grimeTex, side: THREE.DoubleSide }); coreMat = new THREE.MeshStandardMaterial({ color: 0x010101, roughness: 1, metalness: 0, envMapIntensity: 0, fog: false, side: THREE.DoubleSide }); /* eve17b: no fog either - the scene haze was what lifted the slot to grey-brown */ /* eve17: near-black deep shadow (no metal reflections, no grime map) */ /* eve16: the open slot's back wall (core) much darker */
+  gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x150e09, roughness: .66, metalness: .6, map: grimeTex, side: THREE.DoubleSide }); coreMat = new THREE.MeshBasicMaterial({ color: 0x040303, fog: false, toneMapped: false, side: THREE.DoubleSide }); /* eve18: the slot's visible back is the CORE cylinder (tint test: it turns magenta) - a lit material picked up the warm lights and read as medium brown, so it is unlit near-black now */ /* eve17b: no fog either - the scene haze was what lifted the slot to grey-brown */ /* eve17: near-black deep shadow (no metal reflections, no grime map) */ /* eve16: the open slot's back wall (core) much darker */
   const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
   let y = 0;
   const gap = r => { solidArc({ Rin: RC, Rout: r - 2.2, h: GAP, a0: C0, a1: A1, segs: 240, bevel: .05, edge: .2, rows: 1, sideMat: gapMat, capMat: gapMat, endMat: gapMat }).forEach(m => { m.position.y = y + GAP / 2; m.renderOrder = 40; m.castShadow = false; spin.add(m); }); y += GAP; };
@@ -503,7 +503,7 @@ function build() {
   const yL = ring(R_L, L_H, paintMain(), 9, 2.0, capL, false, 'L'); const LG = rings[rings.length - 1]; gap(R_S);
   ABOVE.forEach(id => { ring(R_S, S_H, paintS(id), 2, .9, capS(L(SPANS[id].title)), false, id); gap(R_S); });
   const H = y;
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, H + .2, 96), coreMat); core.position.y = H / 2; core.renderOrder = 40; spin.add(core);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, H + .2, 96), coreMat); core.position.y = H / 2; core.renderOrder = 40; spin.add(core); window.__core = core;
   // raised era titles + flanking emblems on the main ring
   let ROMEX = null; const SZ = {}; KING.forEach(k => { const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, probe = textShapes(k.name, 1), flank = arcLen > 30; let size = Math.min(6.2, (arcLen * (flank ? .78 : .9)) / (probe.width + (flank ? 3.2 : 0))); if (k.fade) size = Math.min(size, 3.6); SZ[k.id] = size; });
   { /* eve13: Babylon, Medo-Persia and Greece share one size; Rome and the Divided Kingdoms stay larger, a bit smaller than before */ const S3 = Math.min(SZ.babylon, SZ.persia, SZ.greece); ['babylon', 'persia', 'greece'].forEach(id => (SZ[id] = S3)); ['rome', 'divided'].forEach(id => (SZ[id] = Math.max(S3 * 1.05, SZ[id] * .86))); SZ.rome *= .85; /* eve17: ROME -15% (was tight against the years) */ }

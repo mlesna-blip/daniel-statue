@@ -1,25 +1,25 @@
 import { createPresenter } from './presenter.js?v=20261208v26';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261213eve17';
+import { createWorld } from './scene.js?v=20261213eve18';
 import { makeMaterials } from './statue.js?v=20261208v26';
 import { loadStatue } from './statueGLB.js?v=20261208v26';
 import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261208v26';
 import { createCallouts } from './callouts.js?v=20261208v26';
 import { createGlyphs } from './glyphs.js?v=20261208v26';
-import { createV7 } from './v7.js?v=20261213eve17';
+import { createV7 } from './v7.js?v=20261213eve18';
 import { createBeasts } from './beasts.js?v=20261208v26';
 import { createV8 } from './v8.js?v=20261208v26';
 import { createV9 } from './v9.js?v=20261208v26';
-import { createV10 } from './v10.js?v=20261208v26';
+import { createV10 } from './v10.js?v=20261213eve18';
 import { createV11, resumeAfterSwap } from './v11.js?v=20261208v26';
 import { pickLang, installI18n } from './i18n.js?v=20261208v26';
-import { createLoader } from './loader.js?v=20261213eve17';
+import { createLoader } from './loader.js?v=20261213eve18';
 let beasts = null;
 let v7 = null;
 import { Director } from './transitions.js?v=20261208v26';
 import { createUI } from './ui.js?v=20261208v26';
 import { STATUE_FX } from './statueGLB.js?v=20261208v26'; window.STATUE_FX = STATUE_FX;
-import { createHistory } from './history/history.js?v=20261213eve17';
+import { createHistory } from './history/history.js?v=20261213eve18';
 import { createV16 } from './v16.js?v=20261208v26';
 import { createV17 } from './v17.js?v=20261208v26';
 import { createV18 } from './v18.js?v=20261208v26';
@@ -29,12 +29,12 @@ const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
 const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
 window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261208v26`).then(r => r.json()).catch(() => null);
-if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261213eve17`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
+if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261213eve18`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
 window.__V16 = await fetch('data/v16.json?v=20261208v26').then(r => r.json()).catch(() => ({}));
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
-const statue = await loadStatue(world.envMap, mats, f => loader.set(f * .9)); statue.root.position.y = world.PLAT_TOP - .4; /* eve10: raised .8 so the toes no longer sink into the inner podium */ world.scene.add(statue.root);
+const statue = await loadStatue(world.envMap, mats, f => loader.set(f * .9)); statue.root.position.y = world.PLAT_TOP + .02; /* eve10: raised .8 so the toes no longer sink into the inner podium */ /* eve18: the lowest toe vertices were still .4 below the top terrace - now just on it */ world.scene.add(statue.root);
 const stone = createStone(world.envMap), mountain = createMountain(world.envMap); world.scene.add(stone, mountain);
 const shards = createShards(statue, world.scene);
 const ui = createUI();
@@ -60,7 +60,7 @@ createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve7c: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
-const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261213eve17').catch(e => console.error('prophecy', e)));
+const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261213eve18').catch(e => console.error('prophecy', e)));
 // eve7c: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
 { const go = () => (window.requestIdleCallback ? requestIdleCallback(loadProphecy, { timeout: 3000 }) : setTimeout(loadProphecy, 1500)); const w = setInterval(() => { if (window.__beastsReady) { clearInterval(w); setTimeout(go, 1200); } }, 300); }
 ui.on('back', () => director.unfocus());
@@ -141,3 +141,6 @@ world.renderer.setAnimationLoop(() => {
   if (params.has('debug')) world.renderer.info.reset();
   if (!window.__ready && t > .3) { window.__ready = true; setTimeout(async () => { beasts = await createBeasts({ world, statue, history }); window.beasts = beasts; window.__beastsReady = true; }, params.has('static') ? 0 : 600); }
 });
+
+// eve18: outside History/Prophecy the relief map in front of the terrace stood up to ~3.3 and hid the statue's toes; it is lowered there only (History and Prophecy keep 1.3)
+{ const MAP_DROP = 1.0; let lastM = performance.now(); const mapTick = () => { requestAnimationFrame(mapTick); const mp = world.scene.getObjectByName('historyMap'); if (!mp) return; const now = performance.now(), dt = Math.min(.1, (now - lastM) / 1000); lastM = now; const histOn = !!(window.history3d && window.history3d.active), pmOn = !!(window.__prophecy && window.__prophecy.active); const want = histOn || pmOn ? 1.3 : 1.3 - MAP_DROP; mp.position.y += (want - mp.position.y) * Math.min(1, dt * 3); }; requestAnimationFrame(mapTick); }
