@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { createMap } from './map.js?v=20261208v26';
-import { createDrone } from './audio.js?v=20261214eve20j';
+import { createDrone } from './audio.js?v=20261214eve20k';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -66,6 +66,8 @@ export async function createHistory({ world, statue, director, params }) {
   const cardBtn = document.createElement('button'); cardBtn.id = 'ev-card-btn'; cardBtn.className = 'clay-btn'; cardBtn.type = 'button'; cardBtn.title = 'Open event card'; cardBtn.setAttribute('aria-label', 'Open event card');
   cardBtn.innerHTML = sheetBtn.querySelector('svg').outerHTML + '<b>Event card</b>'; document.body.appendChild(cardBtn);
   { const c = root.querySelector('.card'); const sync = () => { try { const nd = document.querySelector('#hist .h-ctrl .dd-narr'); const nl = nd && nd.getBoundingClientRect().left; if (nl > 0) document.documentElement.style.setProperty('--ecb-left', Math.round(nl) + 'px'); /* v25: left edge = Narrator button */ } catch (e) { } try { cardBtn.classList.toggle('show', !c.classList.contains('on') && !c.classList.contains('swap') && curEv >= 0); } catch (e) { } }; new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['class'] }); api_sync = sync; }
+  // eve20: on desktop the event card never reaches down over the Narrator / language pills (bottom-left): its height is capped to end 14px above them, the content scrolls
+  { const c = root.querySelector('.card'); const fit = () => { try { if (innerWidth <= 600) { c.style.maxHeight = ''; return; } const nd = document.querySelector('#hist .h-ctrl .dd-narr') || document.querySelector('#hist .h-ctrl'); if (!nd) return; const lim = nd.getBoundingClientRect().top - 14, top = c.getBoundingClientRect().top; if (!(lim > 0) || !(top >= 0)) return; const mh = Math.max(160, Math.floor(lim - top)) + 'px'; if (c.style.maxHeight !== mh) { c.style.maxHeight = mh; c.style.overflowY = 'auto'; c.style.overscrollBehavior = 'contain'; } } catch (e) { } }; setInterval(fit, 300); addEventListener('resize', fit); }
   cardBtn.addEventListener('click', e => { e.stopPropagation(); window.__sheetClosed = false; const c = q('.card'); c.classList.add('on'); cardBtn.classList.remove('show'); });
   sheetBtn.addEventListener('click', () => { window.__sheetClosed = false; const c = q('.card'); c.classList.add('sheet-on'); c.classList.add('on'); });
   // swipe/close: tap outside or Esc already handled; add a close on second tap of strip area
