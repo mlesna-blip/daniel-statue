@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { createMap } from './map.js?v=20261208v26';
-import { createDrone } from './audio.js?v=20261214eve20o';
+import { createDrone } from './audio.js?v=20261214eve20p';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
