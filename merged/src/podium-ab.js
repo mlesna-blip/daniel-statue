@@ -3,10 +3,13 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve21d')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve21d', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve21e')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve21e', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
-const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -552, 3.1], ['persia', -524, 2.45], ['ram', -478, 3.0], ['scroll', -415, 2.45], ['alexander', -310, 3.1], ['goat', -240, 3.0], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['feet', 843, 2.9], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve21d'; })));
+// eve21: writing on the wall right at 539 (end of Babylon), Cyrus Cylinder (538 decree) just after it, the 457 decree scroll centred on 457, the Daniel 8 goat on 331
+const STONE_UP = 1.7; // eve21: the Stone section's title, verses, text line and dotted line move up together so its dotted line matches the other sections (6.9)
+const NOW = window.__pmNow = Math.max(new Date().getFullYear(), 2027); // eve21: the present-day stop is this year, never earlier than 2027
+const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -544, 3.1], ['persia', -526.5, 2.2], ['ram', -483, 3.0], ['scroll', -457, 1.9], ['goat', -333, 2.8], ['alexander', -297, 2.9], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['feet', 843, 2.9], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve21e'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -142,7 +145,7 @@ function rough(u, x0, x1) { const { hx, ax, H } = u; const g = ax.createLinearGr
   hx.save(); hx.beginPath(); hx.rect(x0, 0, x1 - x0, H); hx.clip(); for (let i = 0; i < (x1 - x0) * H / 260; i++) { const v = Math.round(rr(70, 200)); hx.fillStyle = `rgb(${v},${v},${v})`; hx.beginPath(); hx.ellipse(rr(x0, x1), rr(0, H), rr(4, 26), rr(3, 18), rr(0, 3), 0, 7); hx.fill(); } hx.restore();
   ax.save(); ax.globalAlpha = .5; for (let i = 0; i < (x1 - x0) * H / 900; i++) { ax.fillStyle = rnd() < .5 ? '#2e2a24' : '#8a8270'; ax.beginPath(); ax.ellipse(rr(x0, x1), rr(0, H), rr(3, 14), rr(2, 9), rr(0, 3), 0, 7); ax.fill(); } ax.restore(); }
 // ---- ring content
-const MARKS = [[-605, '605 BC'], [-539, '539'], [-457, '457'], [-331, '331'], [-168, '168'], [31, 'AD 31'], [476, '476'], [538, '538'], [1798, '1798'], [1844, '1844'], [2026, 'TODAY']];
+const MARKS = [[-605, '605 BC'], [-539, '539'], [-457, '457'], [-331, '331'], [-168, '168'], [31, 'AD 31'], [476, '476'], [538, '538'], [1798, '1798'], [1844, '1844'], [NOW, 'TODAY']];
 const METALW = { babylon: L('GOLD'), persia: L('SILVER'), greece: L('BRONZE'), rome: L('IRON'), divided: L('IRON & CLAY') }; // eve12: the band line shows just the metal
 function paintMain(chips) {
   return u => {
@@ -161,9 +164,9 @@ function paintMain(chips) {
         // eve7c: the dark crack lines are removed (the clay patches and the colour blend stay)
       }
       const cx = (X0 + X1) / 2, w = X1 - X0;
-      engrave(u, k.yrs + (METALW[k.id] ? '  ·  ' + METALW[k.id] : ''), cx, yOf(k.fade ? 8.6 : 8.45), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' }); /* eve11: years + metal sit above the dotted line */
-      motifs(u, X0, X1, yOf(k.fade ? 5.2 : 6.9), ppu * .55, 'dots'); if (!RELIEFS[k.id]) motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs'); /* eve13: the glyph row (circles with a centre dot) showed through the relief cut-outs as 'holes' */
-      if (k.fade) engrave(u, L('DAY AND HOUR UNKNOWN · MATT 24:36'), cx, yOf(6.9), ppu * 1.35, { align: 'center', maxW: w * .92, weight: 700, col: '#d8c79c' });
+      engrave(u, k.yrs + (METALW[k.id] ? '  ·  ' + METALW[k.id] : ''), cx, yOf(k.fade ? 8.6 + STONE_UP : 8.45), ppu * 1.9, { align: 'center', maxW: w * .9, weight: 700, col: '#d8b872' }); /* eve11: years + metal sit above the dotted line */
+      motifs(u, X0, X1, yOf(k.fade ? 5.2 + STONE_UP : 6.9), ppu * .55, 'dots'); if (!RELIEFS[k.id]) motifs(u, X0, X1, yOf(18.6), ppu * 1.0, 'glyphs'); /* eve13: the glyph row (circles with a centre dot) showed through the relief cut-outs as 'holes' */
+      if (k.fade) engrave(u, L('DAY AND HOUR UNKNOWN · MATT 24:36'), cx, yOf(6.9 + STONE_UP), ppu * 1.35, { align: 'center', maxW: w * .92, weight: 700, col: '#d8c79c' });
     });
     // year ticks on the lower lip band
     MARKS.forEach(([y, t]) => { const X = px(y); hx.fillStyle = 'rgb(55,55,55)'; hx.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); ax.fillStyle = '#1a120b'; ax.fillRect(X - 2, yOf(2.4), 4, ppu * 1.9); engrave(u, L(t), X + 8, yOf(1.5), ppu * 1.25, { weight: 700, col: '#d8b872' }); });
@@ -200,6 +203,7 @@ function paintS(id) {
       const sz = (b - a) * .62;
       // v12: every slim-ring label starts at the segment's START edge (small padding): the edge the marker reaches first as time moves forward, so you read it as you approach
       engrave(u, L(txt).toUpperCase(), X0 + ppu * .9, (a + b) / 2 + 1, sz * 1.03, { maxW: X1 - X0 - ppu * 1.6, col: '#ecd49c', depth: 104, spacing: .04, weight: 700, topShade: 1 }); // eve9: topShade; merged: v12 embossed look (no outline), lighter warm fill + a little more weight/depth for contrast
+      { ax.save(); ax.font = `700 ${sz * 1.03}px ${FONT}`; const tw = Math.min(ax.measureText(L(txt).toUpperCase()).width * 1.04, X1 - X0 - ppu * 1.6); ax.restore(); const LB = window.__abLbl = window.__abLbl || {}; (LB[id] = (LB[id] || []).filter(c => c.y0 !== y0)).push({ y0, y1, phi: (X0 + ppu * .9 + tw / 2) / W * 360, v: ((a + b) / 2 + 1) / H }); } // eve21: label centres, so connectors start at the text
       if (id === 'w70' && y0 === 31) { hx.fillStyle = 'rgb(25,25,25)'; hx.fillRect(X0 - 7, top, 8, bot - top); ax.fillStyle = 'rgba(255,214,140,.9)'; ax.fillRect(X0 - 5, top + 2, 4, bot - top - 4); } // split mark at AD 31 (midst of the week)
     });
     const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30);
@@ -240,7 +244,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve21d', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve21e', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -325,7 +329,7 @@ function floatLabelTexture(yr, king, note) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
   x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 18;
   const draw = (t, y, size, w, col, st = '') => { x.fillStyle = col; fitText(x, t, 960, size, w, st); for (let i = 0; i < 3; i++) x.fillText(t, 512, y); };
-  draw(yr, note ? 80 : 98, note ? 128 : 140, 700, '#f6dc9a'); draw(king, note ? 168 : 204, 50, 600, '#ecd9ad'); if (note) draw(note, 243, 58, 500, '#d9c799', 'italic'); // eve9: third line 36 -> 58 px (+60%), brighter
+  draw(yr, note ? 80 : 98, note ? 128 : 140, 700, '#f6dc9a'); draw(king, note ? 168 : 204, 50, 600, '#ecd9ad'); if (note) draw(note, 243, 58, 500, '#e8c27a', 'italic'); /* eve21: same beige as the card's verse reference */ // eve9: third line 36 -> 58 px (+60%), brighter
   const t = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
 import { Line2 } from 'three/addons/lines/Line2.js';
@@ -517,7 +521,7 @@ function build() {
   KING.forEach(k => {
     const a0 = phiOf(k.y0) * D2R, a1 = phiOf(k.y1) * D2R, arcLen = (a1 - a0) * R_L, ac = (a0 + a1) / 2;
     const size = SZ[k.id];
-    const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id], .25), yc = (k.id === 'rome' || k.id === 'divided') ? yL + 12.0 - SZ.rome * .36 + 1.1 : yL + 12.0 - size * .36; /* eve20: ROME up a bit, off the years line; DIVIDED KINGDOMS on the same baseline */ /* eve11/eve12: names sit just above the year + metal line (band below kept free for illustrations) */
+    const t = textShapes(k.name, size), mat = relMat(ERA_T[k.id], .25), yc = (k.id === 'rome' || k.id === 'divided') ? yL + 12.0 - SZ.rome * .36 + 1.1 : yL + 12.0 - size * .36 + (k.fade ? STONE_UP : 0); /* eve20: ROME up a bit, off the years line; DIVIDED KINGDOMS on the same baseline */ /* eve11/eve12: names sit just above the year + metal line (band below kept free for illustrations) */
     LG.add(raised(t.shapes, Math.max(.55, size * .16), R_L, ac, yc, mat, t.width / 2));
     if (RELIEFS[k.id]) { // v13: centre the relief vertically between the top of the era name and the top edge of the L band
       let hR = 5.0; const wMax = arcLen * .9; if (hR * RELIEFS[k.id] > wMax) hR = wMax / RELIEFS[k.id];
@@ -551,26 +555,44 @@ function build() {
   const W70 = rings.find(r => r.userData.rid === 'w70'); let dove = null;
   if (false && W70) { /* eve11: dove relief removed for now */ const u = W70.userData, dh = u.h * .7; dove = reliefBand('dove', u.R + .05, phiOf(27) * D2R, u.y0 + u.h / 2, dh, dh * 1.7); dove.material.color.set(0xc89868); dove.material.displacementScale = .45; W70.add(dove); }
   // merged: cross of light at AD 31 on the main band, as if cast by the beam (additive, soft; shown by apply() only from AD 31 on)
-  const CROSS_W = 512, CROSS_H = 640; /* eve20: canvas aspect matches the plane exactly (no stretch) */
+  const CROSS_W = 1024, CROSS_H = 640; /* eve20: canvas aspect matches the plane exactly (no stretch); eve21: wider canvas for three crosses */
+  const lightFigure = (x, cx, top, bot, armsY, arm, bar, k, rays) => { /* one figure of light: upright + crossbar (a cross, or a standing person with arms out) */
+    const cy = armsY; const S = k;
+    const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250 * S); halo.addColorStop(0, `rgba(255,180,90,${.9 * S})`); halo.addColorStop(.3, `rgba(240,145,55,${.45 * S})`); halo.addColorStop(.7, `rgba(220,120,40,${.12 * S})`); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(cx - 260, cy - 260, 520, 520);
+    if (rays) { x.save(); x.translate(cx, cy); const N = 40; for (let q = 0; q < N; q++) { const a = q / N * Math.PI * 2 + (q % 2) * .05, len = (q % 4 === 0 ? 245 : q % 2 ? 150 : 205) * S, wdt = q % 4 === 0 ? 2.4 : 1.4; x.rotate(a); const g = x.createLinearGradient(0, 0, len, 0); g.addColorStop(0, 'rgba(255,225,160,1)'); g.addColorStop(.35, 'rgba(255,190,100,.5)'); g.addColorStop(1, 'rgba(255,160,70,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -wdt); x.lineTo(len, 0); x.lineTo(0, wdt); x.closePath(); x.fill(); x.rotate(-a); } x.restore(); }
+    const beam = (x0, y0, w, h, blur, col) => { x.save(); x.filter = `blur(${blur}px)`; x.fillStyle = col; x.fillRect(x0, y0, w, h); x.restore(); };
+    const f = Math.max(.55, S);
+    beam(cx - 32 * f, top - 6, 64 * f, bot - top + 12, 26 * f, 'rgba(255,170,70,.55)'); beam(cx - arm - 6, cy - 32 * f, arm * 2 + 12, 64 * f, 26 * f, 'rgba(255,170,70,.55)');
+    beam(cx - bar / 2 - 6, top + 4, bar + 12, bot - top - 8, 10 * f, 'rgba(255,196,110,.85)'); beam(cx - arm + 4, cy - bar / 2 - 6, arm * 2 - 8, bar + 12, 10 * f, 'rgba(255,196,110,.85)');
+    beam(cx - 5 * f, top + 16 * f, 10 * f, bot - top - 32 * f, 3, 'rgba(255,236,190,.95)'); beam(cx - arm + 14 * f, cy - 5 * f, arm * 2 - 28 * f, 10 * f, 3, 'rgba(255,236,190,.95)');
+    const R = 64 * f, core = x.createRadialGradient(cx, cy, 0, cx, cy, R); core.addColorStop(0, `rgba(255,255,250,${S})`); core.addColorStop(.3, `rgba(255,240,200,${.85 * S})`); core.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = core; x.fillRect(cx - R, cy - R, R * 2, R * 2); };
   const mkCross = () => { const c = document.createElement('canvas'); c.width = CROSS_W; c.height = CROSS_H; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
     /* eve20: reference proportions - upright ~1.7x the crossbar width, crossbar 1/3 down; visible starburst + broad amber halo, white-hot centre */
-    const cx = 256, top = 70, bot = 570, cy = top + (bot - top) / 3, arm = Math.round((bot - top) / 1.7 / 2), bar = 20;
-    const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250); halo.addColorStop(0, 'rgba(255,180,90,.9)'); halo.addColorStop(.3, 'rgba(240,145,55,.45)'); halo.addColorStop(.7, 'rgba(220,120,40,.12)'); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(0, 0, CROSS_W, CROSS_H);
-    x.save(); x.translate(cx, cy); const N = 40; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2 + (k % 2) * .05, len = (k % 4 === 0 ? 245 : k % 2 ? 150 : 205), wdt = k % 4 === 0 ? 2.4 : 1.4; x.rotate(a); const g = x.createLinearGradient(0, 0, len, 0); g.addColorStop(0, 'rgba(255,225,160,1)'); g.addColorStop(.35, 'rgba(255,190,100,.5)'); g.addColorStop(1, 'rgba(255,160,70,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -wdt); x.lineTo(len, 0); x.lineTo(0, wdt); x.closePath(); x.fill(); x.rotate(-a); } x.restore();
-    const beam = (x0, y0, w, h, blur, col) => { x.save(); x.filter = `blur(${blur}px)`; x.fillStyle = col; x.fillRect(x0, y0, w, h); x.restore(); };
-    beam(cx - 32, top - 6, 64, bot - top + 12, 26, 'rgba(255,170,70,.55)'); beam(cx - arm - 6, cy - 32, arm * 2 + 12, 64, 26, 'rgba(255,170,70,.55)');
-    beam(cx - bar / 2 - 6, top + 4, bar + 12, bot - top - 8, 10, 'rgba(255,196,110,.85)'); beam(cx - arm + 4, cy - bar / 2 - 6, arm * 2 - 8, bar + 12, 10, 'rgba(255,196,110,.85)');
-    beam(cx - 5, top + 16, 10, bot - top - 32, 3, 'rgba(255,236,190,.95)'); beam(cx - arm + 14, cy - 5, arm * 2 - 28, 10, 3, 'rgba(255,236,190,.95)');
-    const core = x.createRadialGradient(cx, cy, 0, cx, cy, 64); core.addColorStop(0, 'rgba(255,255,250,1)'); core.addColorStop(.3, 'rgba(255,240,200,.85)'); core.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = core; x.fillRect(cx - 64, cy - 64, 128, 128);
+    /* eve21: Golgotha - three crosses: the large one in the centre, two smaller ones either side standing on the same ground */
+    const bot = 570; for (const [cx, k] of [[205, .56], [819, .56]]) { const top = bot - (bot - 70) * k, cy = top + (bot - top) / 3; lightFigure(x, cx, top, bot, cy, Math.round((bot - top) / 1.7 / 2), Math.max(9, 20 * k), k, false); }
+    { const cx = 512, top = 70, cy = top + (bot - top) / 3; lightFigure(x, cx, top, bot, cy, Math.round((bot - top) / 1.7 / 2), 20, 1, true); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const mkPerson = () => { /* eve21: present-day stop - a standing person of light, arms open, same glow as the cross */ const c = document.createElement('canvas'); c.width = CROSS_W; c.height = CROSS_H; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
+    const cx = 512, top = 140, bot = 600, cy = top + (bot - top) * .3;
+    const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250); halo.addColorStop(0, 'rgba(255,180,90,.8)'); halo.addColorStop(.3, 'rgba(240,145,55,.4)'); halo.addColorStop(.7, 'rgba(220,120,40,.1)'); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(0, 0, CROSS_W, CROSS_H);
+    const fig = (blur, col, g) => { x.save(); x.filter = `blur(${blur}px)`; x.fillStyle = col; x.strokeStyle = col; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.arc(cx, top + 34, 30 + g, 0, Math.PI * 2); x.fill(); /* head */
+      x.lineWidth = 46 + g * 2; x.beginPath(); x.moveTo(cx, top + 92); x.lineTo(cx, bot - 210); x.stroke(); /* torso */
+      x.lineWidth = 22 + g * 2; x.beginPath(); x.moveTo(cx - 150, top + 70); x.lineTo(cx - 34, top + 104); x.lineTo(cx + 34, top + 104); x.lineTo(cx + 150, top + 70); x.stroke(); /* arms raised a little, open */
+      x.lineWidth = 26 + g * 2; x.beginPath(); x.moveTo(cx - 14, bot - 220); x.lineTo(cx - 34, bot - 14); x.moveTo(cx + 14, bot - 220); x.lineTo(cx + 34, bot - 14); x.stroke(); /* legs */
+      x.restore(); };
+    fig(26, 'rgba(255,170,70,.5)', 18); fig(10, 'rgba(255,196,110,.8)', 6); fig(3, 'rgba(255,236,190,.9)', -6);
+    const core = x.createRadialGradient(cx, top + 110, 0, cx, top + 110, 70); core.addColorStop(0, 'rgba(255,255,250,.9)'); core.addColorStop(.35, 'rgba(255,240,200,.6)'); core.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = core; x.fillRect(cx - 70, top + 40, 140, 140);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const crossH = 15.6, mkG = d => { const g = new THREE.PlaneGeometry(crossH * CROSS_W / CROSS_H * d, crossH * d); g.translate(0, yL + L_H * .66, 0); return g; }; /* eve20: crossing point sits above the raised ROME title */ /* eve19: +25% and lower, still above the ROME label */ /* eve17: bigger, flat, centred on the beam but floating in front of it (between the beam and the viewer) */ /* eve16: floats just off the ring above the ROME name (turns with the ring), away from the beam */ // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
   const crossFix = new THREE.Group(); crossFix.position.z = R_L + 7.5; stack.add(crossFix);
   const lightCross = new THREE.Mesh(mkG(1), new THREE.MeshBasicMaterial({ map: mkCross('rgba(255,240,210,.95)', '#ffffff'), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
   const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; under.userData.off = true; crossFix.add(under); lightCross.userData.under = under;
   lightCross.material.color.setRGB(1.35, 1.15, .9); /* eve17: brighter (not tone-mapped, additive) */ lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
+  /* eve21: present-day figure: same treatment as the cross, a little lower (feet near the ring top) */ const pg = new THREE.PlaneGeometry(crossH * CROSS_W / CROSS_H * .8, crossH * .8); pg.translate(0, yL + L_H * .66 - crossH * .2, 0); const lightNow = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: mkPerson(), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); lightNow.material.color.setRGB(1.35, 1.15, .9); lightNow.renderOrder = 44; lightNow.visible = false; lightNow.userData.k = 0; crossFix.add(lightNow);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
-  return { root, spin, H, mk, mkGlow, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, rimL, core };
+  return { root, spin, H, mk, mkGlow, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, lightNow, rimL, core };
 }
 const BEASTS = { lion: -72, bear: -44, leopard: 44, fourth: 72 };
 function beastLight(id, lit) { for (const k in I) I[k].mats.forEach(m => m.userData.c0.setScalar(1.8)); } // v13: era lighting is done in podium-live (same look as the click highlight, 30% dimmer)
@@ -669,10 +691,10 @@ function apply(s, year, phiShown, offs) {
     const m = ['lion', 'bear', 'leopard', 'fourth'].map(id => T.B[id] === undefined ? BEASTS[id] : T.B[id]).sort((p, q) => p - q), tg = [(m[0] + m[1]) / 2, (m[1] + m[2]) / 2, (m[2] + m[3]) / 2, m[3] + (m[3] - m[2]) / 2];
     const nB = O.bowls.length; for (let i = 0; i < nB; i++) { const p0 = SNAP.br[i], r0 = Math.hypot(p0.x, p0.z - CZ), th0 = Math.atan2(p0.x, p0.z - CZ), th = lerpA(th0, tg[i % 4] * D2R, s), r = r0 + (72 - r0) * s, x = Math.sin(th) * r, z = CZ + Math.cos(th) * r;
       [O.bowls[i], O.fires[i], O.lights[i]].forEach(o => { if (o) { o.position.x = x; o.position.z = z; } }); } }
-  { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = Math.min(1, lc.userData.k * 1.25); if (lc.userData.under && !lc.userData.under.userData.off) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; }
+  { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; lc.material.opacity = Math.min(1, lc.userData.k * 1.25); if (lc.userData.under && !lc.userData.under.userData.off) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; } if (b.lightNow) { const ln = b.lightNow, w2 = on && window.__nowWant ? window.__nowWant() : 0; ln.userData.k += (w2 - ln.userData.k) * .08; ln.material.opacity = Math.min(1, ln.userData.k * 1.25); ln.visible = ln.userData.k > .01; } /* eve21: present-day figure */
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); { const mk = lks * lks * (3 - 2 * lks); O.map.position.z = O.mapZ + 64 * mk; O.map.visible = mk < .995; /* eve13: the map slides away/back smoothly with the rise instead of vanishing */ } } // eve10: no map in Prophecy (was pushed back 64 units and slid in/out) return true;
 }
-const EVENT = { '-539': 'Babylon falls to Cyrus · Dan 5:30–31', '-480': 'the ram pushes west · Dan 8:4', '-457': 'decree to rebuild Jerusalem · Ezra 7', '-331': 'Gaugamela · Dan 8:5, 21', 843: 'the kingdom divided · Dan 2:41–42', 1496: 'alliances by marriage · Dan 2:43', '-605': "Nebuchadnezzar's accession · Dan 1:1", '-586': 'Jerusalem falls · 2 Kings 25:8–9', '-323': 'Alexander dies · Dan 8:8', 34: 'Stephen stoned · Acts 7:59–60', 70: 'Jerusalem destroyed · Luke 21:20', 538: 'the 1,260 years begin', 1844: 'the 2,300 days end · Daniel 8:14', 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', 2026: 'you are here' };
+const EVENT = { '-539': 'Babylon falls to Cyrus · Dan 5:30–31', '-480': 'the ram pushes west · Dan 8:4', '-457': 'decree to rebuild Jerusalem · Ezra 7', '-331': 'Gaugamela · Dan 8:5, 21', 843: 'the kingdom divided · Dan 2:41–42', 1496: 'alliances by marriage · Dan 2:43', '-605': "Nebuchadnezzar's accession · Dan 1:1", '-586': 'Jerusalem falls · 2 Kings 25:8–9', '-323': 'Alexander dies · Dan 8:8', 34: 'Stephen stoned · Acts 7:59–60', 70: 'Jerusalem destroyed · Luke 21:20', 538: 'the 1,260 years begin', 1844: 'the 2,300 days end · Daniel 8:14', 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', [NOW]: 'you are here' };
 function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }
 const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .4, depthTest: true, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
 function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.children.slice().forEach(c => { c.geometry.dispose(); hl.remove(c); });
@@ -694,5 +716,5 @@ function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false;
   pts.push(pts[0], pts[1], pts[2]);
   const lg = new LineGeometry(); lg.setPositions(pts); const ln = new Line2(lg, hlLineMat); ln.computeLineDistances(); ln.renderOrder = 47; ln.frustumCulled = false; hl.add(ln);
   if (hl.parent !== rg) rg.add(hl); hl.position.y = u.y0 + u.h / 2; hl.visible = true; }
-window.__ab = { histApply, histEnd, get hist() { return HIST; }, get built() { return built; }, build() { if (!built) built = build(); return built; }, rest(v = true) { REST = v; if (v) { if (!built) built = build(); apply(0, 2026, phiOf(2026), {}); } }, get SNAP() { return SNAP; }, fogTick, setHL, END0, END1, SLOT1, SPANS, kingAt, label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, suspend, resume, restore, teardown() { restore(); added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
+window.__ab = { histApply, histEnd, get hist() { return HIST; }, get built() { return built; }, build() { if (!built) built = build(); return built; }, rest(v = true) { REST = v; if (v) { if (!built) built = build(); apply(0, NOW, phiOf(NOW), {}); } }, get SNAP() { return SNAP; }, fogTick, setHL, END0, END1, SLOT1, SPANS, kingAt, label(v) { if (built) built.lbl.visible = v; }, SC, phiOf, apply, KING, suspend, resume, restore, teardown() { restore(); added.forEach(o => o.parent && o.parent.remove(o)); added.length = 0; built = null; O.plat.visible = true; O.planes.forEach(p => (p.visible = true)); if (O.rub) O.rub.visible = true; O.map.position.z = O.mapZ; } };
 export const ready = true;

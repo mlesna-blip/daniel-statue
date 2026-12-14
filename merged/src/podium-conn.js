@@ -17,7 +17,7 @@ export const CONN = {
   shadeOpacity: .38,
   lift: 4.2,           // how far the arc bows out from the rings, world units (eve19: 7)
   profile: 1,          // 1 = plain sine (flatter shoulders than eve19's .75)
-  endA: .1, endB: .42, // alpha / brightness at the very ends (1 at the top of the arc)
+  endA: .35, endB: .55, // alpha / brightness at the very ends (1 at the top of the arc); eve21: ends stay at 35% opacity
   fadeLen: .38,        // fraction of the arc over which the ends ramp up
   drawMs: 1400, fadeMs: 700, N: 96, radial: 6,
 };
@@ -25,7 +25,7 @@ export const CONN = {
 const GROUPS = {
   sym: { label: 'Symbols to Kingdoms', links: [
     [['d7', -435], ['L', 'persia']], [['d8', -435], ['L', 'persia']],            // the bear, the ram -> Medo-Persia
-    [['d7', -249.5], ['L', 'greece']], [['d8', -249.5], ['L', 'greece']], [['d8', -213.6], ['L', 'greece']], // leopard, goat, four horns -> Greece
+    [['d7', -249.5], ['L', 'greece']], [['d8', -249.5], ['L', 'greece']], // leopard, goat (and its four horns: one label) -> Greece
   ] },
   time: { label: 'Prophetic Timelines', links: [
     [['L', -415, 'ill'], ['w70', -215]],                  // decree of 457 BC (scroll) -> the 70 weeks
@@ -53,6 +53,9 @@ export function initConnectors(ab, ui) {
     const P = ([rid, a, where]) => { const rg = ring(rid); if (!rg) return null; const u = rg.userData; let yr = a, h = u.y0 + u.h / 2;
       if (typeof a === 'string') { const kk = ab.KING.find(q => q.id === a); yr = (kk.y0 + kk.y1) / 2; h = u.y0 + u.h * .62; }
       else if (where === 'ill') h = u.y0 + 4.2; else if (where === 'cross') h = u.y0 + 7.3;
+      // eve21: a symbol on a slim ring starts at its engraved TEXT label (recorded by podium-ab while painting), not the middle of the cell
+      const lb = rid !== 'L' && typeof a === 'number' && window.__abLbl && (window.__abLbl[rid] || []).find(c => a >= c.y0 && a < c.y1);
+      if (lb) return { a: lb.phi * D2R, r: u.R + 1.2, y: u.y0 + u.h * (1 - lb.v) };
       return { a: ab.phiOf(yr) * D2R, r: u.R + 1.2, y: h }; };
     for (const id in GROUPS) GROUPS[id].links.forEach(([A, B, fwd]) => {
       const p0 = P(A), p1 = P(B); if (!p0 || !p1) return;
@@ -95,7 +98,8 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false">${g.label}</button>`).join('');
   (ui || document.body).appendChild(box);
-  box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { const g = G[btn.dataset.c]; g.on = !g.on; btn.classList.toggle('on', g.on); btn.setAttribute('aria-pressed', String(g.on)); }));
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261214eve21e'); BUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { const g = G[btn.dataset.c]; g.on = !g.on; if (g.on && !(window.__v9 && !window.__v9.on)) { try { const a = BUILD.cloneNode(); a.volume = .8; a.play().catch(() => { }); } catch (e) { } } btn.classList.toggle('on', g.on); btn.setAttribute('aria-pressed', String(g.on)); }));
   setInterval(() => { const chips = document.querySelector('#pm-ui .chips'); box.classList.toggle('on-stage', !!(chips && !chips.classList.contains('off') && document.body.classList.contains('prophecy'))); }, 250);
   let warned = false; (function loop() { try { tick(); } catch (e) { if (!warned) { warned = true; console.warn('connectors tick', e); } } requestAnimationFrame(loop); })();
   window.__conn = { CONN, GROUPS, G, get on() { return Object.values(G).some(g => g.on); }, set(v, id = 'sym') { if (!!v !== G[id].on) box.querySelector(`[data-c=${id}]`).click(); }, get k() { return G.sym.k; }, get lines() { return Object.values(G).flatMap(g => g.lines); } };
