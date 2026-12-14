@@ -478,5 +478,6 @@ if (window.__prophecyWant) { window.__prophecyWant = false; enter(); }
 { const mk = { head: 'babylon', chest: 'persia', belly: 'greece', legs: 'rome', feet: 'divided' }; for (const m in mk) { const k = ab.KING.find(q => q.id === mk[m]); HMAP[m] = (ab.phiOf(k.y0) + ab.phiOf(Math.min(k.y1, 2050))) / 2; } hMid = HMAP.head; }
 
 // eve19: connectors (Symbols to Kingdoms)
+import('./podium-conn.js?v=' + V).then(C => C.initConnectors(ab, ui)).catch(e => console.warn('connectors', e));
 // eve19: the stacked years column (and the Connections panel) sit BEHIND the narrator and language pop-ups
 { const s = document.createElement('style'); s.textContent = `body.prophecy #vctrl{z-index:40}`; document.head.appendChild(s); }
