@@ -3,10 +3,10 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve20c')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve20c', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve20d')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve20d', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 const ILLS = [['babylon', -583, 3.4], ['wall', -552, 3.1], ['persia', -510, 2.45], ['ram', -478, 3.0], ['scroll', -415, 2.45], ['alexander', -300, 3.1], ['goat', -240, 3.0], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['hands', 900, 3.0], ['feet', 1400, 2.9], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve20c'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve20d'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -240,7 +240,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve20c', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve20d', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -337,6 +337,13 @@ const BELOW = ['y1290', 'y1260', 'd2300', 'w70'], ABOVE = ['d7', 'd8', 'd11'];
 const D2R = Math.PI / 180, RC = 37; // core radius = floor of the slot and of the recessed gaps
 let built = null;
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+// eve20: grain for the slot walls (ring end faces) - pits, hammer marks and a few hairline cracks; own PRNG so rnd() stays in step
+const END_TEX = (() => { let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = '#7a6550'; x.fillRect(0, 0, S, S);
+  for (const [cell, a] of [[2, .22], [6, .2], [18, .18], [48, .16]]) { const w = Math.ceil(S / cell), t = document.createElement('canvas'); t.width = t.height = w; const g = t.getContext('2d'), im = g.createImageData(w, w); for (let i = 0; i < w * w; i++) { const v = r() * 255; im.data[i * 4] = v; im.data[i * 4 + 1] = v * .92; im.data[i * 4 + 2] = v * .8; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); x.save(); x.globalAlpha = a; x.globalCompositeOperation = 'overlay'; x.imageSmoothingEnabled = true; x.drawImage(t, 0, 0, S, S); x.restore(); }
+  x.strokeStyle = 'rgba(30,20,12,.55)'; for (let k = 0; k < 9; k++) { x.lineWidth = .6 + r() * 1.2; x.beginPath(); let px = r() * S, py = r() * S, a = r() * 6.28; x.moveTo(px, py); for (let i = 0; i < 18; i++) { a += (r() - .5) * .9; px += Math.cos(a) * 6; py += Math.sin(a) * 6; x.lineTo(px, py); } x.stroke(); }
+  for (let k = 0; k < 140; k++) { x.fillStyle = `rgba(20,14,9,${.25 + r() * .35})`; x.beginPath(); x.arc(r() * S, r() * S, .6 + r() * 1.8, 0, 6.28); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 7, 1 / 7); t.anisotropy = 4; return t; })();
 function ringMat(maps, extra = {}) { [maps.map, maps.normalMap, maps.roughnessMap].forEach(t => { t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; }); return new THREE.MeshStandardMaterial({ map: maps.map, normalMap: maps.normalMap, normalScale: new THREE.Vector2(1, 1), roughnessMap: maps.roughnessMap, roughness: 1, metalness: .78, ...extra }); }
 // A closed solid ring sector: outer face (textured) + top/inner/bottom (cap material) + flat end faces. Every piece is displaced by the same
 // function of (phi, y, r), so seams always coincide: chips are shallow dents, never holes.
@@ -472,7 +479,7 @@ function build() {
   const dai = dais2(94); dai.position.z = CZ; add(dai);
   const stack = new THREE.Group(); root.add(stack); const spin = new THREE.Group(); stack.add(spin);
   let gapMat, coreMat; // eve8: assigned below as a lit dark-bronze standard material (was an unlit pure-black MeshBasicMaterial with fog:false/toneMapped:false: ignored every light so it read as a void)
-  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x030202, roughness: 1, metalness: 0, envMapIntensity: 0, fog: false, side: THREE.DoubleSide }); /* eve17d: the slot walls (ring end faces) were the light surface Victor marked - now deep shadow */
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a2b1d, roughness: .55, metalness: .8 }), endMat = new THREE.MeshStandardMaterial({ color: 0x2c2117, map: END_TEX, bumpMap: END_TEX, bumpScale: 1.6, roughness: .9, metalness: .25, envMapIntensity: .12, fog: false, side: THREE.DoubleSide }); /* eve20: slot walls get a dark cast-bronze / stone grain (still deep in shadow) */ /* eve17d: the slot walls (ring end faces) were the light surface Victor marked - now deep shadow */
   relMat(T.gold); capMat.map = grimeTex;
   gapMat = coreMat = new THREE.MeshStandardMaterial({ color: 0x150e09, roughness: .66, metalness: .6, map: grimeTex, side: THREE.DoubleSide }); coreMat = new THREE.MeshBasicMaterial({ color: 0x040303, fog: false, toneMapped: false, side: THREE.DoubleSide }); /* eve18: the slot's visible back is the CORE cylinder (tint test: it turns magenta) - a lit material picked up the warm lights and read as medium brown, so it is unlit near-black now */ /* eve17b: no fog either - the scene haze was what lifted the slot to grey-brown */ /* eve17: near-black deep shadow (no metal reflections, no grime map) */ /* eve16: the open slot's back wall (core) much darker */
   const A0 = 0, A1 = END1 * D2R, C0 = (SLOT1 - 360) * D2R; // ring arc 0..338 deg; start cap -12..0 deg; slot 338..348
