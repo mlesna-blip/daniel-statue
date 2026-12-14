@@ -81,7 +81,7 @@ function markStop() { const ys = CHIPS.map(c => c[0]); prevBtn.disabled = state.
 // ---------- weighted rotation: jumps tween with ease-in-out (duration grows with angle, avg <= ~90 deg/s); slider/play follow a damped spring
 const rot = { shown: ab.phiOf(2026), tw: null }, offs = {}, offTw = {};
 const easeIO = t => -(Math.cos(Math.PI * t) - 1) / 2; // sine ease-in-out: peak speed only ~1.6x the average, so it feels heavy but never snaps
-const durFor = d => Math.min(3.2, Math.max(1.4, Math.abs(d) / 55));
+const durFor = d => (state.playing ? 1.6 : 1) * Math.min(3.2, Math.max(1.4, Math.abs(d) / 55)); /* eve19: slower moves during the Play tour */
 const RING_ORDER = ['y1290', 'y1260', 'd2300', 'w70', 'L', 'd7', 'd8', 'd11']; // bottom -> top; the stagger runs from the ring that moves first
 function rotTo(phi, stagger) { const d = phi - rot.shown; if (Math.abs(d) < .05) { rot.tw = null; return; } const now = performance.now();
   const base = {}; RING_ORDER.forEach(id => (base[id] = rotAt(id, now)));
@@ -126,14 +126,14 @@ function setMode(p) {
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
 range.addEventListener('input', () => { range.style.setProperty('--p', (range.value / 10) + '%'); state.playing = false; setPlay(false); setYear(yOf(F0 + range.value / 1000 * (F1 - F0)), true); });
 ui.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => { state.playing = false; setPlay(false); setYear(+b.dataset.y); if (state.target === 0) setMode(true); armEraRoar(); }));
-let wantStagger = false; const step = d => { const ys = CHIPS.map(c => c[0]); if ((d < 0 && state.year <= ys[0] + .5) || (d > 0 && state.year >= ys[ys.length - 1] - .5)) return; /* eve11: no wrap at either end */ wantStagger = true; setTimeout(armEraRoar, 0); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
-prevBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(-1); }); nextBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(1); });
+const tourSkip = () => { if (state.playing) { TOUR.phase = 'hold'; TOUR.settledAt = 0; TOUR.voSeen = false; TOUR.doneAt = 0; } }; let wantStagger = false; const TOUR = { phase: 'idle' }; const step = d => { const ys = CHIPS.map(c => c[0]); if ((d < 0 && state.year <= ys[0] + .5) || (d > 0 && state.year >= ys[ys.length - 1] - .5)) return; /* eve11: no wrap at either end */ wantStagger = true; setTimeout(armEraRoar, 0); const i = d > 0 ? ys.findIndex(y => y > state.year + .5) : ys.length - 1 - ys.slice().reverse().findIndex(y => y < state.year - .5); setYear(ys[Math.max(0, Math.min(ys.length - 1, i < 0 ? (d > 0 ? ys.length - 1 : 0) : i))]); };
+prevBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(-1); if (state.playing) { TOUR.phase = 'hold'; TOUR.settledAt = 0; TOUR.voSeen = false; TOUR.doneAt = 0; } }); nextBtn.addEventListener('click', () => { arrivedHow = 'step'; playSfx(SFX.click, .55); step(1); if (state.playing) { TOUR.phase = 'hold'; TOUR.settledAt = 0; TOUR.voSeen = false; TOUR.doneAt = 0; } });
 playBtn.addEventListener('click', () => { state.playing = !state.playing; wantStagger = state.playing; if (state.playing && state.year >= Y1 - 1) setYear(Y0); setPlay(state.playing); playSfx(SFX.click, .55); });
 addEventListener('keydown', e => { if (!PM.active) return; if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
   if (e.key === 'Escape') { if (intro.on) introClose(); else closeCard(); e.stopImmediatePropagation(); return; }
   if (e.key === 'p' || e.key === 'P') { e.stopImmediatePropagation(); return; } // merged: P (presenter) is off inside Prophecy
   if (intro.on) return;
-  if (e.key === 'ArrowRight') { step(1); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.key === ' ') { playBtn.click(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  if (e.key === 'ArrowRight') { step(1); tourSkip(); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.key === 'ArrowLeft') { step(-1); tourSkip(); e.preventDefault(); e.stopImmediatePropagation(); } else if (e.key === ' ') { playBtn.click(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 ['pointerdown', 'wheel'].forEach(ev => world.renderer.domElement.addEventListener(ev, () => { fly = null; }, { passive: true }));
 
 // ---------- event cards
@@ -235,7 +235,17 @@ function tick(now) {
   // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
   if (hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; } } else histMetal = null; // eve9: the History roar now fires from the 'beast:rise' event (below), exactly when each beast starts to come up
   if (pendingRoar && !rot.tw && state.target === 1 && state.s > .97 && state.year === pendingRoar.year) { const id = pendingRoar.id; pendingRoar = null; roar(id, 'era'); }
-  if (!state.playing) playF = null; if (state.playing && !rot.tw) { const py = state.year; if (playF == null || Math.abs(yOf(playF) - state.year) > 1) playF = fOf(state.year); playF += dt / 45; const f = playF; setYear(f >= F1 ? Y1 : yOf(f), false, false); /* eve10: progress kept as a float - yOf() rounds to whole years, and at 605 BC one frame's step is < 0.5 year, so Play never moved */ for (const k in ROAR_ERAS) { const y0 = ROAR_ERAS[k]; if (py < y0 && state.year >= y0) { const kk = ab.KING.find(q => q.id === k); roar(kk.beast, 'play'); } } if (state.year >= Y1) { state.playing = false; setPlay(false); } }
+  /* eve19: Play = slow guided tour that stops at EVERY stop: arrive, SFX, VO, ~1.5 s beat, then a slow move to the next stop */
+  if (!state.playing) { playF = null; TOUR.phase = 'idle'; } else if (TOUR.phase === 'idle') { TOUR.phase = 'go'; TOUR.t = 0; }
+  if (state.playing && TOUR.phase === 'hold') { const now = performance.now(), n = window.v7 && window.v7.narr; const settled = !rot.tw && arrived === state.year;
+    if (settled && !TOUR.settledAt) TOUR.settledAt = now;
+    if (TOUR.settledAt && !TOUR.voSeen && n && n.busy && n.busy()) TOUR.voSeen = true;
+    const speaking = !!(n && n.busy && n.busy());
+    if (TOUR.settledAt && !speaking && (TOUR.voSeen || now - TOUR.settledAt > 7000)) { if (!TOUR.doneAt) TOUR.doneAt = now; } else if (speaking) TOUR.doneAt = 0;
+    if (TOUR.doneAt && now - TOUR.doneAt > 1500) { const ys = CHIPS.map(c => c[0]); if (state.year >= ys[ys.length - 1] - .5) { state.playing = false; setPlay(false); } else { TOUR.phase = 'go'; } } }
+  if (state.playing && TOUR.phase === 'go' && !rot.tw) { const ys = CHIPS.map(c => c[0]); const nx = ys.find(y => y > state.year + .5); TOUR.phase = 'hold'; TOUR.settledAt = 0; TOUR.voSeen = false; TOUR.doneAt = 0;
+    if (nx === undefined) { state.playing = false; setPlay(false); } else { wantStagger = true; setTimeout(armEraRoar, 0); setYear(nx); playF = fOf(nx); } }
+  /* eve19: continuous Play sweep replaced by the guided tour above */
   // drum rotation
   const tgt = state.playing && playF != null ? Math.min(playF, F1) * ab.phiOf(Y1) / fOf(Y1) : ab.phiOf(state.year); /* eve17: Play follows the float progress, not the whole-year rounded year (AD 27-70 is so stretched that 1 year = ~0.9 deg: the drum stepped ~8x/s and the lagged rings wobbled) */
   const stag = {};
@@ -416,7 +426,7 @@ function stopTick() { const b = ab.built; if (!PM.active || !b) return;
   if (state.s > .97 && !intro.on && wantIntro) { wantIntro = false; if (!introSeen()) introOpen(); }
   const still = !rot.tw && state.s > .97 && Math.abs(ab.phiOf(state.year) - rot.shown) < .05;
   if (still && arrived !== state.year) { arrived = state.year; arrive(state.year, state.playing ? 'play' : arrivedHow); } else if (!still && !state.playing) arrived = rot.tw ? null : arrived;
-  if (state.playing && arrived !== null && arrived !== state.year) { [27, 31, 2120].forEach(y => { if (arrived < y && state.year >= y) arrive(y, 'play'); }); arrived = state.year; }
+  /* eve19: the guided Play tour arrives at every stop for real (drum settled), so the old fly-past trigger for AD 27 / 31 / The Stone is gone */
   const el = (performance.now() - liftT) / 1000; lift = el < 0 ? 0 : el < 1.2 ? el / 1.2 : el < 5 ? 1 : Math.max(0, 1 - (el - 5) / 2.5); // gentle rise, hold, fade
   { const lc = b.lightCross; if (lc && lc.userData.k !== undefined) { const want = crossWant(); lc.userData.k += (want - lc.userData.k) * .06; lc.material.opacity = lc.userData.k; if (lc.userData.under) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } b.crossK = lc.userData.k; } }
   const cw = b.crossK || 0; // AD 31+: the beam warms toward white
