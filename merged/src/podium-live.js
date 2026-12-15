@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve28a';
+const V = '20261215eve28b';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -427,7 +427,7 @@ function arrive(y, how) { if (VO[y] !== undefined && how !== 'drag') stopVO(y); 
   else if (pinned && pinned.stopY != null && pinned.stopY !== y) closeCard(); } // eve10: a stop's card no longer lingers at the next stop (AD 31 card was still open at AD 70)
 let arrivedHow = 'step'; ui.addEventListener('click', e => { if (e.target.closest('[data-y],[data-a=prev],[data-a=next]')) arrivedHow = 'step'; }, true);
 // eve9: the cross of light belongs to the AD 31 stop only: it fades in once the drum has arrived on AD 31, and fades out as soon as the timeline moves on (next stop / Play) or back
-function crossWant() { const y = state.year; return state.target === 1 && state.s > .5 && (arrived === 31 || (state.playing && y > 31 && y < 70)) ? 1 : 0; }
+function crossWant() { const y = state.year; return state.target === 1 && state.s > .5 && (arrived === 31 && Math.abs(y - 31) < .5) /* eve28: only while the AD 31 stop is held; fades as soon as the timeline moves on (it used to stay through Play into the Stephen stop) */ ? 1 : 0; }
 window.__crossWant = crossWant;
 function nowWant() { return state.target === 1 && state.s > .5 && arrived === NOW ? 1 : 0; } window.__nowWant = nowWant; /* eve21: the present-day stop gets the cross treatment: a figure of light, the darkness and the same sound */
 function stopTick() { const b = ab.built; if (!PM.active || !b) return;
