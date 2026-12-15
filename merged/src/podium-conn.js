@@ -100,7 +100,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false">${g.label}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261214eve22b'); BUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261214eve22c'); BUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { const g = G[btn.dataset.c]; g.on = !g.on; if (g.on && !(window.__v9 && !window.__v9.on)) { try { const a = BUILD.cloneNode(); a.volume = .8; a.play().catch(() => { }); } catch (e) { } } btn.classList.toggle('on', g.on); btn.setAttribute('aria-pressed', String(g.on)); }));
   setInterval(() => { const chips = document.querySelector('#pm-ui .chips'); box.classList.toggle('on-stage', !!(chips && !chips.classList.contains('off') && document.body.classList.contains('prophecy'))); }, 250);
   let warned = false; (function loop() { try { tick(); } catch (e) { if (!warned) { warned = true; console.warn('connectors tick', e); } } requestAnimationFrame(loop); })();

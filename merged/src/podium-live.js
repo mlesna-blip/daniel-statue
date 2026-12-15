@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve22b';
+const V = '20261214eve22c';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -517,7 +517,7 @@ import('./podium-conn.js?v=' + V).then(C => C.initConnectors(ab, ui)).catch(e =>
 #pm-ui .pm-tl{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:0}
 #pm-ui .pm-tl .sg{position:absolute;top:8px;height:2px;background:rgba(232,194,122,.24);box-shadow:0 1px 3px rgba(0,0,0,.8);overflow:hidden}
 #pm-ui .pm-tl .sg b{position:absolute;left:0;top:0;bottom:0;width:0;background:#e8c27a}
-#pm-ui .pm-hov{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .12s}
+#pm-ui .pm-hov{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .09s ease-out}
 #pm-ui .pm-hov.on{opacity:1}
 #pm-ui .pm-hov::before{content:'';position:absolute;left:-6.5px;top:2.5px;width:11px;height:11px;border:1px solid #f3d48e;transform:rotate(45deg)}
 #pm-ui .pm-hov span,#pm-ui .pm-cur{position:absolute;bottom:calc(100% + 6px);left:0;transform:translateX(-50%);white-space:nowrap;font:400 11px Cinzel,serif;letter-spacing:.12em;text-transform:uppercase;color:#f3e6cc;background:rgba(8,5,3,.82);padding:4px 7px;pointer-events:none}
@@ -537,16 +537,18 @@ body.prophecy .dd-narr li[data-k="nebuchadnezzar"]{opacity:.32;pointer-events:no
   row.append(tl, hov, cur);
   const layout = () => { const W = row.clientWidth; if (!W) return; segs.forEach((e, j) => { const x0 = xOf(CHIPS[j][0], W) + GAP, x1 = xOf(CHIPS[j + 1][0], W) - GAP; e.style.left = x0 + 'px'; e.style.width = Math.max(0, x1 - x0) + 'px'; e.userData = [x0, x1]; }); };
   addEventListener('resize', layout); setTimeout(layout, 300);
-  let hovIdx = -1;
+  let hovIdx = -1, hovT = 0, lastK = -9, lastP = -1;
   const nearStop = cx => { const r = range.getBoundingClientRect(), W = r.width, x = cx - r.left; let best = -1, bd = 9; CHIPS.forEach(([y], j) => { const d = Math.abs(xOf(y, W) - x); if (d < bd) { bd = d; best = j; } }); return best; };
   const thumbAt = cx => { const r = range.getBoundingClientRect(); return Math.abs(cx - (r.left + 6.5 + (r.width - 13) * range.value / 1000)) < 8; };
   range.addEventListener('pointermove', e => { const j = thumbAt(e.clientX) ? -1 : nearStop(e.clientX); if (j === hovIdx) return; hovIdx = j; range.classList.toggle('near', j >= 0);
-    if (j >= 0) { hov.style.left = xOf(CHIPS[j][0], row.clientWidth) + 'px'; hov.querySelector('span').textContent = trT(CHIPS[j][1]); hov.classList.add('on'); } else hov.classList.remove('on'); cur.classList.toggle('hide', j >= 0); });
-  range.addEventListener('pointerleave', () => { hovIdx = -1; hov.classList.remove('on'); range.classList.remove('near'); cur.classList.remove('hide'); });
+    // eve22: the current-year label stays on while hovering; the hover year fades in/out quickly (and cross-fades between stops)
+    clearTimeout(hovT); const show = j >= 0 && j !== lastK, was = hov.classList.contains('on'); hov.classList.remove('on');
+    if (show) { const put = () => { hov.style.left = xOf(CHIPS[j][0], row.clientWidth) + 'px'; hov.querySelector('span').textContent = trT(CHIPS[j][1]); hov.classList.add('on'); }; if (was) hovT = setTimeout(put, 90); else put(); } });
+  range.addEventListener('pointerleave', () => { clearTimeout(hovT); hovIdx = -1; hov.classList.remove('on'); range.classList.remove('near'); cur.classList.remove('hide'); });
   const jump = e => { if (thumbAt(e.clientX)) return; const j = nearStop(e.clientX); if (j < 0) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'pointerdown') return; const y = CHIPS[j][0]; arrivedHow = 'step'; state.playing = false; setPlay(false); setYear(y); if (state.target === 0) setMode(true); armEraRoar(); };
   range.addEventListener('pointerdown', jump, true); range.addEventListener('mousedown', jump, true); range.addEventListener('touchstart', e => { const t = e.touches[0]; if (t) jump({ clientX: t.clientX, type: 'pointerdown', preventDefault: () => e.preventDefault(), stopImmediatePropagation: () => { } }); }, { capture: true, passive: false });
   // fill follows the playhead; the current stop's label sits above it
-  let lastK = -9, lastP = -1; (function fill() { requestAnimationFrame(fill); const W = row.clientWidth; if (!W) return; if (!segs[0].userData || segs[0]._w !== W) { layout(); segs[0]._w = W; lastK = -9; lastP = -1; }
+  (function fill() { requestAnimationFrame(fill); const W = row.clientWidth; if (!W) return; if (!segs[0].userData || segs[0]._w !== W) { layout(); segs[0]._w = W; lastK = -9; lastP = -1; }
     const px = 6.5 + (W - 13) * range.value / 1000; if (Math.abs(px - lastP) > .2) { lastP = px; segs.forEach(e => { const [x0, x1] = e.userData; e.firstChild.style.width = Math.max(0, Math.min(x1, px) - x0) + 'px'; }); }
     let k = -1; for (let j = 0; j < CHIPS.length; j++) if (Math.abs(CHIPS[j][0] - state.year) < .5) k = j; if (k !== lastK) { lastK = k; if (k >= 0) { cur.textContent = trT(CHIPS[k][1]); cur.style.left = xOf(CHIPS[k][0], W) + 'px'; cur.style.display = ''; } else cur.style.display = 'none'; } })();
   // Connections panel sits directly under Replay intro
