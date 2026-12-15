@@ -63,7 +63,7 @@ export const RING = {
  "the ram pushes west · Dan 8:4": "овен бодает к западу · Дан 8:4",
  "decree to rebuild Jerusalem · Ezra 7": "указ о восстановлении Иерусалима · Езд 7",
  "Gaugamela · Dan 8:5, 21": "Гавгамелы · Дан 8:5, 21",
- "the kingdom divided · Dan 2:41–42": "царство разделенное · Дан 2:41–42",
+ 
  "alliances by marriage · Dan 2:43": "союзы через браки · Дан 2:43",
  "the 1,260 years end": "1 260 лет заканчиваются",
  "you are here": "вы здесь",
