@@ -1,36 +1,36 @@
-import { createPresenter } from './presenter.js?v=20261214eve22e';
+import { createPresenter } from './presenter.js?v=20261214eve22f';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261214eve22e';
-import { makeMaterials } from './statue.js?v=20261214eve22e';
-import { loadStatue } from './statueGLB.js?v=20261214eve22e';
-import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261214eve22e';
-import { createCallouts } from './callouts.js?v=20261214eve22e';
-import { createGlyphs } from './glyphs.js?v=20261214eve22e';
-import { createV7 } from './v7.js?v=20261214eve22e';
-import { createBeasts } from './beasts.js?v=20261214eve22e';
-import { createV8 } from './v8.js?v=20261214eve22e';
-import { createV9 } from './v9.js?v=20261214eve22e';
-import { createV10 } from './v10.js?v=20261214eve22e';
-import { createV11, resumeAfterSwap } from './v11.js?v=20261214eve22e';
-import { pickLang, installI18n } from './i18n.js?v=20261214eve22e';
-import { createLoader } from './loader.js?v=20261214eve22e';
+import { createWorld } from './scene.js?v=20261214eve22f';
+import { makeMaterials } from './statue.js?v=20261214eve22f';
+import { loadStatue } from './statueGLB.js?v=20261214eve22f';
+import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261214eve22f';
+import { createCallouts } from './callouts.js?v=20261214eve22f';
+import { createGlyphs } from './glyphs.js?v=20261214eve22f';
+import { createV7 } from './v7.js?v=20261214eve22f';
+import { createBeasts } from './beasts.js?v=20261214eve22f';
+import { createV8 } from './v8.js?v=20261214eve22f';
+import { createV9 } from './v9.js?v=20261214eve22f';
+import { createV10 } from './v10.js?v=20261214eve22f';
+import { createV11, resumeAfterSwap } from './v11.js?v=20261214eve22f';
+import { pickLang, installI18n } from './i18n.js?v=20261214eve22f';
+import { createLoader } from './loader.js?v=20261214eve22f';
 let beasts = null;
 let v7 = null;
-import { Director } from './transitions.js?v=20261214eve22e';
-import { createUI } from './ui.js?v=20261214eve22e';
-import { STATUE_FX } from './statueGLB.js?v=20261214eve22e'; window.STATUE_FX = STATUE_FX;
-import { createHistory } from './history/history.js?v=20261214eve22e';
-import { createV16 } from './v16.js?v=20261214eve22e';
-import { createV17 } from './v17.js?v=20261214eve22e';
-import { createV18 } from './v18.js?v=20261214eve22e';
-import { createV24 } from './v24.js?v=20261214eve22e';
+import { Director } from './transitions.js?v=20261214eve22f';
+import { createUI } from './ui.js?v=20261214eve22f';
+import { STATUE_FX } from './statueGLB.js?v=20261214eve22f'; window.STATUE_FX = STATUE_FX;
+import { createHistory } from './history/history.js?v=20261214eve22f';
+import { createV16 } from './v16.js?v=20261214eve22f';
+import { createV17 } from './v17.js?v=20261214eve22f';
+import { createV18 } from './v18.js?v=20261214eve22f';
+import { createV24 } from './v24.js?v=20261214eve22f';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
 const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
-window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261214eve22e`).then(r => r.json()).catch(() => null);
-if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261214eve22e`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
-window.__V16 = await fetch('data/v16.json?v=20261214eve22e').then(r => r.json()).catch(() => ({}));
+window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261214eve22f`).then(r => r.json()).catch(() => null);
+if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261214eve22f`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
+window.__V16 = await fetch('data/v16.json?v=20261214eve22f').then(r => r.json()).catch(() => ({}));
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
@@ -60,7 +60,7 @@ createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve7c: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
-const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261214eve22e').catch(e => console.error('prophecy', e)));
+const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261214eve22f').catch(e => console.error('prophecy', e)));
 // eve7c: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
 { const go = () => (window.requestIdleCallback ? requestIdleCallback(loadProphecy, { timeout: 3000 }) : setTimeout(loadProphecy, 1500)); const w = setInterval(() => { if (window.__beastsReady) { clearInterval(w); setTimeout(go, 1200); } }, 300); }
 ui.on('back', () => director.unfocus());
@@ -144,7 +144,16 @@ world.renderer.setAnimationLoop(() => {
 
 // eve18: outside History/Prophecy the relief map in front of the terrace stood up to ~3.3 and hid the statue's toes; it is lowered there only (History and Prophecy keep 1.3)
 { const MAP_DROP = 1.0; let lastM = performance.now(); const mapTick = () => { requestAnimationFrame(mapTick); const mp = world.scene.getObjectByName('historyMap'); if (!mp) return; const now = performance.now(), dt = Math.min(.1, (now - lastM) / 1000); lastM = now; const histOn = !!(window.history3d && window.history3d.active), pmOn = !!(window.__prophecy && window.__prophecy.active); const want = histOn || pmOn ? 1.3 : 1.3 - MAP_DROP; mp.position.y += (want - mp.position.y) * Math.min(1, dt * 3); }; requestAnimationFrame(mapTick); }
-// eve21: every close (X / "Close") button on the site plays the soft UI click (same file and level as the Prophecy card's X), respecting the site sound toggle
-{ const SOFT = 'audio/sfx/click-soft.mp3?v=20261214eve22e'; const pre = new Audio(SOFT); pre.preload = 'auto';
-  const isClose = b => b && (b.getAttribute('aria-label') === 'Close' || [...b.classList].some(c => /(^|-)x(24)?$/.test(c)) || /^\s*(✕|×)/.test(b.textContent || ''));
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!isClose(b)) return; if (window.__v9 && !window.__v9.on) return; try { const a = pre.cloneNode(); a.volume = .26; a.play().catch(() => { }); } catch (er) { } }, true); }
+// eve22: click sounds across ALL UI (replaces the eve21 close-only handler). Primary = click.mp3 (mode buttons, actions, Back, Play...),
+// secondary = click-soft.mp3 (close X, menu/list items, dropdown openers, tabs, toggles, links, timeline marks, small icon buttons).
+// Prophecy's own bar (#pm-ui) already plays its clicks in podium-live.js, so only its close buttons are handled here. Real clicks only
+// (scripted .click() replays stay silent), one sound per click, and the site sound toggle is respected.
+{ const V22 = '20261214eve22f', SOFT = new Audio('audio/sfx/click-soft.mp3?v=' + V22), MAIN = new Audio('audio/sfx/click.mp3?v=' + V22); SOFT.preload = MAIN.preload = 'auto';
+  const isClose = b => b && b.tagName === 'BUTTON' && (b.getAttribute('aria-label') === 'Close' || [...b.classList].some(c => /(^|-)x(24)?$/.test(c)) || /^\s*(✕|×)/.test(b.textContent || ''));
+  const SEL = 'button, a[href], [role=button], [role=tab], [role=menuitem], [role=option], [role=switch], summary, select, input[type=checkbox], input[type=radio], label, li[data-k], .dd-m li, .mark, [data-tale], [data-act]';
+  const clickable = t => { let el = t.closest && t.closest(SEL); if (el) return el; for (let n = t, d = 0; n && n !== document.body && d < 4; n = n.parentElement, d++) { if (n.tagName === 'CANVAS') return null; if (getComputedStyle(n).cursor === 'pointer') return n; } return null; };
+  const soft = el => isClose(el) || el.matches('a, li, [role=tab], [role=menuitem], [role=option], [role=switch], [aria-pressed], [aria-haspopup], .dd-b, .mark, summary, select, label, input, .clayc') || !!el.closest('[role=menu], [role=listbox], .dd-m, .chips, .tl, .timeline, nav.tabs');
+  let last = 0;
+  document.addEventListener('click', e => { if (!e.isTrusted || (window.__v9 && !window.__v9.on)) return; const el = clickable(e.target); if (!el || el.disabled || el.closest('.pl-skip')) return;
+    if (el.closest('#pm-ui') && !isClose(el)) return; const now = performance.now(); if (now - last < 60) return; last = now;
+    const s2 = soft(el); try { const a = (s2 ? SOFT : MAIN).cloneNode(); a.volume = s2 ? .26 : .5; a.play().catch(() => { }); } catch (er) { } }, true); }
