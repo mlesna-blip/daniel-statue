@@ -3,13 +3,13 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve22d')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve22d', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve22e')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve22e', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 // eve21: writing on the wall right at 539 (end of Babylon), Cyrus Cylinder (538 decree) just after it, the 457 decree scroll centred on 457, the Daniel 8 goat on 331
 const STONE_UP = 1.7; // eve21: the Stone section's title, verses, text line and dotted line move up together so its dotted line matches the other sections (6.9)
 const NOW = window.__pmNow = Math.max(new Date().getFullYear(), 2027); // eve21: the present-day stop is this year, never earlier than 2027
 const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -548, 3.1], ['persia', -523, 2.2], ['ram', -483, 3.0], ['scroll', -457, 1.9], ['goat', -333, 2.8], ['alexander', -297, 2.9], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['feet', 843, 2.9], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve22d'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve22e'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -176,7 +176,8 @@ function paintMain(chips) {
       const t = document.createElement('canvas'); t.width = Math.ceil(w) + 4; t.height = Math.ceil(h) + 4; const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; for (const [dx, dy] of [[0, 0], [.6, 0], [-.6, 0], [0, .6], [0, -.6]]) g.drawImage(im, 2 + dx, 2 + dy, w, h); /* slight dilation so the lines survive the ring's texel size */
       g.globalCompositeOperation = 'source-in'; const cx = X - t.width / 2, cy = yOf(ILL_BASE + hu / 2) - t.height / 2;
       g.fillStyle = 'rgb(62,62,62)'; g.fillRect(0, 0, t.width, t.height); hx.drawImage(t, cx, cy); g.fillStyle = '#d8b872'; g.fillRect(0, 0, t.width, t.height); ax.drawImage(t, cx, cy); });
-    { const X = px(31), cw = ppu * .34, vh = ppu * 2.5, bw = ppu * 1.5, y0 = yOf(6.0); /* eve12: small engraved cross at AD 31, same recessed look as the lettering */ for (const [c, f] of [[hx, 'rgb(58,58,58)'], [ax, '#d8b872']]) { c.fillStyle = f; c.fillRect(X - cw / 2, y0, cw, vh); c.fillRect(X - bw / 2, y0 + vh * .26, bw, cw); } }
+    { const X = px(31), cw = ppu * .34, vh = ppu * 2.5, bw = ppu * 1.5, y0 = yOf(6.0); /* eve12: small engraved cross at AD 31, same recessed look as the lettering */ /* eve22: Golgotha - three engraved crosses here (the centre one as before, two smaller ones either side on the same ground); the light cross in front stays single */
+      for (const [dx, k] of [[-1.45, .74], [1.45, .74], [0, 1]]) { const xc = X + dx * ppu, w = cw * (k < 1 ? .85 : 1), h = vh * k, b = bw * k, t = y0 + vh - h; for (const [c, f] of [[hx, 'rgb(58,58,58)'], [ax, '#d8b872']]) { c.fillStyle = f; c.fillRect(xc - w / 2, t, w, h); c.fillRect(xc - b / 2, t + h * .26, b, w); } } }
     for (let y = -600; y <= 2100; y += 50) { const X = px(y); hx.fillStyle = 'rgb(80,80,80)'; hx.fillRect(X - 1, yOf(1.1), 2, ppu * .6); }
     const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30); ax.fillStyle = T.dark; ax.fillRect(g1 + 30, 0, W - g1 - 30, H);
   };
@@ -245,7 +246,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve22d', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve22e', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -570,20 +571,17 @@ function build() {
   const mkCross = () => { const c = document.createElement('canvas'); c.width = CROSS_W; c.height = CROSS_H; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
     /* eve20: reference proportions - upright ~1.7x the crossbar width, crossbar 1/3 down; visible starburst + broad amber halo, white-hot centre */
     /* eve21: Golgotha - three crosses: the large one in the centre, two smaller ones either side standing on the same ground */
-    const bot = 570; for (const [cx, k] of [[205, .56], [819, .56]]) { const top = bot - (bot - 70) * k, cy = top + (bot - top) / 3; lightFigure(x, cx, top, bot, cy, Math.round((bot - top) / 1.7 / 2), Math.max(9, 20 * k), k, false); }
+    const bot = 570; /* eve22: back to ONE cross of light; the three crosses are now engraved on the ring at AD 31 */
     { const cx = 512, top = 70, cy = top + (bot - top) / 3; lightFigure(x, cx, top, bot, cy, Math.round((bot - top) / 1.7 / 2), 20, 1, true); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const mkPerson = () => { /* eve21: present-day stop - a standing person of light, arms open, same glow as the cross */ const c = document.createElement('canvas'); c.width = CROSS_W; c.height = CROSS_H; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
-    const cx = 512, top = 140, bot = 600, cy = top + (bot - top) * .3;
-    const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250); halo.addColorStop(0, 'rgba(255,180,90,.8)'); halo.addColorStop(.3, 'rgba(240,145,55,.4)'); halo.addColorStop(.7, 'rgba(220,120,40,.1)'); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(0, 0, CROSS_W, CROSS_H);
-    const fig = (blur, col, g) => { x.save(); x.filter = `blur(${blur}px)`; x.fillStyle = col; x.strokeStyle = col; x.lineCap = 'round'; x.lineJoin = 'round';
-      x.beginPath(); x.arc(cx, top + 34, 30 + g, 0, Math.PI * 2); x.fill(); /* head */
-      x.lineWidth = 46 + g * 2; x.beginPath(); x.moveTo(cx, top + 92); x.lineTo(cx, bot - 210); x.stroke(); /* torso */
-      x.lineWidth = 22 + g * 2; x.beginPath(); x.moveTo(cx - 150, top + 70); x.lineTo(cx - 34, top + 104); x.lineTo(cx + 34, top + 104); x.lineTo(cx + 150, top + 70); x.stroke(); /* arms raised a little, open */
-      x.lineWidth = 26 + g * 2; x.beginPath(); x.moveTo(cx - 14, bot - 220); x.lineTo(cx - 34, bot - 14); x.moveTo(cx + 14, bot - 220); x.lineTo(cx + 34, bot - 14); x.stroke(); /* legs */
-      x.restore(); };
-    fig(26, 'rgba(255,170,70,.5)', 18); fig(10, 'rgba(255,196,110,.8)', 6); fig(3, 'rgba(255,236,190,.9)', -6);
-    const core = x.createRadialGradient(cx, top + 110, 0, cx, top + 110, 70); core.addColorStop(0, 'rgba(255,255,250,.9)'); core.addColorStop(.35, 'rgba(255,240,200,.6)'); core.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = core; x.fillRect(cx - 70, top + 40, 140, 140);
+  const mkPerson = () => { /* eve22: present-day stop - an OUTLINED standing person of light (glowing contour, not filled), arms down at the sides */ const c = document.createElement('canvas'); c.width = CROSS_W; c.height = CROSS_H; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
+    const cx = 512, top = 120, bot = 610, cy = top + (bot - top) * .4;
+    const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250); halo.addColorStop(0, 'rgba(255,180,90,.42)'); halo.addColorStop(.35, 'rgba(240,145,55,.2)'); halo.addColorStop(.75, 'rgba(220,120,40,.05)'); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(0, 0, CROSS_W, CROSS_H);
+    const P = [[14, 78], [60, 98], [76, 116], [90, 205], [98, 285], [90, 304], [76, 298], [72, 210], [62, 150], [48, 262], [44, 474], [42, 486], [16, 486], [10, 474], [4, 296]]; // right half of the contour (dx, dy from the top), mirrored for the left
+    const contour = () => { x.beginPath(); x.moveTo(cx - P[0][0], top + P[0][1]); P.forEach(([dx, dy]) => x.lineTo(cx + dx, top + dy)); for (let q = P.length - 1; q >= 0; q--) x.lineTo(cx - P[q][0], top + P[q][1]); x.closePath(); };
+    const fig = (blur, col, w) => { x.save(); x.filter = `blur(${blur}px)`; x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.arc(cx, top + 40, 34, 0, Math.PI * 2); x.stroke(); /* head */ contour(); x.stroke(); x.restore(); };
+    fig(22, 'rgba(255,170,70,.55)', 26); fig(8, 'rgba(255,196,110,.85)', 11); fig(1.5, 'rgba(255,240,200,.95)', 4);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const crossH = 15.6, mkG = d => { const g = new THREE.PlaneGeometry(crossH * CROSS_W / CROSS_H * d, crossH * d); g.translate(0, yL + L_H * .66, 0); return g; }; /* eve20: crossing point sits above the raised ROME title */ /* eve19: +25% and lower, still above the ROME label */ /* eve17: bigger, flat, centred on the beam but floating in front of it (between the beam and the viewer) */ /* eve16: floats just off the ring above the ROME name (turns with the ring), away from the beam */ // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
   const crossFix = new THREE.Group(); crossFix.position.z = R_L + 7.5; stack.add(crossFix);
