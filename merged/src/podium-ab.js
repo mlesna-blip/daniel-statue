@@ -3,13 +3,13 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve24a')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve24a', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve25a')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve25a', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 // eve21: writing on the wall right at 539 (end of Babylon), Cyrus Cylinder (538 decree) just after it, the 457 decree scroll centred on 457, the Daniel 8 goat on 331
 const STONE_UP = 1.7; // eve21: the Stone section's title, verses, text line and dotted line move up together so its dotted line matches the other sections (6.9)
 const NOW = window.__pmNow = Math.max(new Date().getFullYear(), 2027); // eve21: the present-day stop is this year, never earlier than 2027
 const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -548, 3.1], ['persia', -523, 2.2], ['ram', -483, 3.0], ['scroll', -457, 1.9], ['goat', -333, 2.8], ['alexander', -297, 2.9], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['feet', 843, 2.9], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve24a'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve25a'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -246,7 +246,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve24a', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve25a', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -443,7 +443,8 @@ function daisTexture(R) {
   border(90.5); { const r0 = 93.1; const n = Math.round(2 * Math.PI * r0 / 6); for (let i = 0; i < n; i++) blocks.push([r0, R - .05, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2, tonesD[Math.floor(rnd() * 5)], rr(185, 205)]); }
   // draw blocks; some get a chipped corner, a few sit low (worn), a few are cracked
   const chipsAt = [];
-  blocks.forEach(([r0, r1, a0, a1, col, hv]) => { hv = Math.round(rnd() < .06 ? hv - 25 : hv);
+  const tiles = []; /* eve25: every painted paver [r0, r1, a0, a1, worn] - the dais top is now real tile geometry built from these */
+  blocks.forEach(([r0, r1, a0, a1, col, hv]) => { const worn = rnd() < .06; hv = Math.round(worn ? hv - 25 : hv); tiles.push([r0, r1, a0, a1, worn]);
     const ga0 = G / 2 / (r0 * ppu), ga1 = G / 2 / (r1 * ppu), R0 = (r0 + .25) * ppu, R1 = (r1 - .25) * ppu;
     for (const [c2, f] of [[x, col], [hx, `rgb(${hv},${hv},${hv})`]]) { c2.fillStyle = f; c2.beginPath(); c2.arc(cx, cy, R1, a0 + ga1, a1 - ga1); c2.arc(cx, cy, R0, a1 - ga0, a0 + ga0, true); c2.closePath(); c2.fill(); }
     if (GOLD.includes(col)) { const v = Math.round(rr(150, 230)); gx.fillStyle = `rgb(${v},${v},${v})`; gx.beginPath(); gx.arc(cx * gk, cy * gk, R1 * gk, a0 + ga1, a1 - ga1); gx.arc(cx * gk, cy * gk, R0 * gk, a1 - ga0, a0 + ga0, true); gx.closePath(); gx.fill(); }
@@ -460,7 +461,7 @@ function daisTexture(R) {
   noiseLayer(x, S, S, 60, .35, 'multiply'); noiseLayer(x, S, S, 7, .22, 'multiply');
   for (let i = 0; i < 160; i++) { const a = rr(0, 6.3), r = rr(48, R) * ppu, g = x.createRadialGradient(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0, cx + Math.cos(a) * r, cy + Math.sin(a) * r, rr(10, 40)); g.addColorStop(0, 'rgba(5,3,2,.45)'); g.addColorStop(1, 'rgba(5,3,2,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
   const hd = hbx.getImageData(0, 0, S, S).data, ai = x.getImageData(0, 0, S, S), ad = ai.data; const nc = document.createElement('canvas'), rc = document.createElement('canvas'); nc.width = nc.height = rc.width = rc.height = S;
-  const ni = nc.getContext('2d').createImageData(S, S), ri = rc.getContext('2d').createImageData(S, S), nd = ni.data, rd = ri.data, k = 18; /* eve24: normal strength 8.5 -> 18 (eve23 3.2 -> 8.5) */
+  const ni = nc.getContext('2d').createImageData(S, S), ri = rc.getContext('2d').createImageData(S, S), nd = ni.data, rd = ri.data, k = 2.2; /* eve25: the joints are real geometry now; the normal map only carries a subtle stone grain (was 18) */
   for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) { const i = (yy * S + xx) * 4, hv = hd[i], xl = hd[(yy * S + Math.max(0, xx - 1)) * 4], xr = hd[(yy * S + Math.min(S - 1, xx + 1)) * 4], yu = hd[(Math.max(0, yy - 1) * S + xx) * 4], yd = hd[(Math.min(S - 1, yy + 1) * S + xx) * 4];
     const dx = (xl - xr) / 255 * k, dy = (yd - yu) / 255 * k, l = Math.hypot(dx, dy, 1); nd[i] = (dx / l * .5 + .5) * 255; nd[i + 1] = (dy / l * .5 + .5) * 255; nd[i + 2] = (1 / l * .5 + .5) * 255; nd[i + 3] = 255;
     const e = (hv - 150) / 105, aoK = Math.min(1, Math.max(0, (wd[i] - 70) / 115)), ao = .06 + .94 * aoK * aoK * (3 - 2 * aoK), m = (e < 0 ? Math.max(.02, 1 + e * 1.05) : 1 + e * .25) * ao; /* eve24: near-black grooves */ ad[i] = Math.min(255, ad[i] * m); ad[i + 1] = Math.min(255, ad[i + 1] * m); ad[i + 2] = Math.min(255, ad[i + 2] * m);
@@ -468,15 +469,56 @@ function daisTexture(R) {
   x.putImageData(ai, 0, 0); nc.getContext('2d').putImageData(ni, 0, 0); rc.getContext('2d').putImageData(ri, 0, 0);
   const t = (cv, s) => { const q = new THREE.CanvasTexture(cv); if (s) q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; return q; };
   noiseLayer(gx, 1024, 1024, 6, .35, 'multiply');
-  return { map: t(c, true), normalMap: t(nc), roughnessMap: t(rc), emissiveMap: t(gm, true) };
+  return { map: t(c, true), normalMap: t(nc), roughnessMap: t(rc), emissiveMap: t(gm, true), tiles, cR };
 }
 function sideBlocks(R, h) { const W = 4096, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#0f0a07'; x.fillRect(0, 0, W, H);
   for (let row = 0; row < 2; row++) { let px = row * 20; while (px < W) { const w = rr(40, 70); x.fillStyle = ['#2e2319', '#27201a', '#33271c'][Math.floor(rnd() * 3)]; x.fillRect(px + 2, row * H / 2 + 2, w - 4, H / 2 - 4); px += w; } }
   noiseLayer(x, W, H, 8, .3, 'multiply'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1); return t; }
+/* eve25: the dais top as REAL tiles. Every paver (the same list the texture is painted from) becomes a slightly bevelled block whose top sits exactly where the old flat
+   top sat (y = TOP + .01, so beasts / braziers / the rings still stand on it); between them are recessed joints (.7 wide, DEPTH deep) with dark walls (vertex-colour
+   gradient, darkest at the floor) and a near-black floor. All tiles are merged into one mesh and all walls into another, so the whole thing is 3 draw calls. */
+function daisGeo(tiles, R, cR, DEPTH) {
+  const B = .07, J = .35, tp = [], tu = [], wp = [], wc = []; let seed = 2025; const lr = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; // local PRNG: the shared one is left untouched
+  const pt = (r, a) => [Math.cos(a) * r, -Math.sin(a) * r];
+  const emit = (P, a, b, c, out, colF) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (nx * out[0] + ny * out[1] + nz * out[2] < 0) { const t = b; b = c; c = t; }
+    for (const v of [a, b, c]) { P.push(v[0], v[1], v[2]); if (colF) colF(v); } };
+  const TOPC = [.075, .052, .036], BOTC = [.004, .003, .002];
+  tiles.forEach(([r0, r1, a0, a1, worn]) => {
+    const rim = r1 > R - .1, R0 = r0 + J, R1 = rim ? r1 : r1 - J, gI = J / r0, gO = J / R1, N = Math.max(1, Math.ceil((a1 - a0) / .05)), h = worn ? -.05 : 0;
+    const loop = (ins, z) => { const O = [], I = []; const rO = R1 - ins, rI = R0 + ins; for (let k = 0; k <= N; k++) { const t = k / N; O.push([...pt(rO, a0 + gO + ins / rO + (a1 - a0 - 2 * (gO + ins / rO)) * t), z]); I.push([...pt(rI, a0 + gI + ins / rI + (a1 - a0 - 2 * (gI + ins / rI)) * t), z]); } return { O, I }; };
+    const T = loop(B, h), E = loop(0, h - B), F = loop(0, h - DEPTH); const cx = (T.O[0][0] + T.O[N][0] + T.I[0][0] + T.I[N][0]) / 4, cy = (T.O[0][1] + T.O[N][1] + T.I[0][1] + T.I[N][1]) / 4;
+    const outTo = (m, up) => [m[0] - cx, m[1] - cy, up];
+    const addTop = (a, b, c, out) => emit(tp, a, b, c, out); const mid = (...v) => [v.reduce((q, w) => q + w[0], 0) / v.length, v.reduce((q, w) => q + w[1], 0) / v.length];
+    for (let k = 0; k < N; k++) { // top face
+      addTop(T.O[k], T.O[k + 1], T.I[k + 1], [0, 0, 1]); addTop(T.O[k], T.I[k + 1], T.I[k], [0, 0, 1]);
+      // chamfer: outer arc, inner arc
+      for (const [A, Bq, A2, B2] of [[T.O[k], T.O[k + 1], E.O[k], E.O[k + 1]], [T.I[k], T.I[k + 1], E.I[k], E.I[k + 1]]]) { const m = mid(A, Bq, A2, B2); addTop(A, Bq, B2, outTo(m, 2)); addTop(A, B2, A2, outTo(m, 2)); }
+    }
+    for (const [A, A2] of [[[T.O[0], T.I[0]], [E.O[0], E.I[0]]], [[T.O[N], T.I[N]], [E.O[N], E.I[N]]]]) { const m = mid(A[0], A[1], A2[0], A2[1]); addTop(A[0], A[1], A2[1], outTo(m, 2)); addTop(A[0], A2[1], A2[0], outTo(m, 2)); }
+    // walls (dark): from the chamfer edge down to the joint floor
+    const colF = v => { const f = Math.min(1, Math.max(0, (v[2] - (h - DEPTH)) / (DEPTH - B))), q = f * f; wc.push(BOTC[0] + (TOPC[0] - BOTC[0]) * q, BOTC[1] + (TOPC[1] - BOTC[1]) * q, BOTC[2] + (TOPC[2] - BOTC[2]) * q); };
+    const wall = (a, b, fa, fb) => { const m = mid(a, b, fa, fb), out = outTo(m, 0); emit(wp, a, b, fb, out, colF); emit(wp, a, fb, fa, out, colF); };
+    for (let k = 0; k < N; k++) { wall(E.O[k], E.O[k + 1], F.O[k], F.O[k + 1]); wall(E.I[k], E.I[k + 1], F.I[k], F.I[k + 1]); }
+    wall(E.O[0], E.I[0], F.O[0], F.I[0]); wall(E.O[N], E.I[N], F.O[N], F.I[N]);
+  });
+  // flat centre disc (under the drum; its quarter-split texture is kept)
+  const cg = new THREE.CircleGeometry(Math.min(47.2, 47.4), 96).toNonIndexed(), cp = cg.attributes.position.array; for (let i = 0; i < cp.length; i += 3) tp.push(cp[i], cp[i + 1], cp[i + 2]);
+  for (let i = 0; i < tp.length; i += 3) tu.push((tp[i] / R + 1) / 2, (tp[i + 1] / R + 1) / 2);
+  const top = new THREE.BufferGeometry(); top.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); top.setAttribute('uv', new THREE.Float32BufferAttribute(tu, 2)); top.computeVertexNormals();
+  const wl = new THREE.BufferGeometry(); wl.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wl.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3)); wl.computeVertexNormals();
+  return { top, wl };
+}
 function dais2(R) {
-  const g = new THREE.Group(), m = daisTexture(R), top = new THREE.Mesh(new THREE.CircleGeometry(R, 160), new THREE.MeshStandardMaterial({ ...m, color: 0x6e6862, emissive: 0x6a4e22, emissiveIntensity: .55, metalness: .02, roughness: 1, envMapIntensity: .05, normalScale: new THREE.Vector2(2.3, 2.3) })); /* eve24: less shiny, deeper normal step */
-  top.rotation.x = -Math.PI / 2; top.position.y = TOP + .01; top.receiveShadow = true; g.add(top);
+  const g = new THREE.Group(), { tiles, cR, ...m } = daisTexture(R), DEPTH = .5, Y = TOP + .01, ROT = -Math.PI / 2;
+  const { top: tg, wl } = daisGeo(tiles, R, cR, DEPTH);
+  /* eve25: tile faces: matte cut stone (metalness .02, roughness map ~.92, env .05), subtle grain only (normalScale 1.0, normal strength 2.2; was 2.3 x 18) */
+  const top = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ ...m, color: 0x6e6862, emissive: 0x6a4e22, emissiveIntensity: .55, metalness: .02, roughness: 1, envMapIntensity: .05, normalScale: new THREE.Vector2(1, 1) }));
+  top.rotation.x = ROT; top.position.y = Y; top.receiveShadow = true; g.add(top);
+  const walls = new THREE.Mesh(wl, new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0 })); walls.rotation.x = ROT; walls.position.y = Y; g.add(walls);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 96), new THREE.MeshStandardMaterial({ color: 0x060403, roughness: 1, metalness: 0, envMapIntensity: 0 })); floor.rotation.x = ROT; floor.position.y = Y - DEPTH; g.add(floor);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(R, R + .6, TOP, 160, 1, true), new THREE.MeshStandardMaterial({ map: sideBlocks(R, TOP), metalness: .4, roughness: .7 })); side.position.y = TOP / 2; side.receiveShadow = true; g.add(side);
+  g.userData.tris = (tg.attributes.position.count + wl.attributes.position.count + 96 * 3) / 3;
   return g;
 }
 
