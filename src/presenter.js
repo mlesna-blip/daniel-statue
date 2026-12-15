@@ -76,7 +76,7 @@ export function createPresenter({ director, history, statue, v7 }) {
   const btn = document.createElement('button'); btn.id = 'presenter-btn'; btn.className = 'clayc'; btn.title = 'Presenter mode (P)'; btn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>`;
   document.body.appendChild(btn);
   // v17c: the Presenter button joins the top button row, just left of Reset (History has its own row: left of "Back to the image")
-  const place = () => { const hist = document.body.classList.contains('history');
+  const place = () => { const hist = document.body.classList.contains('history'); btn.style.display = hist ? 'none' : ''; // eve22: no Presenter button on the History page
     const nav = document.querySelector(hist ? '#hist .h-modes' : '#ui .modes'); if (!nav) return;
     // v17d: Reset removed from the statue row; Presenter goes at the right end there (ref null → insertBefore appends)
     const ref = hist ? nav.querySelector('[data-a=exit]') : null;

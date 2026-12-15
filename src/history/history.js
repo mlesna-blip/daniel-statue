@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261208v26';
-import { createDrone } from './audio.js?v=20261208v26';
+import { createMap } from './map.js?v=20261215root1';
+import { createDrone } from './audio.js?v=20261215root1';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261208v26').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261215root1').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -30,7 +30,7 @@ export async function createHistory({ world, statue, director, params }) {
   const root = $(`<div id="hist">
     <header class="title"><div class="eyebrow">The Dream Interpreted · Daniel 2</div><h1>The Kingdoms of Men</h1><div class="sub">605 BC – AD 476</div></header>
     <nav class="h-modes"><button data-a="free">Free look</button><button data-a="exit" class="ghost">Back</button></nav>
-    <div class="h-ctrl"><button data-a="play" class="pp" title="Play (Space)" aria-label="Play"><svg viewBox="0 0 40 40"><circle class="ring" cx="20" cy="20" r="18.5"/><path class="i-play" d="M16 12.5 L28 20 L16 27.5Z"/><g class="i-pause"><rect x="14" y="12.5" width="4" height="15" rx="1"/><rect x="22" y="12.5" width="4" height="15" rx="1"/></g></svg></button><button data-a="sound" class="snd" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wv" d="M16 8.5c1.6 1.9 1.6 5.1 0 7M18.6 6c2.9 3.4 2.9 8.6 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button><div class="pp-state">Paused</div></div>
+    <div class="h-ctrl"><button data-a="hprev" class="pv" title="Previous stop" aria-label="Previous stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button><button data-a="play" class="pp" title="Play (Space)" aria-label="Play"><svg viewBox="0 0 40 40"><circle class="ring" cx="20" cy="20" r="18.5"/><path class="i-play" d="M16 12.5 L28 20 L16 27.5Z"/><g class="i-pause"><rect x="14" y="12.5" width="4" height="15" rx="1"/><rect x="22" y="12.5" width="4" height="15" rx="1"/></g></svg></button><button data-a="hnext" class="pv" title="Next stop" aria-label="Next stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button><button data-a="sound" class="snd" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wv" d="M16 8.5c1.6 1.9 1.6 5.1 0 7M18.6 6c2.9 3.4 2.9 8.6 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button><div class="pp-state">Paused</div></div>
     <article class="card"><div class="c-relief"><img alt=""></div><div class="c-in"><div class="c-era"></div><div class="c-date"></div><h2 class="c-title"></h2><div class="rule"></div><p class="c-body"></p><div class="c-verse"></div>
       <div class="c-actions"><button data-a="evidence" class="ev-btn">Evidence <span class="conf"></span></button></div></div></article>
     <aside class="evidence"><button data-a="evclose" class="ghost ev-x">Close <kbd>Esc</kbd></button><div class="e-eyebrow">Historical evidence</div><h3 class="e-title"></h3><div class="e-conf"></div><p class="e-sum"></p>
@@ -66,6 +66,8 @@ export async function createHistory({ world, statue, director, params }) {
   const cardBtn = document.createElement('button'); cardBtn.id = 'ev-card-btn'; cardBtn.className = 'clay-btn'; cardBtn.type = 'button'; cardBtn.title = 'Open event card'; cardBtn.setAttribute('aria-label', 'Open event card');
   cardBtn.innerHTML = sheetBtn.querySelector('svg').outerHTML + '<b>Event card</b>'; document.body.appendChild(cardBtn);
   { const c = root.querySelector('.card'); const sync = () => { try { const nd = document.querySelector('#hist .h-ctrl .dd-narr'); const nl = nd && nd.getBoundingClientRect().left; if (nl > 0) document.documentElement.style.setProperty('--ecb-left', Math.round(nl) + 'px'); /* v25: left edge = Narrator button */ } catch (e) { } try { cardBtn.classList.toggle('show', !c.classList.contains('on') && !c.classList.contains('swap') && curEv >= 0); } catch (e) { } }; new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['class'] }); api_sync = sync; }
+  // eve20: on desktop the event card never reaches down over the Narrator / language pills (bottom-left): its height is capped to end 14px above them, the content scrolls
+  { const c = root.querySelector('.card'); const fit = () => { try { if (innerWidth <= 600) { c.style.maxHeight = ''; cardBtn.style.bottom = ''; return; } const nd = document.querySelector('#hist .h-ctrl .dd-narr') || document.querySelector('#hist .h-ctrl'); if (!nd) return; const ntop = nd.getBoundingClientRect().top; if (ntop > 0) cardBtn.style.bottom = Math.round(innerHeight - ntop + 24) + 'px'; /* eve21: the reopen tab sits ~16px clear above the Narrator pill (measured 8px with +16, the tab's box extends below its layout edge) */ const lim = ntop - 18, top = c.getBoundingClientRect().top; if (!(lim > 0) || !(top >= 0)) return; const mh = Math.max(160, Math.floor(lim - top)) + 'px'; if (c.style.maxHeight !== mh) { c.style.maxHeight = mh; c.style.overflowY = 'auto'; c.style.overscrollBehavior = 'contain'; } } catch (e) { } }; setInterval(fit, 300); addEventListener('resize', fit); }
   cardBtn.addEventListener('click', e => { e.stopPropagation(); window.__sheetClosed = false; const c = q('.card'); c.classList.add('on'); cardBtn.classList.remove('show'); });
   sheetBtn.addEventListener('click', () => { window.__sheetClosed = false; const c = q('.card'); c.classList.add('sheet-on'); c.classList.add('on'); });
   // swipe/close: tap outside or Esc already handled; add a close on second tap of strip area
@@ -84,12 +86,13 @@ export async function createHistory({ world, statue, director, params }) {
   const yIdx = params.has('year') ? events.reduce((bi, e, i) => Math.abs(e.year - +params.get('year')) < Math.abs(events[bi].year - +params.get('year')) ? i : bi, 0) : null;
   const st = { s: params.has('s') ? +params.get('s') : (yIdx ?? 0), free: false, intro: 1, playing: false, active: false, pull: params.has('pull') ? +params.get('pull') : 0 };
   const range = q('input[type=range]');
-  const setS = (v, fromUser) => { st.s = Math.max(0, Math.min(N - 1, v)); range.value = st.s; const p = yearPos(st.s) + '%'; q('.fill').style.width = p; q('.head').style.left = p; if (fromUser) { pause(); setFree(false); } };
+  const setS = (v, fromUser) => { st.s = Math.max(0, Math.min(N - 1, v)); range.value = st.s; { const pb = q('[data-a=hprev]'), nb = q('[data-a=hnext]'); if (pb) { pb.disabled = Math.round(st.s) <= 0; nb.disabled = Math.round(st.s) >= N - 1; } } /* eve11: chevrons disabled at the ends */ const p = yearPos(st.s) + '%'; q('.fill').style.width = p; q('.head').style.left = p; if (fromUser) { pause(); setFree(false); } };
   range.addEventListener('input', () => setS(+range.value, true));
   root.addEventListener('click', e => {
     const m = e.target.closest('.mark'); if (m) { pause(); setFree(false); gsap.to(st, { s: +m.dataset.i, duration: 2.4, ease: 'power2.inOut', onUpdate: () => setS(st.s) }); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'play') st.playing ? pause() : play();
+    if (a === 'hprev' || a === 'hnext') { /* eve10: ◂ ▸ previous / next History stop */ const i = Math.round(st.s) + (a === 'hnext' ? 1 : -1); if (i >= 0 && i < N) { pause(); setFree(false); gsap.to(st, { s: i, duration: 2.4, ease: 'power2.inOut', overwrite: 'auto', onUpdate: () => setS(st.s) }); } }
     if (a === 'free') setFree(!st.free);
     if (a === 'sound') { const on = drone.toggle(); b.classList.toggle('on', on); b.title = on ? 'Sound on' : 'Sound off'; if (on) drone.setEra(events[Math.round(st.s)].metal); }
     if (a === 'evidence') openEvidence(curEv);
@@ -110,6 +113,7 @@ export async function createHistory({ world, statue, director, params }) {
     else dwell(!api.spokenAt || api.spokenAt !== Math.round(st.s));
   }
   // Single narration owner while playing: dwell schedules speak via _narrTok; ignore repeats for same event.
+  const ROAR_CARD = 1300, ROAR_VOICE = 1700; /* eve17: voice 1.7 s after the roar is actually audible */ // eve16 (ms after the beast starts to rise): card appears, then the voiceover starts and the roar tail fades
   function requestSpeak(idx, delay) {
     clearTimeout(api._narrT);
     const tok = ++api._narrTok;
@@ -119,7 +123,10 @@ export async function createHistory({ world, statue, director, params }) {
       if (Math.round(st.s) !== idx) return;
       if (api.spokenAt === idx && api.narrBusy && api.narrBusy()) return;
       if (api.spokenAt === idx) return;
+      { const now = performance.now(), rp = window.__roarPend, ra = window.__roarAt || -1e9; if (rp && now - rp < 3500 && now - (api._evAt || 0) < 6000) { if (api._narrTok === tok) requestSpeak(idx, 80); return; } /* eve17: roar requested but not audible yet - wait for it */ if (now - ra < ROAR_VOICE && now - (api._evAt || 0) < 8000) api._roarUntil = Math.max(api._roarUntil || 0, ra + ROAR_VOICE); }
+      { const left = (api._roarUntil || 0) - performance.now(); if (left > 0) { api._narrT = setTimeout(() => { if (api._narrTok === tok) { window.__roarFade && window.__roarFade(2500); if (api.onEvent && Math.round(st.s) === idx && api.spokenAt !== idx) api.onEvent(idx); } }, left); return; } } /* eve16: roar first, voice after */
       try { console.info('[narr] fire', { idx, tok, playing: st.playing, via: 'requestSpeak' }); } catch (e) {}
+      try { (window.__voLogH = window.__voLogH || []).push([Math.round(performance.now()), idx, Math.round(window.__roarAt || 0)]); } catch (e) {}
       if (api.onEvent) api.onEvent(idx);
     }, wait);
   }
@@ -147,7 +154,9 @@ export async function createHistory({ world, statue, director, params }) {
   // free look: same dark mood, a slightly wider pool of light and a cooler, dimmer key so the switch is felt but nothing "lights up"
   function setFree(on) {
     st.free = on; world.controls.enabled = on; q('[data-a=free]').classList.toggle('on', on); root.classList.toggle('free', on);
-    if (on) { pause(); world.controls.minDistance = 15; world.controls.maxDistance = 700; world.controls.maxPolarAngle = Math.PI * .49; }
+    const C = world.controls; if (!setFree.orig) setFree.orig = { minD: C.minDistance, maxD: C.maxDistance, maxP: C.maxPolarAngle, minP: C.minPolarAngle }; // eve8: remember the site's orbit limits
+    if (on) { pause(); C.minDistance = 15; C.maxDistance = 700; C.maxPolarAngle = Math.PI * .49; }
+    else { C.minDistance = setFree.orig.minD; C.maxDistance = setFree.orig.maxD; C.maxPolarAngle = setFree.orig.maxP; C.minPolarAngle = setFree.orig.minP; } // eve8: Free look's clamp (can't go below the horizon) used to stay after leaving History
     gsap.to(map.uniforms.uFree, { value: on ? 1 : 0, duration: 1.2 });
   }
 
@@ -172,8 +181,8 @@ export async function createHistory({ world, statue, director, params }) {
     const k = THREE.MathUtils.smootherstep(f, .0, 1);
     const far = THREE.MathUtils.lerp(a.dist, b.dist, k) * .92 + Math.sin(k * Math.PI) * Math.min(80, Math.hypot(a.lon - b.lon, a.lat - b.lat) * 4);
     const lon = THREE.MathUtils.lerp(a.lon, b.lon, k), lat = THREE.MathUtils.lerp(a.lat, b.lat, k);
-    const pitch = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.pitch, b.pitch, k) * .8), yaw = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.yaw, b.yaw, k));
-    const T = map.local(lon, lat).add(map.group.position); T.y = 3;
+    const pitch = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.pitch, b.pitch, k) * .8 + 8), /* eve7: +8 deg so the camera looks over the beast at the name on the raised ring */ yaw = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a.yaw, b.yaw, k));
+    const T = map.local(lon, lat).add(map.group.position); T.y = 3 + map.group.position.y;
     goalT.copy(T); goalP.set(T.x + Math.sin(yaw) * Math.cos(pitch) * far, T.y + Math.sin(pitch) * far, T.z + Math.cos(yaw) * Math.cos(pitch) * far);
     return far;
   }
@@ -182,15 +191,16 @@ export async function createHistory({ world, statue, director, params }) {
   const hex = h => { const c = new THREE.Color(h); return { r: c.r, g: c.g, b: c.b }; };
   function showEvent(idx) {
     if (idx === curEv) return; const prevMetal = curEv >= 0 ? events[curEv].metal : null; curEv = idx; const e = events[idx];
+    const roarLead = st.active && prevMetal !== e.metal && !!(window.__histRoarWill && window.__histRoarWill(e.metal)); api._evAt = performance.now(); if (roarLead) api._roarUntil = performance.now() + 350 + ROAR_VOICE;
     card.classList.remove('on'); card.classList.add('swap'); if (ev.classList.contains('on')) openEvidence(idx);
     setTimeout(() => {
       q('.c-era').textContent = `${e.era} · ${PART[e.metal]}`;
       q('.c-date').textContent = e.date; try { const st = document.getElementById('ev-strip'); if (st) st.textContent = (e.date || '') + ' · ' + (e.title || ''); } catch (er) {}; q('.c-title').textContent = e.title; const gl = api.guideLine && api.guideLine(idx); q('.c-body').textContent = gl ? gl.text : e.text; q('.c-body').dataset.who = gl ? gl.who : ''; q('.c-verse').textContent = e.verse;
-      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg`; img.alt = `Relief: ${e.title}`;
+      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg?v=20261215root1`; img.alt = `Relief: ${e.title}`;
       const x = evidence[String(e.year)]; q('.ev-btn').style.display = x ? '' : 'none'; q('.conf').textContent = x ? '· ' + (CONF[x.confidence] || '') : '';
       card.dataset.metal = e.metal; api.onCardFill && api.onCardFill(idx, card, e); void card.offsetWidth; card.classList.add('on'); if (matchMedia('(max-width:600px)').matches && !window.__sheetClosed) card.classList.add('sheet-on');
       q('.h-year .y').textContent = e.date; q('.h-year .t').textContent = e.title; root.dataset.metal = e.metal;
-    }, st.active ? 350 : 0);
+    }, (st.active ? 350 : 0) + (roarLead ? ROAR_CARD : 0)); /* eve16: when a beast rises (and roars) the card follows the roar */
     root.querySelectorAll('.mark').forEach((m, k) => { m.classList.toggle('on', k <= idx); m.classList.toggle('cur', k === idx); });
     // statue: the kingdom on the map glows, the other sections sink into shadow
     director.list.forEach(sec => gsap.to(sec.userData, { hl: sec.name === e.metal ? 1.4 : 0, dim: sec.name === e.metal ? 0 : 1, duration: 1.4, overwrite: 'auto' }));
@@ -217,6 +227,7 @@ export async function createHistory({ world, statue, director, params }) {
 
   function hideCaps(hide) { try { const st = window.__statue || statue; if (!st) return; st.root && st.root.traverse(o => { if (o.isMesh && /^cap_/.test(o.name || '')) { o.visible = !hide ? true : false; if (hide && o.material) { const m = o.material; if (m.color) m.color.setHex(0x140e0a); if ('emissive' in m) m.emissive.setHex(0x000000); if (m.userData && m.userData.capU && m.userData.capU.uGlow) m.userData.capU.uGlow.value.setRGB(0,0,0); m.envMapIntensity = 0; m.needsUpdate = true; } } }); } catch (e) {} }
   function enter(instant) { if (world.topKey) { gsap.killTweensOf(world.topKey); world.topKey.intensity = 0; }
+    gsap.to(map.uniforms.uPlain, { value: 0, duration: 1.4, ease: 'sine.inOut', overwrite: true }); // eve9: the full lit map fades in
     st.active = true; document.body.classList.add('history'); director.historyMode = true; director.ui.hidePanel(); root.classList.add('on'); hideCaps(true);
     window.__sheetClosed = false; st._coIntro = false; curEv = -1; api.spokenAt = null; clearTimeout(api._narrT); api._narrTok++;
     setFree(params.has('free') && instant); setS(st.s);
@@ -241,6 +252,7 @@ export async function createHistory({ world, statue, director, params }) {
     else if (st.intro >= 1) { directed(st.s); world.camera.position.copy(goalP); world.controls.target.copy(goalT); }
   }
   function exit() {
+    gsap.to(map.uniforms.uPlain, { value: 1, duration: 1.4, ease: 'sine.inOut', overwrite: true }); // eve9: back to the plain dim map
     clearTimeout(api._autoplayT); api._autoplayT = null; api._autoplayPending = false; pause(); closeEvidence(); gsap.killTweensOf(st); st.active = false; st.intro = 1; document.body.classList.remove('history'); director.historyMode = false; root.classList.remove('on'); hideCaps(false); setFree(false); world.controls.enabled = true;
     director.list.forEach(sec => gsap.to(sec.userData, { hl: 0, dim: 0, duration: .8, overwrite: 'auto' })); director.assemble(); drone.mute();
     

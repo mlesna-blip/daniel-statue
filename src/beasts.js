@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { radialSprite, pavingMaps } from './textures.js?v=20261208v26';
+import { radialSprite, pavingMaps } from './textures.js?v=20261215root1';
 // v8: the four beasts of Daniel 7 as dark metal statues on low plinths flanking the image, mostly in shadow.
 // Whichever kingdom is active (hover, exploded selection, beast tablet or the current empire in history)
 // wakes its beast with a warm pool of light; the rest stay dim. Loaded lazily after the statue.
 export const BEASTS = [
-  { id: 'lion', file: 'lion', sec: 'head', pos: [-48, -13], len: 20.4, face: .35, hYaw: 0 },
-  { id: 'bear', file: 'bear', sec: 'chest', pos: [48, -13], len: 20.4, face: .87, /* v26: mirrors the lion (it faced straight at the viewer) */ hYaw: -Math.PI / 2 },
+  { id: 'lion', file: 'lion', sec: 'head', pos: [-57, -16] /* eve10: out from the drum (was -48,-13) */, len: 20.4, face: .35, hYaw: 0 },
+  { id: 'bear', file: 'bear', sec: 'chest', pos: [57, -16] /* eve10: was 48,-13 */, len: 20.4, face: .87, /* v26: mirrors the lion (it faced straight at the viewer) */ hYaw: -Math.PI / 2 },
   { id: 'leopard', file: 'leopard', sec: 'belly', pos: [-60, -47], len: 20.4, face: .55, hYaw: -Math.PI / 2 },
   { id: 'fourth', file: 'beast4', sec: 'legs', pos: [60, -47], len: 21.6, face: -.55, hYaw: -Math.PI / 2 },
 ];
@@ -30,9 +30,9 @@ export async function createBeasts({ world, statue, history }) {
   const items = {}; const pickables = []; window.__bsh.items = items;
   for (const b of BEASTS) {
     const holder = new THREE.Group(); holder.position.set(b.pos[0], top, b.pos[1]); group.add(holder);
-    const pl = new THREE.Mesh(plinthGeo, plinthMat); pl.scale.set(b.len * .78, 1.6, b.len * .5); pl.position.y = .8; pl.castShadow = pl.receiveShadow = true; holder.add(pl);
-    const pl2 = new THREE.Mesh(plinthGeo, plinthMat); pl2.scale.set(b.len * .86, .5, b.len * .58); pl2.position.y = .25; pl2.receiveShadow = true; holder.add(pl2); pl.userData.plinth = true; pl2.userData.plinth = true;
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat.clone()); glow.rotation.x = -Math.PI / 2; glow.position.y = 1.65; glow.scale.set(b.len * 1.1, b.len * .8, 1); holder.add(glow);
+    const pl = new THREE.Mesh(plinthGeo, plinthMat); pl.scale.set(b.len * .78, 1.6, b.len * .5); pl.position.y = .8; pl.castShadow = pl.receiveShadow = true; pl.visible = false; holder.add(pl); // eve8: no plinths in any mode
+    const pl2 = new THREE.Mesh(plinthGeo, plinthMat); pl2.scale.set(b.len * .86, .5, b.len * .58); pl2.position.y = .25; pl2.receiveShadow = true; pl2.visible = false; holder.add(pl2); pl.userData.plinth = true; pl2.userData.plinth = true;
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat.clone()); glow.rotation.x = -Math.PI / 2; glow.position.y = .1; glow.scale.set(b.len * 1.1, b.len * .8, 1); holder.add(glow);
     items[b.id] = { ...b, holder, glow, mats: [], k: 0, model: null, sx: 1, plinths: [pl, pl2] };
   }
   const tmpBox = new THREE.Box3(), V = new THREE.Vector3();
@@ -47,7 +47,7 @@ export async function createBeasts({ world, statue, history }) {
       o.geometry.setIndex(keep); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); console.log('[v26] base sheet removed from', b.id, n, 'verts'); });
     tmpBox.setFromObject(m); const sz = tmpBox.getSize(V); const s = b.len / Math.max(sz.x, sz.z);
     m.scale.setScalar(s); tmpBox.setFromObject(m); const c = tmpBox.getCenter(new THREE.Vector3());
-    const pivot = new THREE.Group(); m.position.set(-c.x, -tmpBox.min.y, -c.z); pivot.add(m); pivot.position.y = 1.6; pivot.rotation.y = b.face; it.holder.add(pivot);
+    const pivot = new THREE.Group(); m.position.set(-c.x, -tmpBox.min.y, -c.z); pivot.add(m); pivot.position.y = 0; pivot.rotation.y = b.face; it.holder.add(pivot);
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.userData.beast = b.id; pickables.push(o);
       const mt = o.material; mt.envMap = world.envMap; mt.envMapIntensity = .35; mt.userData.c0 = mt.color.clone(); mt.emissive = new THREE.Color(0xffa860); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0; it.mats.push(mt); });
     it.model = pivot; if (hWas) it.grounded = false;
@@ -74,7 +74,7 @@ export async function createBeasts({ world, statue, history }) {
     let g = top;
     try { if (history && history.map && history.map.groundAt) g = history.map.groundAt(x, z); } catch (e) { }
     // Keep beasts on the shared shelf in front of the colossus (map edge ≈ z 30–70)
-    if (z > 20 && z < 80 && Math.abs(x) < 60) g = Math.max(g, top);
+    if (z > 20 && z < 80 + (window.__histPush || 0) && Math.abs(x) < 60) g = Math.max(g, top);
     return Math.max(g, top * .85);
   }
   const _bbox = new THREE.Box3();
@@ -94,7 +94,7 @@ export async function createBeasts({ world, statue, history }) {
       if (hWas) {
         for (const id in items) {
           const it = items[id];
-          it.plinths && it.plinths.forEach(p => (p.visible = true));
+          it.plinths && it.plinths.forEach(p => (p.visible = false));
           it.holder.position.set(it.pos[0], top, it.pos[1]); it.holder.rotation.y = 0; it.holder.scale.setScalar(1);
           it.holder.visible = true; it.sx = 1; it.sGoal = undefined; it.grounded = false;
           if (it.dust) it.dust.material.opacity = 0;
@@ -105,6 +105,7 @@ export async function createBeasts({ world, statue, history }) {
       hWas = false; return;
     }
     if (!hWas) {
+      H_REST.z = 55 + (window.__histPush || 0) * .5; H_REST.x = 30; /* eve8: closer to the ring than the map push (28), still off to the side */ /* eve7: also off to the right of the name side of the ring, so the beast does not stand in front of the kingdom name */ // eve7: pushed outward with the map
       for (const id in items) {
         const it = items[id]; it.sx = 1; it.holder.visible = false; it.holder.scale.setScalar(H_SC);
         it.plinths && it.plinths.forEach(p => (p.visible = false)); // no platform under History beasts
@@ -121,6 +122,7 @@ export async function createBeasts({ world, statue, history }) {
         it.holder.rotation.y = FIXED_YAW - it.face + (it.hYaw || 0); // v19: fixed yaw, never re-aimed at the camera; v19b: hYaw turns each beast to face the same way as the lion (History only)
         it.holder.visible = true; it.grounded = false;
         slideTo(it, 0, hShown ? .35 : .15, 1); // rise in (sx 1→0)
+        { const bid = want; setTimeout(() => { if (hShown === bid) dispatchEvent(new CustomEvent('beast:rise', { detail: { id: bid } })); }, (hShown ? .35 : .15) * 1000); } // eve9: History roar cue = the moment this beast starts to come up
         const d = mkDust(it); d.material.opacity = 0; d.scale.set(10, 4, 1);
       }
       hShown = want;
@@ -158,7 +160,7 @@ export async function createBeasts({ world, statue, history }) {
     }
   }
   return {
-    group, items, _hist: histUpdate,
+    group, items, light, _hist: histUpdate,
     secOf: id => items[id] && items[id].sec,
     // v23: screen-space y (px) of the top of the shown beast, so the centred empire lockup can sit just above it
     screenTop(cam) { const it = cur && items[cur]; if (!it || !it.holder.visible) return null; const bb = new THREE.Box3().setFromObject(it.holder); if (bb.isEmpty()) return null; let top = 1e9; if (it.sGoal === 0 || it.sGoal === undefined) bb.max.y += 14 * Math.max(0, it.sx || 0); /* v25: where the top will be once a rising beast is fully up */
@@ -185,8 +187,10 @@ export async function createBeasts({ world, statue, history }) {
           // v23: History beasts are 1.65x, so the old 24° / 70-unit cone lit only part of them. Wider, softer cone from a little higher and
           // further back, aimed at the body's middle; intensity scaled for the longer throw (decay 1.4), so the look stays soft.
           const hy = (it.feetY ?? p.y) + 9;
-          light.position.set(p.x * .7, hy + 44, p.z + 36); light.target.position.set(p.x, hy, p.z - 2); light.target.updateMatrixWorld();
-          light.distance = 150; light.angle = THREE.MathUtils.degToRad(38); light.penumbra = .95;
+          // eve7: aimed between the beast and the name side of the raised ring (z ~ 50), wider and a little higher/further back so it still lights both softly
+          const ringZ = 50, mz = (p.z + ringZ) / 2 + 4;
+          light.position.set(p.x * .7, hy + 58, p.z + 52); light.target.position.set(p.x * .45, hy + 5, mz); light.target.updateMatrixWorld();
+          light.distance = 190; light.angle = THREE.MathUtils.degToRad(46); light.penumbra = 1;
         } else {
           // Soft spotlight only (pre-v14 levels) — seating kept
           light.position.set(p.x * .7, p.y + 34, p.z + 26);
@@ -196,7 +200,7 @@ export async function createBeasts({ world, statue, history }) {
           light.angle = THREE.MathUtils.degToRad(24); light.penumbra = .8;
         }
       }
-      light.intensity = k * (hist ? 3600 : 2600);
+      light.intensity = k * (hist ? 5200 : 2600);
       // v23: History shadow under the shown beast
       const sh = hist && it && it.holder.visible && it.feetY != null ? it : null; const shK = sh ? Math.max(0, 1 - sh.sx * 1.4) : 0;
       for (const m of [hContact, hCast]) { m.visible = shK > .01; m.material.opacity = m.userData.op * shK; }

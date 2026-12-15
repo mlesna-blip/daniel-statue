@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261208v26';
-import { createPlume, createFire } from './fire.js?v=20261208v26';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261215root1';
+import { createPlume, createFire } from './fire.js?v=20261215root1';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -202,6 +202,8 @@ export function createWorld(container) {
   wisps.position.set(0, 20, -1050); wisps.material.uniforms.uInt.value = .55; scene.add(wisps);
   const nearWisps = createPlume({ kind: 'wisp', count: 18, size: 60, height: 70, spread: 18, rate: .02, color: 0x1e1814, area: [260, 160], wind: .5 });
   nearWisps.position.set(0, 2, -120); nearWisps.material.uniforms.uInt.value = .4; scene.add(nearWisps);
+
+  // eve21: the Babylon background smoke plumes (eve13-eve20 citySmoke) are removed; all other smoke stays
 
   // god rays: very faint fan behind the head
   const rays = new THREE.Group(); rays.position.set(0, 112, 0).addScaledVector(SUN_DIR, 260); const rt = rayTexture();

@@ -240,7 +240,7 @@ body.history #callouts .co-lbl { width: 230px; }
 .cx-title { font-family: Cinzel; font-size: 30px; margin: 4px 0; color: #ffe2a8; text-shadow: 0 0 16px rgba(255,170,70,.4); }
 .cx-refs { font-family: Cinzel; font-variant: small-caps; font-size: 12px; letter-spacing: .16em; color: #f3c77d; } .cx-lead { font-style: italic; font-size: 17px; margin: 10px 0; }
 .cx-h { font-family: Cinzel; font-size: 11.5px; letter-spacing: .24em; text-transform: uppercase; color: #f3c77d; margin: 14px 0 4px; }
-.cx-sda { font-size: 16px; line-height: 1.4; } .cx-others { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.35; } .cx-others li { margin: 4px 0; }
+.cx-main { font-size: 16px; line-height: 1.4; } .cx-others { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.35; } .cx-others li { margin: 4px 0; }
 .cx-nav { display: flex; gap: 6px; margin-top: 16px; } .cx-nav button { min-width: 44px; font-family: Cinzel; font-size: 11px; } .cx-nav button.cur { box-shadow: 0 0 12px rgba(255,170,70,.5) inset; } .cx-nav button:not(.got) { opacity: .35; pointer-events: none; }
 .cx-x { position: absolute; right: 22px; top: -44px; } .cx-sign { left: 24px; bottom: 18px; width: 16px; height: 16px; }
 #codex-btn { position: fixed; right: 138px; bottom: 26px; z-index: 6; font-size: 16px; padding: 5px 12px !important; } #codex-btn span { font-family: Cinzel; font-size: 11px; letter-spacing: .2em; }
@@ -1769,3 +1769,27 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
   #callouts .co-lbl.m24 .co-icon img { width: 100% !important; height: 100% !important; object-fit: contain !important; image-rendering: auto; transform: none !important; }
   #callouts .co-lbl.m24 .co-name { font-size: 13.8px !important; max-width: 144px !important; }
 }
+
+/* eve10: ◂ ▸ beside History's play button (look lives in podium-live.js css, shared with Prophecy) */
+#hist .h-ctrl.v9 { width: 300px !important; }
+#hist .h-ctrl.v9 .pp-state { left: 46px !important; }
+#hist .h-ctrl.v9 .pv { flex: 0 0 auto; }
+#vctrl .pm-pv,#hist .h-ctrl.v9 .pv{position:relative;width:36px!important;height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;cursor:pointer;color:#22130a!important;background:var(--clay-pits),var(--clay-noise),var(--clay)!important;background-size:90px 90px,160px 160px,100% 100%!important;box-shadow:inset 0 2px 0 rgba(255,226,186,.38),inset 0 -4px 7px rgba(40,18,6,.6),0 4px 12px rgba(0,0,0,.75)!important;backdrop-filter:none!important;opacity:1!important;display:inline-flex;align-items:center;justify-content:center}
+#vctrl .pm-pv:hover,#hist .h-ctrl.v9 .pv:hover{filter:brightness(1.12)}
+#vctrl .pm-pv svg,#hist .h-ctrl.v9 .pv svg{width:20px;height:20px;fill:none;stroke:#22130a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* eve12: controls - narrator + language pills always on their own top row, then ◂ ▶ ▸ (sound) on one row, in Prophecy and History alike */
+@media (min-width: 601px) and (min-height: 451px) {
+  body.prophecy #vctrl .dd, #hist .h-ctrl.v9 .dd { order: -2 !important; }
+  body.prophecy #vctrl::before, #hist .h-ctrl.v9::before { content: ''; order: -1; flex: 0 0 100%; height: 0; margin-top: -10px; }
+}
+/* eve12: one paused-pulse for both modes (ring on a pseudo-element; History's !important box-shadow used to swallow the keyframes) */
+#hist .h-ctrl.v9 .pp { position: relative; animation: none !important; }
+#hist .h-ctrl.v9 .pp:not(.on)::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; animation: ppbreath3 2.4s ease-in-out infinite; }
+@keyframes ppbreath3 { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,194,122,0); } 50% { box-shadow: 0 0 0 2px rgba(232,194,122,.7), 0 0 18px rgba(255,170,70,.55); } }
+
+/* eve19: top-left title lockup - one left edge, tight rhythm, verse as secondary text */
+#ui .title, #hist .title { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+#ui .title .eyebrow, #hist .title .eyebrow { margin: 0 0 5px -1px; padding: 0; line-height: 1; letter-spacing: .3em; }
+#ui .title h1, #hist .title h1 { margin: 0; padding: 0; line-height: 1; letter-spacing: .1em; text-indent: 0; }
+#ui .title .sub, #hist .title .sub { margin: 7px 0 0 1px; padding: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: 15px; letter-spacing: .06em; line-height: 1.1; color: var(--dim); opacity: .85; }

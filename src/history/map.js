@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFire } from '../fire.js?v=20261208v26';
+import { createFire } from '../fire.js?v=20261215root1';
 
 // Map: real DEM relief (AWS Terrarium / SRTM+GEBCO), Natural Earth coasts & rivers,
 // historical-basemaps territories as signed-distance fields that morph between keyframes.
@@ -8,6 +8,7 @@ import { createFire } from '../fire.js?v=20261208v26';
 export const MW = 300;                 // map width in world units (lon 10E..75E)
 export const HS = 7.0;                 // vertical scale before peak compression (was 9; toned down)
 export const HK = 1.25;                // peak compression: h' = HS*h/(1+HK*h) keeps relief readable but rounds the spikes
+export const HIST_PUSH = 28; window.__histPush = HIST_PUSH; // eve7: History pushes the map (and the beast) this far outward from the statue/ring
 export const TOP = 2.0;                // y of sea level on the map
 export const METAL = {                 // linear HDR-ish colours per statue metal
   gold: [1.0, .62, .2], silver: [.72, .82, 1.0], bronze: [.86, .42, .16], iron: [.42, .52, .66], clay: [.66, .3, .17], foe: [.85, .78, .7],
@@ -41,9 +42,9 @@ void main(){
   vec3 p = position; p.y += hv; p.y = mix(-.3, p.y, smoothstep(0., .35, e));
   vec4 w = modelMatrix * vec4(p,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const frag = `
-uniform sampler2D uN, uL, uTA, uTB; uniform float uMix, uTime, uClayA, uClayB, uReveal, uDim, uFree;
+uniform sampler2D uN, uL, uTA, uTB; uniform float uMix, uTime, uClayA, uClayB, uReveal, uDim, uFree, uPlain;
 uniform vec3 uColA, uColB, uAmb; uniform vec2 uFocus; uniform float uFocusR; uniform vec2 uTexel;
-uniform vec3 uFire; uniform float uFireI;
+uniform vec3 uFire; uniform float uFireI; uniform vec2 uSize;
 varying vec2 vUv; varying vec3 vW; varying float vH, vEdge;
 ${NOISE}
 vec3 patchCol(vec3 col, float pid, float clay){ float h = hash(vec2(pid*7.13, 3.1)); return clay > .5 ? mix(vec3(.42,.52,.66), vec3(.66,.3,.17), step(.5, h)) : col; }
@@ -100,6 +101,7 @@ void main(){
   float ib = mix(a.g, b.g, uMix) * 255. / 16.;
   float core = exp(-abs(sd)*1.5), halo = exp(-abs(sd)*.25);
   float flick = .8 + .2*noise(vUv*300. + uTime*1.5);
+  inside *= 1. - uPlain; core *= 1. - uPlain; halo *= 1. - uPlain; ib = mix(ib, 99., uPlain); // eve9: History = the full lit map (uPlain 0); every other mode = plain (uPlain 1: no territory fill, borders or glow); faded by a tween
   float bfoc = mix(.45, 1., spot);
   col += tcol * alb * 1.1 * (.08 + .9*sh) * inside * land * foc;                        // metal leaf over the clay inside the empire
   col += tcol * crack * inside * land * .08 * flick * foc;                                  // light seeping through the cracks
@@ -110,15 +112,19 @@ void main(){
   col += uAmb * .006 * land;
   col *= mix(1., .85, uFree);
   // fade into the surrounding darkness
+  col *= mix(1., .6, uPlain); // eve9: outside History the map sits darker, in the scene's shadow
   col *= smoothstep(.0, .9, vEdge) * uReveal;
   // v6: the clay dissolves into the dark outside the pool of light: radial mask warped by slow noise, no hard edge
   float R = uFocusR * mix(1.25, 2.0, uFree);
   float wob = (fbm(vW.xz*.03 + vec2(uTime*.01, 0.)) - .5) * R * .9 + (noise(vW.xz*.2) - .5) * R * .1;
   float alpha = 1. - smoothstep(R*.3, R, d + wob);
   // keep a soft tongue of map reaching back to the image's feet so the two stay connected
-  float sb = distance(vW.xz, vec2(0., 30.)) + (fbm(vW.xz*.06) - .5) * 40.;
+  float sb = distance(vW.xz, vec2(0., ${30 + HIST_PUSH}.)) + (fbm(vW.xz*.06) - .5) * 40.;
   alpha = max(alpha, (1. - smoothstep(20., 70., sb)) * .85);
   alpha *= smoothstep(.0, .5, vEdge);
+  // eve6: soft outer edges: the north and south rims dissolve over ~14 world units (alpha + darkening) so no cut line shows against the dark environment
+  float edY = min(vUv.y, 1. - vUv.y) * uSize.y; float fe = smoothstep(0., 1., edY / 14. + (fbm(vUv * vec2(40., 20.)) - .5) * .5);
+  alpha *= fe; col *= mix(.35, 1., fe);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -188,7 +194,7 @@ async function loadImageData(url) {
 const hsh = k => { const j = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return j - Math.floor(j); };
 
 export async function createMap(world, opts = {}) {
-  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261208v26').then(r => r.json())));
+  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261215root1').then(r => r.json())));
   const [L0, L1] = geo.lon, [B0, B1] = geo.lat, [HW, HH] = geo.hm; const MD = MW * HH / HW;
   const hd = await loadImageData('data/height.png');
   const tl = new THREE.TextureLoader();
@@ -204,12 +210,12 @@ export async function createMap(world, opts = {}) {
   const heightAt = (lon, lat) => heightPx((lon - L0) / (L1 - L0) * HW, (B1 - lat) / (B1 - B0) * HH);
   const ll = (lon, lat, lift = 0) => { const p = local(lon, lat); p.y = TOP + heightAt(lon, lat) + lift; return p.add(group.position); };
   // the map lies at the colossus' feet: its north edge just in front of the statue, Babylon on the statue's axis
-  const bab = local(44.42, 32.54); group.position.set(-bab.x, 0, 26 + MD / 2);
+  const bab = local(44.42, 32.54); const LIFT = 1.3; /* eve6: the map floats 1.3 above its old level so its seas (down to -.63) clear the round dais top (2.41): no dark tile shows through */ group.position.set(-bab.x, LIFT, 26 + HIST_PUSH + MD / 2);
   // world-space ground height (map relief, platform), used to keep the camera above the surface
   const groundAt = (x, z) => {
     const u = (x - group.position.x) / MW + .5, v = (z - group.position.z) / MD + .5;
-    if (u < 0 || u > 1 || v < 0 || v > 1) return (Math.abs(x) < 89 && z > -80 && z < 36) ? 2.5 : 0;
-    return TOP + heightPx(u * HW, v * HH);
+    if (u < 0 || u > 1 || v < 0 || v > 1) return (Math.hypot(x, z - 2) < 94) ? 2.5 : 0; // eve6: round dais
+    return TOP + LIFT + heightPx(u * HW, v * HH);
   };
   world.groundAt = groundAt;
 
@@ -217,7 +223,7 @@ export async function createMap(world, opts = {}) {
     uH: { value: tH }, uN: { value: tN }, uL: { value: tL }, uTA: { value: terr.babylon }, uTB: { value: terr.babylon }, uHS: { value: HS }, uHK: { value: HK },
     uMix: { value: 0 }, uTime: { value: 0 }, uColA: { value: new THREE.Vector3(...METAL.gold) }, uColB: { value: new THREE.Vector3(...METAL.gold) }, uClayA: { value: 0 }, uClayB: { value: 0 },
     uAmb: { value: new THREE.Vector3(1, .7, .4) }, uFocus: { value: new THREE.Vector2() }, uFocusR: { value: 60 }, uDim: { value: .3 }, uReveal: { value: 1 }, uTexel: { value: new THREE.Vector2(1 / HW, 1 / HH) },
-    uFree: { value: 0 }, uFire: { value: new THREE.Vector3() }, uFireI: { value: 0 },
+    uSize: { value: new THREE.Vector2(MW, MD) }, uFree: { value: 0 }, uPlain: { value: 1 }, uFire: { value: new THREE.Vector3() }, uFireI: { value: 0 },
   };
   const segX = opts.lite ? 511 : 1023, segZ = Math.round(segX * HH / HW);
   const pg = new THREE.PlaneGeometry(MW, MD, segX, segZ); pg.rotateX(-Math.PI / 2); pg.translate(0, TOP, 0);
@@ -313,9 +319,10 @@ export async function createMap(world, opts = {}) {
       uniforms.uColA.value.set(...METAL[ma]); uniforms.uColB.value.set(...METAL[mb]); uniforms.uClayA.value = ma === 'clay' ? 1 : 0; uniforms.uClayB.value = mb === 'clay' ? 1 : 0;
       cnt = 0; routes.flat().forEach(r => (r.trail.visible = false));
       const march = THREE.MathUtils.smoothstep(f, .02, .88);
-      routes[i + 1].forEach(r => drawRoute(r, march, 1, t, Math.max(0, (f - .8) / .2)));
+      const live = 1 - uniforms.uPlain.value; // eve9: 1 in History, fades to 0 in every other mode
+      if (live > .02) routes[i + 1].forEach(r => drawRoute(r, march, live, t, Math.max(0, (f - .8) / .2)));
       const linger = 1 - THREE.MathUtils.smoothstep(f, .05, .35);
-      if (linger > 0) routes[i].forEach(r => drawRoute(r, 1, linger, t, 1));
+      if (linger > 0 && live > .02) routes[i].forEach(r => drawRoute(r, 1, linger * live, t, 1));
       army.count = cnt; army.instanceMatrix.needsUpdate = true; army.instanceColor.needsUpdate = true;
       // battle: a flash on arrival, then fire, smoke and embers that burn on while the event is current
       let fl = 0, burn = 0, site = null;
@@ -323,9 +330,10 @@ export async function createMap(world, opts = {}) {
       else if (A.battle && f < .45) { site = A.battle; burn = 1 - THREE.MathUtils.smoothstep(f, .2, .45); }
       if (site && events[site === B.battle && f > .74 ? i + 1 : i].fire === false) burn *= .0;
       if (api.quiet) { fl = 0; burn = 0; site = null; }
+      fl *= live; burn *= live; if (live < .5) site = null; // eve9: fires and battle FX only in History (faded)
       if (site && poiObjs[site]) {
         const p = poiObjs[site].mesh.position; flash.position.set(p.x, p.y + 1.5, p.z); flashLight.position.set(p.x, p.y + 3, p.z);
-        battleFire.position.set(p.x, p.y + .2, p.z); fireRing.forEach(fr => { fr.position.copy(p).add(fr.userData.off); fr.position.y = TOP + groundAt(fr.position.x + group.position.x, fr.position.z + group.position.z) - TOP + .1; });
+        battleFire.position.set(p.x, p.y + .2, p.z); fireRing.forEach(fr => { fr.position.copy(p).add(fr.userData.off); fr.position.y = groundAt(fr.position.x + group.position.x, fr.position.z + group.position.z) - group.position.y + .1; });
         uniforms.uFire.value.set(p.x + group.position.x, 0, p.z + group.position.z);
         if (fl > .2 && lastBattle !== site + i) { lastBattle = site + i; api.onBattle && api.onBattle(site, B); }
       } else if (f < .5 && f > .3) lastBattle = null;
