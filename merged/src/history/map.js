@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createFire } from '../fire.js?v=20261215eve28d';
+import { createFire } from '../fire.js?v=20261215eve29a';
 
 // Map: real DEM relief (AWS Terrarium / SRTM+GEBCO), Natural Earth coasts & rivers,
 // historical-basemaps territories as signed-distance fields that morph between keyframes.
@@ -189,17 +189,18 @@ function glowSprite() {
 async function loadImageData(url) {
   const img = new Image(); img.src = url; await img.decode();
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
-  return x.getImageData(0, 0, img.width, img.height);
+  const d = x.getImageData(0, 0, img.width, img.height); d.img = img; return d; /* eve29: the decoded image is reused for the height texture (no second download) */
 }
 const hsh = k => { const j = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return j - Math.floor(j); };
 
 export async function createMap(world, opts = {}) {
-  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261215eve28d').then(r => r.json())));
+  const [geo, pois, content] = await Promise.all(['data/geo.json', 'data/pois.json', 'data/events.json'].map(u => fetch(u + '?v=20261215eve29a').then(r => r.json())));
   const [L0, L1] = geo.lon, [B0, B1] = geo.lat, [HW, HH] = geo.hm; const MD = MW * HH / HW;
-  const hd = await loadImageData('data/height.png');
+  const hd = await loadImageData('data/height.webp'); /* eve29: terrain maps are lossless WebP (identical pixels, ~25-50% smaller) */
   const tl = new THREE.TextureLoader();
   const load = (u, nearest) => new Promise(r => tl.load(u, t => { t.flipY = true; if (nearest) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else { t.anisotropy = 8; } r(t); }));
-  const [tH, tN, tL] = await Promise.all([load('data/height.png', true), load('data/normal.png'), load('data/lines.png')]);
+  const tH = new THREE.Texture(hd.img); tH.flipY = true; tH.minFilter = tH.magFilter = THREE.NearestFilter; tH.generateMipmaps = false; tH.needsUpdate = true;
+  const [tN, tL] = await Promise.all([load('data/normal.webp'), load('data/lines.webp')]);
   const terrIds = Object.keys(geo.territories); const terr = {};
   await Promise.all(terrIds.map(async id => { terr[id] = await load(`data/terr_${id}.png`); }));
 
