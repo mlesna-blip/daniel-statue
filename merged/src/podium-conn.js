@@ -119,7 +119,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false">${g.label}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve28c'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve28c'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve28d'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve28d'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
@@ -191,7 +191,7 @@ body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
       c.ps.map(p => `<p>${escS(p)}</p>`).join('') + (c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${escS(c.hist)}</p>` : '') + (c.foot ? `<p class="note">${escS(c.foot)}</p>` : '');
     scard.querySelector('.x').addEventListener('click', closeSch); scard.classList.add('on'); };
   sbox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => openSch(b.dataset.s)));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && scard.classList.contains('on')) closeSch(); }, true); /* capture: the Prophecy key handler stops Escape before it bubbles */
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && scard.classList.contains('on')) closeSch(); }, true); /* capture: the Prophecy key handler stops Escape before it bubbles */
   paintSch(); window.__sch = { open: openSch, close: closeSch, get sel() { return schSel; } };
   setInterval(() => { const chips = document.querySelector('#pm-ui .chips'); sbox.classList.toggle('on-stage', box.classList.contains('on-stage'));
     if (window.innerWidth > 600) { const r = box.getBoundingClientRect(); if (r.height) { sbox.style.left = box.style.left || (r.left + 'px'); sbox.style.top = Math.round(r.bottom + 14) + 'px'; sbox.style.width = Math.max(150, r.width) + 'px'; } }
