@@ -37,6 +37,14 @@ const GROUPS = {
     [['d7', 2125], ['L', 'stone'], 1],                    // the Son of man receives the kingdom (Dan 7:13-14) -> the stone kingdom (Dan 2:34-35, 44)
     [['w70', 29], ['L', 'stone'], 1],                     // Messiah the Prince (Dan 9:25) -> the stone kingdom
   ] },
+  // eve27: Revelation (top ring) -> Daniel. Bronze leaning red (own colours, distinct from copper / gold / terracotta).
+  rev: { label: 'Revelation to Daniel', col: { color: 0xb94d36, glow: 0xa84a32 }, links: [
+    [['rev', 154], ['d7', 154]],                          // the dragon (Rev 12:3) -> Dan 7:7, the fourth beast
+    [['rev', 1168], ['d7', 1168]],                        // the sea beast, 42 months (Rev 13) -> Dan 7:25, the 538-1798 period (the little horn, Dan 7:4-6 beasts before it)
+    [['rev', 1947], ['d8', 1947]],                        // the hour of His judgment (Rev 14:7) -> Dan 8:14, the sanctuary cleansed (1844)
+    [['rev', 1947], ['d7', 1947]],                        // -> Dan 7:10, the judgment is set
+    [['rev', 2125], ['d7', 2125]],                        // every eye shall see Him (Rev 1:7) -> Dan 7:13, the Son of man
+  ] },
 };
 const D2R = Math.PI / 180, TAU = Math.PI * 2;
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -68,7 +76,7 @@ export function initConnectors(ab, ui) {
       const mk = (radius, color, opacity, additive, order, dark) => { const g = new THREE.TubeGeometry(curve, segs, radius, rad, false); const n = g.attributes.position.count, col = new Float32Array(n * 4);
         for (let v = 0; v < n; v++) { const t = Math.floor(v / (rad + 1)) / segs, s = Math.min(ss(0, CONN.fadeLen, t), ss(1, 1 - CONN.fadeLen, t)); const br = dark ? 1 : CONN.endB + (1 - CONN.endB) * s; col.set([br, br, br, CONN.endA + (1 - CONN.endA) * s], v * 4); }
         g.setAttribute('color', new THREE.BufferAttribute(col, 4)); const m = new THREE.Mesh(g, mkMat(color, opacity, additive)); m.userData.op = opacity; m.userData.full = g.index.count; m.renderOrder = order; m.frustumCulled = false; grp.add(m); return m; };
-      const shade = mk(CONN.shadeWidth, CONN.shade, CONN.shadeOpacity, false, 48, true), glow = mk(CONN.glowWidth, CONN.glowColor, CONN.glowOpacity, true, 49), core = mk(CONN.width, CONN.color, CONN.opacity, true, 50);
+      const gc = GROUPS[id].col || {}, shade = mk(CONN.shadeWidth, CONN.shade, CONN.shadeOpacity, false, 48, true), glow = mk(CONN.glowWidth, gc.glow || CONN.glowColor, CONN.glowOpacity, true, 49), core = mk(CONN.width, gc.color || CONN.color, CONN.opacity, true, 50);
       G[id].lines.push([shade, glow, core]);
     });
     grp.visible = false; return true;
@@ -100,7 +108,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false">${g.label}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve27b'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve27b'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve27c'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve27c'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
