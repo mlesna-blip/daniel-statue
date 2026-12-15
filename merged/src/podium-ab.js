@@ -3,13 +3,13 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261215eve29a')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261215eve29a', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261215eve29b')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261215eve29b', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 // eve21: writing on the wall right at 539 (end of Babylon), Cyrus Cylinder (538 decree) just after it, the 457 decree scroll centred on 457, the Daniel 8 goat on 331
 const STONE_UP = 1.7; // eve21: the Stone section's title, verses, text line and dotted line move up together so its dotted line matches the other sections (6.9)
 const NOW = window.__pmNow = Math.max(new Date().getFullYear(), 2027); // eve21: the present-day stop is this year, never earlier than 2027
 const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -548, 3.1], ['persia', -523, 2.2], ['ram', -483, 3.0], ['scroll', -457, 1.9], ['goat', -333, 2.8], ['alexander', -297, 2.9], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261215eve29a'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261215eve29b'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -247,7 +247,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261215eve29a', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261215eve29b', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -422,7 +422,7 @@ function daisTexture(R) {
   const S = 3072, ppu = S / (2 * R), c = document.createElement('canvas'), hc = document.createElement('canvas'); c.width = c.height = hc.width = hc.height = S; const x = c.getContext('2d'), hx = hc.getContext('2d');
   x.fillStyle = '#080605'; x.fillRect(0, 0, S, S); hx.fillStyle = 'rgb(12,12,12)'; hx.fillRect(0, 0, S, S); /* eve24: joint floors deeper */
   const cx = S / 2, cy = S / 2, G = .7 * ppu; /* eve24: joints .5 -> .7 units wide */
-  const tonesD = ['#221d19', '#1d1916', '#26201b', '#201b17', '#1a1613'], GOLD = ['#a07c3c', '#8f6e34', '#aa8644'];
+  const tonesD = ['#221d19', '#1d1916', '#26201b', '#201b17', '#1a1613'], GOLD = ['#64502e', '#5a4729', '#6a5432']; /* eve29: step-pyramid / border stones darker, about midway between the old gold (#a07c3c, #8f6e34, #aa8644) and the dark pavers */
   const blocks = []; // [r0, r1, a0, a1, col, hv]
   const gm = document.createElement('canvas'); gm.width = gm.height = 1024; const gx = gm.getContext('2d'); gx.fillStyle = '#000'; gx.fillRect(0, 0, 1024, 1024); const gk = 1024 / S;
   // centre disc split by a faint cross (mostly under the drum)
@@ -448,7 +448,7 @@ function daisTexture(R) {
   blocks.forEach(([r0, r1, a0, a1, col, hv]) => { const worn = rnd() < .06; hv = Math.round(worn ? hv - 25 : hv); tiles.push([r0, r1, a0, a1, worn]);
     const ga0 = G / 2 / (r0 * ppu), ga1 = G / 2 / (r1 * ppu), R0 = (r0 + .25) * ppu, R1 = (r1 - .25) * ppu;
     for (const [c2, f] of [[x, col], [hx, `rgb(${hv},${hv},${hv})`]]) { c2.fillStyle = f; c2.beginPath(); c2.arc(cx, cy, R1, a0 + ga1, a1 - ga1); c2.arc(cx, cy, R0, a1 - ga0, a0 + ga0, true); c2.closePath(); c2.fill(); }
-    if (GOLD.includes(col)) { const v = Math.round(rr(150, 230)); gx.fillStyle = `rgb(${v},${v},${v})`; gx.beginPath(); gx.arc(cx * gk, cy * gk, R1 * gk, a0 + ga1, a1 - ga1); gx.arc(cx * gk, cy * gk, R0 * gk, a1 - ga0, a0 + ga0, true); gx.closePath(); gx.fill(); }
+    if (GOLD.includes(col)) { const v = Math.round(rr(82, 126)); /* eve29: their glow scaled to match (was 150-230) */ gx.fillStyle = `rgb(${v},${v},${v})`; gx.beginPath(); gx.arc(cx * gk, cy * gk, R1 * gk, a0 + ga1, a1 - ga1); gx.arc(cx * gk, cy * gk, R0 * gk, a1 - ga0, a0 + ga0, true); gx.closePath(); gx.fill(); }
     if (rnd() < .16) { const useOuter = rnd() < .5, useEnd = rnd() < .5, rC = useOuter ? R1 : R0, aC = useEnd ? a1 - (useOuter ? ga1 : ga0) : a0 + (useOuter ? ga1 : ga0); chipsAt.push([cx + Math.cos(aC) * rC, cy + Math.sin(aC) * rC, rr(.5, 1.1) * ppu]); }
   });
   chipsAt.forEach(([px, py, s]) => { const pts = Array.from({ length: 6 }, (_, k) => [px + Math.cos(k / 6 * 6.28 + rr(-.3, .3)) * s * rr(.5, 1), py + Math.sin(k / 6 * 6.28 + rr(-.3, .3)) * s * rr(.5, 1)]);
