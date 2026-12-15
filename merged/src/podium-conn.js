@@ -79,7 +79,7 @@ export function initConnectors(ab, ui) {
     if (!grp && ab.built && !build()) return;
     if (!grp) return;
     // eve21: connectors belong to Prophecy only - leaving it switches every group off (nothing carries over to History or the other pages)
-    if (!document.body.classList.contains('prophecy') || document.body.classList.contains('history')) { let was = false; for (const id in G) { if (G[id].on) was = true; G[id].on = false; G[id].k = 0; } if (was) box.querySelectorAll('button').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); grp.visible = false; return; }
+    if (!document.body.classList.contains('prophecy') || document.body.classList.contains('history')) { let was = false; for (const id in G) { if (G[id].on) was = true; G[id].on = false; G[id].k = 0; } if (was) { csfx(false); box.querySelectorAll('button').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); } grp.visible = false; return; }
     let any = false;
     for (const id in G) { const g = G[id], tgt = g.on ? 1 : 0; g.k += (tgt - g.k) * Math.min(1, dt * 1000 / (tgt ? CONN.drawMs / 3 : CONN.fadeMs / 3)); if (!tgt && g.k < .004) g.k = 0; if (tgt && g.k > .996) g.k = 1;
       const e = g.k * g.k * (3 - 2 * g.k), n = g.lines.length; if (g.k > 0) any = true;
@@ -100,8 +100,13 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false">${g.label}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261214eve23b'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261214eve23b'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
-  box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { const g = G[btn.dataset.c]; g.on = !g.on; if (!(window.__v9 && !window.__v9.on)) { try { const a = (g.on ? BUILD : UNBUILD).cloneNode(); a.volume = .8; a.play().catch(() => { }); } catch (e) { } } btn.classList.toggle('on', g.on); btn.setAttribute('aria-pressed', String(g.on)); }));
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261214eve23c'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261214eve23c'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  /* eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
+     peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
+     it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
+  window.__connSfxLog = []; const csfx = on => { const L = { on, t: Math.round(performance.now()), muted: !!(window.__v9 && !window.__v9.on) }; window.__connSfxLog.push(L); if (L.muted) return;
+    try { const a = (on ? BUILD : UNBUILD).cloneNode(); a.volume = 1; L.vol = a.volume; a.addEventListener('ended', () => (L.ended = Math.round(performance.now()) - L.t)); a.addEventListener('pause', () => (L.paused = Math.round(performance.now()) - L.t)); a.play().then(() => (L.started = Math.round(performance.now()) - L.t, L.dur = a.duration)).catch(e => (L.err = String(e && e.message))); } catch (e) { L.err = String(e); } };
+  box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { const g = G[btn.dataset.c]; g.on = !g.on; csfx(g.on); btn.classList.toggle('on', g.on); btn.setAttribute('aria-pressed', String(g.on)); }));
   setInterval(() => { const chips = document.querySelector('#pm-ui .chips'); box.classList.toggle('on-stage', !!(chips && !chips.classList.contains('off') && document.body.classList.contains('prophecy'))); }, 250);
   let warned = false; (function loop() { try { tick(); } catch (e) { if (!warned) { warned = true; console.warn('connectors tick', e); } } requestAnimationFrame(loop); })();
   window.__conn = { CONN, GROUPS, G, get on() { return Object.values(G).some(g => g.on); }, set(v, id = 'sym') { if (!!v !== G[id].on) box.querySelector(`[data-c=${id}]`).click(); }, get k() { return G.sym.k; }, get lines() { return Object.values(G).flatMap(g => g.lines); } };
