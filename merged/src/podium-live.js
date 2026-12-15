@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve26b';
+const V = '20261214eve26c';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -83,7 +83,7 @@ function markStop() { const ys = CHIPS.map(c => c[0]); prevBtn.disabled = state.
 const rot = { shown: ab.phiOf(NOW), tw: null }, offs = {}, offTw = {};
 const easeIO = t => -(Math.cos(Math.PI * t) - 1) / 2; // sine ease-in-out: peak speed only ~1.6x the average, so it feels heavy but never snaps
 const durFor = d => (state.playing ? 1.6 : 1) * Math.min(3.2, Math.max(1.4, Math.abs(d) / 55)); /* eve19: slower moves during the Play tour */
-const RING_ORDER = ['y1290', 'y1260', 'd2300', 'w70', 'L', 'd7', 'd8', 'd11']; // bottom -> top; the stagger runs from the ring that moves first
+const RING_ORDER = ['y1290', 'y1260', 'd2300', 'w70', 'L', 'd7', 'd8', 'd11', 'rev']; // bottom -> top; the stagger runs from the ring that moves first
 function rotTo(phi, stagger) { const d = phi - rot.shown; if (Math.abs(d) < .05) { rot.tw = null; return; } const now = performance.now();
   const base = {}; RING_ORDER.forEach(id => (base[id] = rotAt(id, now)));
   const order = d > 0 ? RING_ORDER.slice().reverse() : RING_ORDER; const delay = {}; let acc = 0; order.forEach((id, i) => { delay[id] = acc; acc += 40 + Math.random() * 40; });
@@ -121,7 +121,7 @@ function setMode(p) {
   state.target = p ? 1 : 0; bar.classList.toggle('off', !p); chipsEl.classList.toggle('off', !p);
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
   mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
-  if (p) flyTo(new world.camera.position.constructor(0, 60, 214), new world.camera.position.constructor(0, 72, 0));
+  if (p) flyTo(new world.camera.position.constructor(0, 62.5, 223), new world.camera.position.constructor(0, 74.5, 0)); /* eve26: framing for the taller stack (Revelation ring on top): +2.5 up, a little further back (was 0,60,214 -> 0,72,0) */
   else { state.playing = false; setPlay(false); closeCard(); fly = null; }
 }
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
@@ -148,7 +148,7 @@ function openCard(info) { const c = info.card; if (!c) return; pinned = info;
   card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); }
 const D2R = Math.PI / 180, SLOT1 = ab.SLOT1, END0 = ab.END0;
 const yOfPhi = deg => yOf(deg / 330);
-const RN = { w70: 'Seventy weeks', d2300: '2,300 days', y1260: '1,260 years', y1290: '1,290 / 1,335', d7: 'Daniel 7', d8: 'Daniel 8', d11: 'Daniel 11–12' };
+const RN = { w70: 'Seventy weeks', d2300: '2,300 days', y1260: '1,260 years', y1290: '1,290 / 1,335', d7: 'Daniel 7', d8: 'Daniel 8', d11: 'Daniel 11–12', rev: 'Revelation' };
 function pickInfo(hit) { let o = hit.object; while (o && !(o.userData && o.userData.rid)) o = o.parent; if (!o) return null; const rg = o, rid = rg.userData.rid;
   const lp = rg.worldToLocal(hit.point.clone()); let deg = Math.atan2(lp.x, lp.z) / D2R; deg = (deg + 360) % 360; const isCap = hit.object.userData.cap || deg >= SLOT1 - .2;
   const CA = [(SLOT1 - 360) * D2R, 0];

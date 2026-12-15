@@ -3,13 +3,13 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve26b')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve26b', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261214eve26c')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261214eve26c', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
 // eve21: writing on the wall right at 539 (end of Babylon), Cyrus Cylinder (538 decree) just after it, the 457 decree scroll centred on 457, the Daniel 8 goat on 331
 const STONE_UP = 1.7; // eve21: the Stone section's title, verses, text line and dotted line move up together so its dotted line matches the other sections (6.9)
 const NOW = window.__pmNow = Math.max(new Date().getFullYear(), 2027); // eve21: the present-day stop is this year, never earlier than 2027
 const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -548, 3.1], ['persia', -523, 2.2], ['ram', -483, 3.0], ['scroll', -457, 1.9], ['goat', -333, 2.8], ['alexander', -297, 2.9], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve26b'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261214eve26c'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -189,6 +189,7 @@ const SPANS = { // S rings: [y0, y1, label, tone, half]
   y1290: { title: '1,290 / 1,335', cells: [[508, 1798, '1,290 · Dan 12:11 · 508 → 1798', T.verd2, 0], [508, 1844, '1,335 · Dan 12:12 · 508 → 1844', T.pew, 1]] },
   d7: { title: 'DANIEL 7', cells: [[-605, -539, 'Lion', T.gold], [-539, -331, 'Bear', T.silver], [-331, -168, 'Leopard', T.bronze], [-168, 476, 'Fourth beast', T.iron], [476, 538, '10 horns', T.clay], [538, 1798, 'Little horn · 1,260 yrs', T.verd], [1844, 2050, 'Judgment sits', T.brass], [2050, 2200, 'Son of man', T.stone]] },
   d8: { title: 'DANIEL 8', cells: [[-539, -331, 'Ram', T.silver], [-331, -168, 'Goat · four horns', T.bronze], [-168, 1798, 'Little horn “exceeding great”', T.iron], [1798, 2050, 'Sanctuary cleansed · 8:14', T.brass], [2050, 2200, 'Broken without hand', T.stone]] },
+  rev: { title: 'REVELATION', cells: [[-168, 476, 'Dragon · Rev 12:3–4', T.iron], [538, 1798, 'Sea beast · 42 months · Rev 13', T.verd], [1844, 2050, 'Hour of judgment · Rev 14:7', T.brass], [2050, 2200, 'Every eye · Rev 1:7', T.stone]] }, // eve26: Revelation parallels (top ring), from the linear timeline's Revelation lane
   d11: { title: 'DANIEL 11–12', cells: [[-539, -331, 'Persian kings', T.silver], [-331, -168, 'Alexander', T.bronze], [-168, 476, 'Rome · prince of the covenant', T.iron], [476, 1798, 'Abomination · persecution', T.clay], [1798, 2050, 'Time of the end · 12:4', T.brass], [2050, 2200, 'Michael stands up', T.stone]] },
 };
 function paintS(id) {
@@ -246,7 +247,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve26b', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261214eve26c', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -339,7 +340,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 // ---------- build the stack (v4): solid arc rings on a solid core, open slot = start/end of time
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-const BELOW = ['y1290', 'y1260', 'd2300', 'w70'], ABOVE = ['d7', 'd8', 'd11'];
+const BELOW = ['y1290', 'y1260', 'd2300', 'w70'], ABOVE = ['d7', 'd8', 'd11', 'rev']; /* eve26: Revelation ring at the very top */
 const D2R = Math.PI / 180, RC = 37; // core radius = floor of the slot and of the recessed gaps
 let built = null;
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
