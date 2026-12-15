@@ -80,7 +80,7 @@ export function initConnectors(ab, ui) {
       /* eve28: open line arrow (a chevron of two short strokes, not a solid triangle) at the TARGET end, in the connector's own colour + glow */
       const tip = pts[pts.length - 1], tang = tip.clone().sub(pts[pts.length - 4]).normalize(), rdir = new THREE.Vector3(tip.x, 0, tip.z).normalize();
       let side = new THREE.Vector3().crossVectors(tang, rdir); if (side.lengthSq() < .05) side.crossVectors(tang, new THREE.Vector3(0, 1, 0)); side.normalize();
-      const AL = 2.3, AW = .95, back = tang.clone().multiplyScalar(-AL), arms = [];
+      const AL = 3.4, AW = 1.45, back = tang.clone().multiplyScalar(-AL), arms = [];
       for (const sg of [1, -1]) { const tail = tip.clone().add(back).addScaledVector(side, sg * AW); arms.push(new THREE.CatmullRomCurve3([tail, tip.clone()])); }
       const mkA = (radius, color, opacity, additive, order) => { const gs = arms.map(c => new THREE.TubeGeometry(c, 1, radius, 5, false).toNonIndexed());
         const pos = [], nrm = []; for (const q of gs) { pos.push(...q.attributes.position.array); nrm.push(...q.attributes.normal.array); }
@@ -119,7 +119,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false">${g.label}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve28b'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve28b'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve28c'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve28c'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
@@ -127,6 +127,75 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   const POOL = new Map(), mkClone = src => { const c = src.cloneNode(); c.preload = 'auto'; try { c.load(); } catch (e) { } return c; }; setTimeout(() => [BUILD, UNBUILD].forEach(a => POOL.set(a, mkClone(a))), 800);
   window.__connSfxLog = []; const csfx = on => { const L = { on, t: Math.round(performance.now()), muted: !!(window.__v9 && !window.__v9.on) }; window.__connSfxLog.push(L); if (L.muted) return;
     try { const src = on ? BUILD : UNBUILD, a = (POOL.get(src) || src.cloneNode()); POOL.set(src, mkClone(src)); a.volume = 1; L.vol = a.volume; a.addEventListener('ended', () => (L.ended = Math.round(performance.now()) - L.t)); a.addEventListener('pause', () => (L.paused = Math.round(performance.now()) - L.t)); a.play().then(() => (L.started = Math.round(performance.now()) - L.t, L.dur = a.duration)).catch(e => (L.err = String(e && e.message))); } catch (e) { L.err = String(e); } };
+  // ---- eve28: "Schools of interpretation" - a second section under Connections, same gold radio style. It only opens an explanation card;
+  // the rings and everything else stay on the default (day-for-year historical) reading.
+  const SCH = {
+    title: 'Schools of interpretation',
+    opts: [['hist', 'Historical (day for year)'], ['pret', 'Preterism'], ['fut', 'Futurism']],
+    cards: {
+      hist: { era: 'Schools of interpretation · shown on this timeline', title: 'Historical (day for year)', refs: 'Numbers 14:34; Ezekiel 4:6; Daniel 2, 7, 8, 9',
+        ps: ['Reads the visions as a continuous outline of history from Daniel’s day to the end: Babylon, Medo-Persia, Greece, Rome, the divided kingdoms of Europe, and finally God’s kingdom, the stone that fills the earth (Dan 2:35, 44).',
+          'Takes a prophetic day as a year (Num 14:34; Ezek 4:6), so the 1,260 days are 1,260 years (AD 538–1798), the 2,300 evenings and mornings reach 1844 (Dan 8:14), and the 70 weeks run from 457 BC to AD 34.',
+          'The little horn of Daniel 7 rises among the ten kingdoms after Rome and speaks against the Most High for “a time and times and the dividing of time” (Dan 7:25).'],
+        hist: 'This way of reading was common among Jewish and early writers (Josephus identified the fourth kingdom with Rome) and among interpreters from the Reformation onward, including Isaac Newton.' },
+      pret: { era: 'Schools of interpretation', title: 'Preterism', refs: 'Daniel 2, 7, 8, 9, 11',
+        ps: ['Core idea: the visions were fulfilled in the past, mostly in the centuries around the time the book is set or written, above all in the crisis under Antiochus IV.',
+          'Daniel 2 and 7: the four kingdoms are usually read as Babylon, Media, Persia and Greece; the ten horns are Seleucid rulers, and the little horn is Antiochus IV Epiphanes (about 175–164 BC).',
+          'Daniel 8: the 2,300 evenings and mornings are the roughly three years the Jerusalem temple was desecrated, ending with its rededication in 164 BC.',
+          'Daniel 9: the 70 weeks end in the crisis of Antiochus IV around 164 BC; the anointed one who is “cut off” is often taken as the high priest Onias III (171 BC).',
+          'Time periods such as “a time, times and half a time” are read as literal years, about 3½ years (167–164 BC).'],
+        hist: 'The Greek writer Porphyry (3rd century AD) argued that Daniel described events up to Antiochus IV. Many modern scholars date the book to that period and read it the same way.',
+        foot: 'The timeline shown follows the default reading, the historical day-for-year reading.' },
+      fut: { era: 'Schools of interpretation', title: 'Futurism', refs: 'Daniel 2, 7, 9; Revelation 13',
+        ps: ['Core idea: much of the prophecy, especially the final events, still lies in the future, often tied to a coming seven-year tribulation.',
+          'Daniel 2 and 7: Babylon, Medo-Persia, Greece and Rome; the ten horns become a future ten-kingdom confederacy, a revived Roman empire.',
+          'The little horn is a future ruler, often called the Antichrist, who rules for a literal 3½ years.',
+          'Daniel 9: the 69 weeks run to the Messiah; then comes a long gap, and the 70th week is a future seven years, split into two halves of 3½ years.',
+          'Daniel 8: some read the 2,300 days as fulfilled in Antiochus IV as a foreshadowing, with a further fulfilment still to come.'],
+        hist: 'This reading was set out in the late 16th century by the scholars Francisco Ribera and Luis de Alcázar, and spread widely in the 19th century.',
+        foot: 'The timeline shown follows the default reading, the historical day-for-year reading.' },
+    },
+  };
+  const sst = document.createElement('style'); sst.textContent = `
+#pm-sch{position:fixed;left:190px;top:300px;width:170px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:2px;opacity:0;transition:opacity .4s;z-index:0;padding:4px 8px}
+body.prophecy #pm-sch.on-stage{opacity:1}
+body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
+#pm-sch h4{font:400 10px 'Cormorant SC',Cinzel,serif;letter-spacing:.22em;text-transform:uppercase;color:#8a7350;text-align:left;margin:0 0 12px;padding:0 0 4px;border-bottom:1px solid rgba(232,194,122,.18)}
+#pm-sch button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0;border:0;background:transparent;cursor:pointer;font:400 10px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:#c9a565;line-height:1.25}
+#pm-sch button:hover,#pm-sch button.on{color:#e8c27a}
+#pm-sch button::before{content:'';flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1.5px solid #c9a565;background:transparent;transition:background .18s,box-shadow .18s,border-color .18s}
+#pm-sch button.on::before{background:#e8c27a;border-color:#f3d48e;box-shadow:inset 0 0 0 2.5px #1a1209,0 0 6px rgba(232,194,122,.45)}
+#pm-schcard{position:fixed;top:96px;right:22px;width:min(390px,calc(100vw - 44px));max-height:calc(100vh - 130px);overflow:auto;z-index:61;padding:20px 22px 18px;color:#f3e6cc;font-family:'Cormorant Garamond',Georgia,serif;
+ background:linear-gradient(180deg,rgba(52,34,22,.95),rgba(22,14,9,.94));border:1px solid rgba(232,194,122,.28);border-radius:6px;box-shadow:0 18px 40px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .45s;pointer-events:none}
+#pm-schcard.on{opacity:1;transform:none;pointer-events:auto}
+#pm-schcard .x{position:absolute;top:8px;right:10px;background:none;border:0;color:#d6b676;font:400 26px Georgia,serif;cursor:pointer;line-height:1}
+#pm-schcard .c-era{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#c9a565}
+#pm-schcard .c-title{font-family:Cinzel,serif;font-weight:700;font-size:24px;margin:6px 0 0}
+#pm-schcard .rule{height:1px;background:linear-gradient(90deg,#e8c27a,transparent);margin:12px 0}
+#pm-schcard .refs{font-style:italic;font-size:15.5px;color:#e8c27a;margin-bottom:8px}
+#pm-schcard p{font-size:16.5px;line-height:1.42;margin:0 0 9px;color:rgba(243,230,204,.88)}
+#pm-schcard p.hist{font-size:14.5px;color:rgba(243,230,204,.7)}
+#pm-schcard p.hist b{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
+#pm-schcard p.note{font-size:15px;color:rgba(232,210,160,.85);border-left:2px solid rgba(232,194,122,.45);padding-left:9px}
+@media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-sch{display:none}}`;
+  document.head.appendChild(sst);
+  const escS = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const sbox = document.createElement('div'); sbox.id = 'pm-sch'; sbox.innerHTML = `<h4>${SCH.title}</h4>` + SCH.opts.map(([id, l]) => `<button type="button" data-s="${id}" role="radio" aria-checked="${id === 'hist'}">${l}</button>`).join('');
+  (ui || document.body).appendChild(sbox);
+  const scard = document.createElement('div'); scard.id = 'pm-schcard'; (ui || document.body).appendChild(scard);
+  let schSel = 'hist';
+  const paintSch = () => sbox.querySelectorAll('button').forEach(b => { const on = b.dataset.s === schSel; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  const closeSch = () => { scard.classList.remove('on'); schSel = 'hist'; paintSch(); };
+  const openSch = id => { const c = SCH.cards[id]; schSel = id; paintSch();
+    scard.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${escS(c.era)}</div><div class="c-title">${escS(c.title)}</div><div class="rule"></div><div class="refs">${escS(c.refs)}</div>` +
+      c.ps.map(p => `<p>${escS(p)}</p>`).join('') + (c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${escS(c.hist)}</p>` : '') + (c.foot ? `<p class="note">${escS(c.foot)}</p>` : '');
+    scard.querySelector('.x').addEventListener('click', closeSch); scard.classList.add('on'); };
+  sbox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => openSch(b.dataset.s)));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && scard.classList.contains('on')) closeSch(); }, true); /* capture: the Prophecy key handler stops Escape before it bubbles */
+  paintSch(); window.__sch = { open: openSch, close: closeSch, get sel() { return schSel; } };
+  setInterval(() => { const chips = document.querySelector('#pm-ui .chips'); sbox.classList.toggle('on-stage', box.classList.contains('on-stage'));
+    if (window.innerWidth > 600) { const r = box.getBoundingClientRect(); if (r.height) { sbox.style.left = box.style.left || (r.left + 'px'); sbox.style.top = Math.round(r.bottom + 14) + 'px'; sbox.style.width = Math.max(150, r.width) + 'px'; } }
+    if (!document.body.classList.contains('prophecy') && scard.classList.contains('on')) closeSch(); }, 250);
   box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { const g = G[btn.dataset.c]; g.on = !g.on; csfx(g.on); btn.classList.toggle('on', g.on); btn.setAttribute('aria-pressed', String(g.on)); }));
   setInterval(() => { const chips = document.querySelector('#pm-ui .chips'); box.classList.toggle('on-stage', !!(chips && !chips.classList.contains('off') && document.body.classList.contains('prophecy'))); }, 250);
   let warned = false; (function loop() { try { tick(); } catch (e) { if (!warned) { warned = true; console.warn('connectors tick', e); } } requestAnimationFrame(loop); })();
