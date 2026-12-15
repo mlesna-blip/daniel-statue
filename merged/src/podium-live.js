@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve22c';
+const V = '20261214eve22d';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -93,7 +93,7 @@ function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const 
   if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; markStop(); }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
-const RISE_VOL = .105; // merged: -40% from .175
+const RISE_VOL = .166; // eve22: podium-rise.mp3 re-cut 4 dB quieter (it clipped on the last hit) with its echo tail completed and faded to silence; same loudness as the old .105
 const RISE = { total: 5.2, main: 4.6, delay: { d2300: .3, y1260: .3, y1290: .6 }, maxD: .6, simple: false }; // ring ids: see RING_ORDER; groups: [w70 L d7 d8 d11] + [d2300 y1260] 0.3 s late + [y1290] 0.6 s late
 function flyTo(pos, tgt, dur = 2.2) { fly = { p0: world.camera.position.clone(), t0: world.controls.target.clone(), p1: pos, t1: tgt, t: 0, dur }; }
 // ---------- music: the Prophecy track layered over the site ambience
