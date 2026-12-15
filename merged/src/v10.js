@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js?v=20261214eve21h';
-import { grantUnlock } from './statueGLB.js?v=20261214eve21h';
+import { LANGS } from './i18n.js?v=20261214eve22a';
+import { grantUnlock } from './statueGLB.js?v=20261214eve22a';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -23,7 +23,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261214eve21h').then(r => r.json()), fetch('data/quiz.json?v=20261214eve21h').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261214eve22a').then(r => r.json()), fetch('data/quiz.json?v=20261214eve22a').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
   try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v11f', true); } catch (e) { } // v23: an earlier pass counts (silently)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
@@ -68,7 +68,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   // 331 Gaugamela M, 168 Pydna M, 63 Pompey N, 30 Alexandria M, AD 70 Jerusalem N, AD 476 Ravenna N.
   const MED = new Set([-605, -334, -331, -168, -30]);
   const addBattle = (src, lvl, med) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl * .6 * .75; /* eve10: battle sounds -40% */ /* eve18: battle/war SFX a further -25% */ a.med = !!med; battles.push(a); window.__battleLog && window.__battleLog.push({ src, at: performance.now(), a }); a.onended = () => battles.splice(battles.indexOf(a), 1); };
-  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261214eve21h', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
+  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261214eve22a', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
 
   // ---------------------------------------------------------------- sources + staged cards + tale glints
   const srcPan = $(`<aside id="srcpan" class="clayf"><button class="ghost sp-x">Close <kbd>Esc</kbd></button><div class="sp-eyebrow">Primary sources</div><h3 class="sp-title"></h3><div class="sp-list"></div></aside>`); document.body.appendChild(srcPan);
@@ -288,10 +288,15 @@ export async function createV10({ world, director, history, v7, statue, params }
           const figs = TALES[k].g.children.find(c => c.userData && c.userData.keepFigs);
           if (figs) { figs.visible = true; figs.traverse(o => { if (o.isMesh) o.visible = true; }); figs.position.z = Math.max(figs.position.z, 18); }
         }
-      }).catch(e => console.warn('tale hq', k, e));
+      }).catch(e => { console.warn('tale hq', k, e); (TALES[k].stand || []).forEach(o => (o.visible = true)); /* eve22: model failed - fall back to the low-poly stand-in */ });
     }
   }
   window.__loadTalesHQ = loadHQ;
+  // eve22: the old low-poly furnace / tree stand-ins (blobby icosahedron canopy) used to show until the HQ models were lazily requested
+  // (only when the tales list opened, Babylon was shown in History or the camera came near), so on some visits the OLD tree design was
+  // what you saw. Now the stand-ins stay hidden and the HQ models load shortly after start-up on every visit.
+  if (!new URLSearchParams(location.search).has('lowtales')) for (const k in HQ) { const st = TALES[k].stand = []; TALES[k].g.children.forEach(ch => { if (ch.isMesh && !(ch.userData && ch.userData.keepFigs)) { ch.visible = false; st.push(ch); } }); }
+  setTimeout(loadHQ, 1500);
 
   // v17c: ground the distant props. Each gets (1) a soft dark contact-shadow / blend skirt on the ground around its foot,
   // (2) the base of the model sunk a touch into the surface, (3) the contact-shade uniform set to the ground height there.
