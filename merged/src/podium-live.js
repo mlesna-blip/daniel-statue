@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve22a';
+const V = '20261214eve22b';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -472,6 +472,9 @@ function leave(next) { PM.wantEnter = false; if (!PM.active) { next && next(); r
   setMode(false); /* eve8: lowering uses the same 5.2 s, easing and staggered group delays as raising (was 1.6 s and a flat, un-staggered 'simple' drop) */ PM.leaving = next || (() => { }); }
 document.addEventListener('click', e => { if (!PM.active) return; const b = e.target.closest && e.target.closest('#ui .modes button'); if (!b || b.dataset.act === 'prophecy') return;
   e.stopPropagation(); e.preventDefault(); leave(() => b.click()); }, true);
+// eve22: Prophecy shows only a Back button (like History's) in the top row; Assembled / Exploded / The Stone / History / Prophecy are hidden there
+{ const nav = document.querySelector('#ui .modes'); if (nav && !nav.querySelector('.pm-back')) { const b = document.createElement('button'); b.dataset.act = 'assembled'; b.className = 'ghost pm-back'; b.textContent = 'Back'; b.title = 'Back to the image'; nav.appendChild(b); }
+  const st = document.createElement('style'); st.textContent = '#ui .modes .pm-back{display:none}body.prophecy #ui .modes button:not(.pm-back){display:none!important}body.prophecy #ui .modes .pm-back{display:inline-block}'; document.head.appendChild(st); }
 window.__prophecy = { enter, leave, get active() { return PM.active; }, intro: { open: introOpen, close: introClose }, beam(o = {}) { if (o.color != null) BEAM.color.set(o.color); if (o.intensity != null) BEAM.intensity = o.intensity; if (o.hair != null) BEAM.hair = o.hair; return BEAM; }, get crossSlot() { return ab.built && ab.built.crossSlot; } };
 
 // ================= eve7c: the round podium is the site's only podium, in every mode =================
