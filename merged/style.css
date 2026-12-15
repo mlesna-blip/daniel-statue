@@ -240,7 +240,7 @@ body.history #callouts .co-lbl { width: 230px; }
 .cx-title { font-family: Cinzel; font-size: 30px; margin: 4px 0; color: #ffe2a8; text-shadow: 0 0 16px rgba(255,170,70,.4); }
 .cx-refs { font-family: Cinzel; font-variant: small-caps; font-size: 12px; letter-spacing: .16em; color: #f3c77d; } .cx-lead { font-style: italic; font-size: 17px; margin: 10px 0; }
 .cx-h { font-family: Cinzel; font-size: 11.5px; letter-spacing: .24em; text-transform: uppercase; color: #f3c77d; margin: 14px 0 4px; }
-.cx-sda { font-size: 16px; line-height: 1.4; } .cx-others { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.35; } .cx-others li { margin: 4px 0; }
+.cx-main { font-size: 16px; line-height: 1.4; } .cx-others { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.35; } .cx-others li { margin: 4px 0; }
 .cx-nav { display: flex; gap: 6px; margin-top: 16px; } .cx-nav button { min-width: 44px; font-family: Cinzel; font-size: 11px; } .cx-nav button.cur { box-shadow: 0 0 12px rgba(255,170,70,.5) inset; } .cx-nav button:not(.got) { opacity: .35; pointer-events: none; }
 .cx-x { position: absolute; right: 22px; top: -44px; } .cx-sign { left: 24px; bottom: 18px; width: 16px; height: 16px; }
 #codex-btn { position: fixed; right: 138px; bottom: 26px; z-index: 6; font-size: 16px; padding: 5px 12px !important; } #codex-btn span { font-family: Cinzel; font-size: 11px; letter-spacing: .2em; }
