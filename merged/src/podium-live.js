@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve29b';
+const V = '20261215eve29c';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -46,6 +46,7 @@ const css = document.createElement('style'); css.textContent = `
 #pm-card .c-title{font-family:Cinzel,'Cormorant SC',serif;font-weight:700;font-size:24px;letter-spacing:.04em;margin:6px 0 0;line-height:1.15}
 #pm-card .c-date{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.18em;margin-top:6px;color:rgba(243,230,204,.6)}
 #pm-card .rule{height:1px;background:linear-gradient(90deg,#e8c27a,transparent);margin:12px 0}
+#pm-card .c-rel{display:block;width:100%;height:150px;object-fit:cover;filter:sepia(.25) contrast(1.05) brightness(.9);margin:0 0 10px;border-radius:3px;box-shadow:0 0 0 1px rgba(232,194,122,.22),0 6px 16px rgba(0,0,0,.45)}
 #pm-card .refs{font-style:italic;font-size:15.5px;color:#e8c27a;margin-bottom:8px}
 #pm-card p{font-size:16.5px;line-height:1.42;margin:0 0 9px;color:rgba(243,230,204,.88)}
 #pm-card p.note{font-size:15px;color:rgba(232,210,160,.85);border-left:2px solid rgba(232,194,122,.45);padding-left:9px}
@@ -139,13 +140,31 @@ addEventListener('keydown', e => { if (!PM.active) return; if (e.target && /INPU
 
 // ---------- event cards
 const card = document.createElement('div'); card.id = 'pm-card'; ui.appendChild(card);
-function closeCard() { card.classList.remove('on'); ab.setHL && ab.built && ab.setHL(null); pinned = null; }
+/* eve29: History-page reliefs reused on Prophecy cards where the event is the same (stop year or Daniel 2 kingdom) */
+const RELIEF_STOP = { '-605': 0, '-586': 1, '-539': 2, '-331': 5, '-323': 6, 70: 11 }, RELIEF_ERA = { babylon: 0, persia: 2, greece: 5, rome: 8, divided: 13 };
+function reliefOf(info) { if (info.stopY != null) return RELIEF_STOP[info.stopY]; for (const k in RELIEF_ERA) if (CARDS.ERA && CARDS.ERA[k] === info.card) return RELIEF_ERA[k]; return null; }
+function closeCard() { card.classList.remove('on'); ab.setHL && ab.built && ab.setHL(null); pinned = null; window.__pmSel = null; }
 let pinned = null;
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-function openCard(info) { const c = info.card; if (!c) return; pinned = info;
-  card.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${esc(info.eyebrow || c.era || '')}</div><div class="c-title">${esc(c.title)}</div>${c.date ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="rule"></div>
+/* eve29: Kids guide -> kids card text (en/ru/es) */
+const KIDS = {}; const kidsData = () => { const l = window.__LANG || 'en'; if (!['en', 'ru', 'es'].includes(l)) return null; if (!(l in KIDS)) { KIDS[l] = null; fetch(`data/kids/${l}.json?v=${V}`).then(r => r.json()).then(d => { KIDS[l] = d; if (pinned) openCard(pinned); }).catch(() => {}); } return KIDS[l]; };
+function kidsOf(info) { const n = window.v7 && window.v7.narr; if (!n || n.choice !== 'kids') return null; const d = kidsData(); if (!d) return null;
+  if (info.stopY != null) return d.stops[info.stopY === NOW ? 'now' : String(info.stopY)] || null;
+  if (CARDS.ERA) for (const k in CARDS.ERA) if (CARDS.ERA[k] === info.card) return (d.era && d.era[k]) || null; return null; }
+{ let hooked = false; const hk = () => { if (hooked) return; const n = window.v7 && window.v7.narr; if (n && n.onChange) { hooked = true; n.onChange(() => { if (pinned && card.classList.contains('on')) openCard(pinned); }); } else setTimeout(hk, 500); }; hk(); }
+function openCard(info) { let c = info.card; if (!c) return; pinned = info; const kd = kidsOf(info); if (kd) c = { ...c, title: kd.title, text: kd.text, note: null, hist: null };
+  card.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${esc(info.eyebrow || c.era || '')}</div><div class="c-title">${esc(c.title)}</div>${c.date ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="rule"></div>${reliefOf(info) != null ? `<img class="c-rel" alt="" loading="lazy" src="data/reliefs/relief_${String(reliefOf(info)).padStart(2, '0')}.jpg?v=${V}">` : ''}
   ${c.refs ? `<div class="refs">${esc(c.refs)}${window.__LANG === 'ru' && /[“«]/.test(c.text || '') ? ' · Синодальный перевод' : ''}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}`;
-  card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); }
+  card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); window.__pmSel = selSpan(info); }
+/* eve29: a selected ring cell / kingdom shows its span as a thin colour-coded line above the bottom timeline (window.__pmSel = { y0, y1, col }) */
+const ERA_TONE = { babylon: '#a08245', persia: '#857f72', greece: '#7c6248', rome: '#5e5a52', divided: '#6e5a48', stone: '#9a937f' };
+const liftTone = hex => { const n = parseInt(String(hex).slice(1), 16); let r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sa = 0, l = (mx + mn) / 2;
+  if (mx !== mn) { const d = mx - mn; sa = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+  sa = Math.min(1, sa * 1.6 + .08); l = .64; return `hsl(${Math.round(h * 360)},${Math.round(sa * 100)}%,${Math.round(l * 100)}%)`; };
+function selSpan(info) { if (!info || info.stopY != null || !info.rg || info.a0 == null || info.a0 < 0) return null; const rid = info.rg.userData.rid;
+  const y0 = Math.max(Y0, yOfPhi(info.a0 / D2R)), y1 = Math.min(Y1, yOfPhi(Math.min(info.a1, ab.END0 * D2R) / D2R)); if (!(y1 > y0)) return null;
+  let tone = '#a08245'; if (rid === 'L') { const k = ab.kingAt((y0 + y1) / 2); tone = ERA_TONE[k && k.id] || tone; } else { const c = (ab.SPANS[rid] || { cells: [] }).cells.find(c => (y0 + y1) / 2 >= c[0] && (y0 + y1) / 2 < c[1]); if (c && c[3]) tone = c[3]; }
+  return { y0, y1, col: liftTone(tone), rid }; }
 const D2R = Math.PI / 180, SLOT1 = ab.SLOT1, END0 = ab.END0;
 const yOfPhi = deg => yOf(deg / 330);
 const RN = { w70: 'Seventy weeks', d2300: '2,300 days', y1260: '1,260 years', y1290: '1,290 / 1,335', d7: 'Daniel 7', d8: 'Daniel 8', d11: 'Daniel 11–12', rev: 'Revelation' };
@@ -385,7 +404,7 @@ introEl.querySelector('.pl-eyebrow').textContent = IN.eyebrow; introEl.querySele
 introEl.querySelectorAll('.pl-paras p').forEach((p, i) => { p.textContent = IN.paras[i]; if (i === IN.paras.length - 1) p.classList.add('pl-sec'); }); /* eve16: the controls line is secondary text (not narrated) */ { const st = document.createElement('style'); st.textContent = '#pm-intro .pl-paras p.pl-sec{font-size:.78em;opacity:.6;font-style:italic;letter-spacing:.02em;margin-top:1.2em}'; document.head.appendChild(st); } document.body.appendChild(introEl);
 const intro = { on: false, t0: 0, dur: 0, raf: 0 }; const iRoll = introEl.querySelector('.pl-roll'), iBar = introEl.querySelector('.pl-bar i');
 function introOpen() { if (intro.on) return; try { localStorage.setItem('dan2-prophecy-intro', '1'); } catch (e) { } intro.on = true; closeCard();
-  const words = (IN.title + ' ' + IN.ref + ' ' + IN.paras.join(' ')).split(/\s+/).length; const n = window.v7 && window.v7.narr, voOn = !!(n && n.on && !muted && (window.__LANG || 'en') === 'en'), who = n && n.guide === 'daniel' ? 'daniel' : 'bible'; intro.dur = voOn ? INTRO_VO[who] + 1.2 : words / 2.7 + 1; intro.t0 = performance.now(); /* eve16: bar = text (or voice) length, no empty lead-in / tail */ if (voOn) setTimeout(() => { if (intro.on) n.speak('', 'p-intro-21', who); }, 250);
+  const words = (IN.title + ' ' + IN.ref + ' ' + IN.paras.join(' ')).split(/\s+/).length; const n = window.v7 && window.v7.narr, voOn = !!(n && n.on && n.guide !== 'kids' && !muted && (window.__LANG || 'en') === 'en'), who = 'daniel'; /* eve29: the intro is read in Daniel's voice (English only); Kids has no intro recording */ intro.dur = voOn ? INTRO_VO[who] + 1.2 : words / 2.7 + 1; intro.t0 = performance.now(); /* eve16: bar = text (or voice) length, no empty lead-in / tail */ if (voOn) setTimeout(() => { if (intro.on) n.speak('', 'p-intro-21', who); }, 250);
   introEl.classList.add('on'); document.body.classList.add('pm-intro-on');
   const H = () => introEl.querySelector('.pl-view').clientHeight || innerHeight;
   const fr = () => { if (!intro.on) return; const k = Math.min(1, (performance.now() - intro.t0) / 1000 / intro.dur); const h = H(), rh = iRoll.scrollHeight; iRoll.style.transform = `translateY(${h * .72 - k * (h * .72 + rh - h * .22)}px)`; /* eve16: text is on screen from the first frame and the bar ends as the last line leaves */ iBar.style.width = k * 100 + '%'; if (k >= 1) introClose(); else intro.raf = requestAnimationFrame(fr); }; fr(); }
@@ -400,7 +419,9 @@ let arrived = null, lift = 0, liftT = -1e9, wantIntro = false;
 const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // controllable beam (for the cross later): window.__prophecy.beam({ color, intensity, hair })
 // eve12: short KJV voiceovers on arrival at the main stops (EN only; Daniel's voice when Daniel narrates, otherwise the scripture reader)
 const VO = { '-625': 'p-dream-21', '-605': 'p-y605-21', '-586': 'p-y586-21', '-539': 'p-y539-21', '-480': 'p-ram-21', '-457': 'p-y457-21', '-331': 'p-greece', '-323': 'p-y323-21', '-168': 'p-rome-21', 27: 'p-baptism', 31: 'p-cross', 34: 'p-y34-21', 70: 'p-temple70-21', 476: 'p-y476-21', 538: 'p-y538-21', 1496: 'p-divided-21', 1798: 'p-y1798-21', 1844: 'p-y1844-21', [NOW]: 'p-now-21', 2120: 'p-stone-21' }; // eve21: short summary lines (new 605/586/539/323/34/present day), long ones trimmed, drifted voices regenerated (-21 files)
-function stopVO(y) { const key = VO[y], n = window.v7 && window.v7.narr; if (!key || !n || !n.on || muted || (window.__LANG || 'en') !== 'en') return; const who = n.guide === 'daniel' ? 'daniel' : 'bible';
+/* eve29: Prophecy narration = Bible (the passage read in Daniel's voice: KJV / Synodal / Reina-Valera 1909) or Kids, in every language; files pb-<stop> / pk-<stop> */
+const VO_STOPS = new Set(['-625', '-605', '-586', '-539', '-480', '-457', '-331', '-323', '-168', '27', '31', '34', '70', '476', '538', '1496', '1798', '1844', 'now', '2120']);
+function stopVO(y) { const n = window.v7 && window.v7.narr; const yk = y === NOW ? 'now' : String(y); if (!VO_STOPS.has(yk) || !n || !n.on || muted) return; const who = n.guide === 'kids' ? 'kids' : 'bible', key = (who === 'kids' ? 'pk-' : 'pb-') + yk;
   if (y === -625 && (intro.on || (wantIntro && !introSeen()))) return; /* eve17: the intro voiceover replaces the Dream line on first entry */
   const go = () => { if (PM.active && state.year === y) { (window.__voLog = window.__voLog || []).push([Math.round(performance.now()), key, Math.round(window.__roarAt || 0)]); n.speak('', key, who); } };
   /* eve17: a stop with a sound effect lets the effect be heard first: roar eras wait for the roar (fired once the drum settles) + ROAR_HEAD ms; the stone + STONE_HEAD; AD 31 (crucifixion) + CROSS_HEAD */
@@ -514,6 +535,8 @@ import('./podium-conn.js?v=' + V).then(C => C.initConnectors(ab, ui)).catch(e =>
 #pm-ui .bar input[type=range]::-moz-range-track{background:transparent!important}
 #pm-ui .bar input[type=range]::-moz-range-progress{background:transparent!important}
 #pm-ui .bar input[type=range]::-webkit-slider-thumb{width:13px;height:13px;margin-top:-5.5px}
+#pm-ui .pm-dur{position:absolute;top:2px;height:2px;border-radius:1px;pointer-events:none;z-index:1;opacity:0;transition:opacity .25s;box-shadow:0 0 5px currentColor}
+#pm-ui .pm-dur.on{opacity:.95}
 #pm-ui .pm-tl{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:0}
 #pm-ui .pm-tl .sg{position:absolute;top:8px;height:2px;background:rgba(232,194,122,.24);box-shadow:0 1px 3px rgba(0,0,0,.8);overflow:hidden}
 #pm-ui .pm-tl .sg b{position:absolute;left:0;top:0;bottom:0;width:0;background:#e8c27a}
@@ -543,7 +566,7 @@ body.prophecy .dd-narr li[data-k="nebuchadnezzar"]{opacity:.32;pointer-events:no
   const trT = s => { try { return (window.__tr && window.__tr(s)) || s; } catch (e) { return s; } };
   const fr = y => (fOf(y) - F0) / (F1 - F0); const xOf = (y, W) => 6.5 + (W - 13) * fr(y); const GAP = 3.5;
   const segs = []; for (let j = 0; j < CHIPS.length - 1; j++) { const e = document.createElement('i'); e.className = 'sg'; e.innerHTML = '<b></b>'; tl.appendChild(e); segs.push(e); }
-  row.append(tl, hov, cur);
+  const dur = document.createElement('div'); dur.className = 'pm-dur'; row.append(tl, hov, cur, dur);
   const layout = () => { const W = row.clientWidth; if (!W) return; segs.forEach((e, j) => { const x0 = xOf(CHIPS[j][0], W) + GAP, x1 = xOf(CHIPS[j + 1][0], W) - GAP; e.style.left = x0 + 'px'; e.style.width = Math.max(0, x1 - x0) + 'px'; e.userData = [x0, x1]; }); };
   addEventListener('resize', layout); setTimeout(layout, 300);
   let hovIdx = -1, hovT = 0, lastK = -9, lastP = -1;
@@ -557,9 +580,42 @@ body.prophecy .dd-narr li[data-k="nebuchadnezzar"]{opacity:.32;pointer-events:no
   const jump = e => { if (thumbAt(e.clientX)) return; const j = nearStop(e.clientX); if (j < 0) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'pointerdown') return; const y = CHIPS[j][0]; arrivedHow = 'step'; state.playing = false; setPlay(false); setYear(y); if (state.target === 0) setMode(true); armEraRoar(); };
   range.addEventListener('pointerdown', jump, true); range.addEventListener('mousedown', jump, true); range.addEventListener('touchstart', e => { const t = e.touches[0]; if (t) jump({ clientX: t.clientX, type: 'pointerdown', preventDefault: () => e.preventDefault(), stopImmediatePropagation: () => { } }); }, { capture: true, passive: false });
   // fill follows the playhead; the current stop's label sits above it
-  (function fill() { requestAnimationFrame(fill); const W = row.clientWidth; if (!W) return; if (!segs[0].userData || segs[0]._w !== W) { layout(); segs[0]._w = W; lastK = -9; lastP = -1; }
+  (function fill() { requestAnimationFrame(fill); const W = row.clientWidth; { const sl = window.__pmSel; dur.classList.toggle('on', !!sl); if (sl && W) { const x0 = xOf(sl.y0, W), x1 = xOf(sl.y1, W); dur.style.left = x0 + 'px'; dur.style.width = Math.max(2, x1 - x0) + 'px'; dur.style.background = sl.col; dur.style.color = sl.col; } } if (!W) return; if (!segs[0].userData || segs[0]._w !== W) { layout(); segs[0]._w = W; lastK = -9; lastP = -1; }
     const px = 6.5 + (W - 13) * range.value / 1000; if (Math.abs(px - lastP) > .2) { lastP = px; segs.forEach(e => { const [x0, x1] = e.userData; e.firstChild.style.width = Math.max(0, Math.min(x1, px) - x0) + 'px'; }); }
     let k = -1; for (let j = 0; j < CHIPS.length; j++) if (Math.abs(CHIPS[j][0] - state.year) < .5) k = j; if (k !== lastK) { lastK = k; if (k >= 0) { cur.textContent = trT(CHIPS[k][1]); cur.style.left = xOf(CHIPS[k][0], W) + 'px'; cur.style.display = ''; } else cur.style.display = 'none'; } })();
   // Connections panel sits directly under Replay intro
   setInterval(() => { const c = document.getElementById('pm-conn'); if (!c || window.innerWidth <= 600) return; const r = chipsEl.getBoundingClientRect(); if (!r.height) return; c.style.left = (r.left + 8) + 'px'; c.style.top = Math.round(r.bottom + 10) + 'px'; }, 250);
 }
+
+/* eve29: ring labels - each chapter / period ring is named in italic beige at its right silhouette edge (screen space, follows the camera); toggle in the left panel */
+{ const st = document.createElement('style'); st.textContent = `
+#pm-rlbl{position:fixed;inset:0;pointer-events:none;z-index:0;display:block;opacity:0;transition:opacity .4s}
+body.prophecy #pm-rlbl.on{opacity:1}
+body.pm-intro-on #pm-rlbl{opacity:0!important}
+#pm-rlbl span{position:absolute;left:0;top:0;white-space:nowrap;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;letter-spacing:.04em;color:rgba(232,214,178,.86);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6);transform:translate(0,-50%)}
+#pm-rlbl span::before{content:'';display:inline-block;width:14px;height:1px;margin-right:6px;vertical-align:middle;background:rgba(232,214,178,.45)}
+#pm-rl{position:fixed;left:190px;top:470px;box-sizing:border-box;pointer-events:auto;padding:4px 8px;opacity:0;transition:opacity .4s;z-index:0}
+body.prophecy #pm-rl.on-stage{opacity:1}
+body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
+#pm-rl button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0;border:0;background:transparent;cursor:pointer;font:400 10px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:#c9a565;line-height:1.25}
+#pm-rl button:hover,#pm-rl button.on{color:#e8c27a}
+#pm-rl button::before{content:'';flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1.5px solid #c9a565;background:transparent}
+#pm-rl button.on::before{background:#e8c27a;border-color:#f3d48e;box-shadow:inset 0 0 0 2.5px #1a1209,0 0 6px rgba(232,194,122,.45)}
+@media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-rl,#pm-rlbl{display:none}}`; document.head.appendChild(st);
+  const trT = s => { try { return (window.__tr && window.__tr(s)) || s; } catch (e) { return s; } };
+  const NAMES = { d7: 'Daniel 7', d8: 'Daniel 8', d11: 'Daniel 11–12', rev: 'Revelation', w70: '70 weeks', d2300: '2,300 days', y1260: '1,260 years', y1290: '1,290 / 1,335' };
+  const lay = document.createElement('div'); lay.id = 'pm-rlbl'; lay.className = 'on'; ui.appendChild(lay);
+  const box = document.createElement('div'); box.id = 'pm-rl'; box.innerHTML = '<button type="button" class="on" aria-pressed="true">Ring labels</button>'; ui.appendChild(box);
+  let on = true; const btn = box.firstChild; btn.addEventListener('click', () => { on = !on; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); lay.classList.toggle('on', on); });
+  const spans = {}, V3 = world.camera.position.constructor, v = new V3(), rgt = new V3();
+  (function tick() { requestAnimationFrame(tick); const b = ab.built;
+    const conn = document.getElementById('pm-conn'), sch = document.getElementById('pm-sch'); box.classList.toggle('on-stage', !!(conn && conn.classList.contains('on-stage')));
+    if (sch && innerWidth > 600) { const r = sch.getBoundingClientRect(); if (r.height) { box.style.left = sch.style.left || (r.left + 'px'); box.style.top = Math.round(r.bottom + 30) + 'px'; } }
+    if (!on || !b || !PM.active || state.s < .9 || !document.body.classList.contains('prophecy')) { lay.style.visibility = 'hidden'; return; } lay.style.visibility = '';
+    const cam = world.camera; cam.updateMatrixWorld(); rgt.setFromMatrixColumn(cam.matrixWorld, 0).normalize(); const W = innerWidth, H = innerHeight;
+    for (const rg of b.rings) { const u = rg.userData, id = u.rid; if (!NAMES[id]) continue; let el = spans[id]; if (!el) { el = spans[id] = document.createElement('span'); lay.appendChild(el); }
+      const txt = trT(NAMES[id]); if (el.textContent !== txt) el.textContent = txt;
+      v.set(0, u.y0 + u.h / 2, 0); rg.localToWorld(v); const ctr = v.clone(); v.addScaledVector(rgt, u.R + 1.6); v.project(cam);
+      const vis = rg.visible !== false && v.z < 1 && v.x > -1.2 && v.x < 1.1 && Math.abs(v.y) < 1.05; el.style.display = vis ? '' : 'none';
+      if (vis) el.style.transform = `translate(${Math.round((v.x + 1) / 2 * W + 8)}px, ${Math.round((1 - v.y) / 2 * H)}px) translate(0,-50%)`; } })();
+  window.__ringLabels = { get on() { return on; }, set(x) { if (!!x !== on) btn.click(); } }; }
