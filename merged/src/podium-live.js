@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261214eve22f';
+const V = '20261214eve23a';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -527,7 +527,16 @@ import('./podium-conn.js?v=' + V).then(C => C.initConnectors(ab, ui)).catch(e =>
 @media (max-width:600px){#pm-ui .chips{width:auto}}
 #pm-conn{background:none!important;padding:4px 8px!important;gap:2px!important}
 #pm-conn h4{text-align:left!important;font:400 10px 'Cormorant SC',Cinzel,serif!important;letter-spacing:.22em!important;color:#8a7350!important;margin:0 0 2px!important;padding:0 0 4px;border-bottom:1px solid rgba(232,194,122,.18)}
-#pm-conn button{text-align:left!important;padding:5px 0!important}
+#pm-conn h4{margin-bottom:12px!important}
+#pm-conn button{display:flex!important;align-items:center;gap:10px;text-align:left!important;padding:6px 0!important;font-weight:400!important;color:#c9a565!important}
+#pm-conn button:hover{color:#e8c27a!important}
+#pm-conn button.on{font-weight:400!important;color:#e8c27a!important}
+#pm-conn button::before{content:'';flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1.5px solid #c9a565;background:transparent;box-shadow:inset 0 0 0 2.5px rgba(8,5,3,.001);transition:background .18s,box-shadow .18s,border-color .18s}
+#pm-conn button.on::before{background:#e8c27a;border-color:#f3d48e;box-shadow:inset 0 0 0 2.5px #1a1209,0 0 6px rgba(232,194,122,.45)}
+/* eve23: the stops list has no dark backer, and neither does the Replay intro button (keeps its gold hairline) */
+#pm-ui .chips{background:none!important;backdrop-filter:none!important}
+#pm-ui .chips .pm-replay{background:none!important;backdrop-filter:none!important}
+#pm-ui .chips .pm-replay:hover{background:rgba(232,194,122,.12)!important}
 body.prophecy .dd-narr li[data-k="nebuchadnezzar"]{opacity:.32;pointer-events:none;cursor:default}`; /* eve21: Nebuchadnezzar does not narrate Prophecy: greyed out there */ document.head.appendChild(st);
   const row = bar.querySelector('.row'), tl = document.createElement('div'); tl.className = 'pm-tl';
   const hov = document.createElement('div'); hov.className = 'pm-hov'; hov.innerHTML = '<span></span>'; const cur = document.createElement('div'); cur.className = 'pm-cur';
