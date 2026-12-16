@@ -23,17 +23,17 @@ export const CONN = {
 };
 // endpoints: ['ring', year, where] where = 'mid' (ring centre height), 'ill' (main-ring illustration band), 'king' (main-ring kingdom title), 'cross' (engraved cross), or a kingdom id for the kingdom title centre
 const GROUPS = {
-  sym: { label: 'Symbols to Kingdoms', col: { color: 0xa9b8cc, glow: 0x7d93b0 } /* eve29: silver-steel (the silver / iron beasts) */, links: [
+  sym: { label: 'Symbols to Kingdoms', col: { color: 0xb07a45, glow: 0x8f5c30 } /* eve30: bronze */, links: [
     [['d7', -435], ['L', 'persia']], [['d8', -435], ['L', 'persia']],            // the bear, the ram -> Medo-Persia
     [['d7', -249.5], ['L', 'greece']], [['d8', -249.5], ['L', 'greece']], // leopard, goat (and its four horns: one label) -> Greece
   ] },
-  time: { label: 'Prophetic Timelines', col: { color: 0xe2b448, glow: 0xc8902a } /* eve29: gold (the 70 weeks / 2,300 days rings) */, links: [
+  time: { label: 'Prophetic Timelines', col: { color: 0xd8b77a, glow: 0xb8914e } /* eve30: warm gold-beige */, links: [
     [['L', -457, 'ill'], ['w70', -215]],                  // decree of 457 BC (scroll) -> the 70 weeks
     [['L', -457, 'ill'], ['L', 27, 'ill'], 1],            // -> baptism AD 27 (Messiah the Prince, Dan 9:25)
     [['L', -457, 'ill'], ['L', 31, 'cross'], 1],          // -> the cross AD 31 (midst of the week, Dan 9:27)
     [['L', -457, 'ill'], ['L', 1844, 'ill'], 1],          // -> the 2,300 days end AD 1844 (Dan 8:14)
   ] },
-  kog: { label: 'The Kingdom of God', col: { color: 0xece3c6, glow: 0xc4b894 } /* eve29: pale stone (the stone kingdom) */, links: [
+  kog: { label: 'The Kingdom of God', col: { color: 0xc49a6c, glow: 0xa07848 } /* eve30: deep sand */, links: [
     [['d7', 2125], ['L', 'stone'], 1],                    // the Son of man receives the kingdom (Dan 7:13-14) -> the stone kingdom (Dan 2:34-35, 44)
     [['w70', 29], ['L', 'stone'], 1],                     // Messiah the Prince (Dan 9:25) -> the stone kingdom
   ] },
@@ -127,7 +127,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   const lbl = t => { const b = (BRK[window.__LANG || 'en'] || {})[t]; return b ? `<span class="brk">${b[0]}</span><br><span class="brk">${b[1]}</span>` : t; };
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false" style="--c:#${(g.col ? g.col.color : CONN.color).toString(16).padStart(6, '0')}">${lbl(g.label)}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve30g'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve30g'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve30h'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve30h'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
