@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makeTex } from './glyphs.js?v=20261215eve33c';
-import { grantUnlock } from './statueGLB.js?v=20261215eve33c';
+import { makeTex } from './glyphs.js?v=20261216eve34a';
+import { grantUnlock } from './statueGLB.js?v=20261216eve34a';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -24,7 +24,7 @@ function dingirTex(col = 'rgba(255,205,140,1)') {
 const DINGIR_SVG = `<svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg>`;
 
 export async function createV7({ world, director, history, callouts, glyphs, statue, params }) {
-  const D = await fetch('data/v7.json?v=20261215eve33c').then(r => r.json());
+  const D = await fetch('data/v7.json?v=20261216eve34a').then(r => r.json());
   const canvas = world.renderer.domElement;
 
   // ---------- discovery tablet
@@ -119,13 +119,15 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   // Lines, KJV passages and recordings exist per language (data/narr/<lang>.json, data/voices/manifest10.json).
   const LANG = window.__LANG || 'en'; const NR = window.__NARR || null;
   if (NR) { for (const g in NR.guides) { D.guides[g] = D.guides[g] || { name: g, hint: '' }; D.guides[g].lines = NR.guides[g]; } D.guides.bible = { name: NR.bibleName || 'King James Bible', hint: 'Scripture read aloud', lines: NR.bible.events.map(x => x.text) }; D.guides.kids = Object.assign(D.guides.kids || {}, { name: NR.kidsName || 'Kids', hint: 'For young listeners' }); for (const g in NR.names || {}) if (D.guides[g]) D.guides[g].name = NR.names[g]; }
-  const ORDER_ALL = ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'].filter(g => D.guides[g]), ORDER_PM = ['bible', 'kids'].filter(g => D.guides[g]); /* eve31: History (and the rest of the site) keep every narrator; only Prophecy offers Bible / Kids / Off */
+  D.guides.interp = { name: 'Interpretation', hint: 'The historical (day-for-year) reading explained', lines: [] };
+  const ORDER_ALL = ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'].filter(g => D.guides[g]), ORDER_PM = ['bible', 'interp', 'kids'].filter(g => D.guides[g] && !(g === 'interp' && !['en', 'ru', 'es'].includes(LANG))); /* eve34: Interpretation (historical day-for-year reading, Historian's voice) on Prophecy only */ /* eve31: History (and the rest of the site) keep every narrator; only Prophecy offers Bible / Kids / Off */
   const isPM = () => document.body.classList.contains('prophecy'); const ORDER = ORDER_ALL;
   const GK = 'dan2-narr10'; let guide = localStorage.getItem('dan2-guide') || 'historian', choice = localStorage.getItem(GK) || (localStorage.getItem('dan2-narr') === 'off' ? 'off' : guide);
   if (params.get('guide') in D.guides) choice = params.get('guide'); if (choice !== 'off' && !D.guides[choice]) choice = 'historian'; if (choice !== 'off') guide = choice;
+  if (choice === 'interp' && !document.body.classList.contains('prophecy')) { choice = 'historian'; guide = 'historian'; } /* eve34 */
   let narrate = choice !== 'off'; const synth = window.speechSynthesis;
-  let VO = null; fetch('data/voices/manifest10.json?v=20261215eve33c').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
-  function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f + '?v=20261215eve33c' : null; } /* eve33b: voice clips cache-busted with the build stamp */
+  let VO = null; fetch('data/voices/manifest10.json?v=20261216eve34a').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
+  function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f + '?v=20261216eve34a' : null; } /* eve33b: voice clips cache-busted with the build stamp */
   function stop() { synth && synth.cancel(); if (voEl) { voEl.pause(); voEl = null; window.__vo = null; } pending = 0; }
   // key: event index, 't-<tale>' or 'v-<view>'; who: force a narrator (views always read the KJV)
   function speak(text, key = Math.round(history.st.s), who) {
@@ -144,7 +146,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   history.narrBusy = busy; history.narrOn = () => narrate;
   history.guideLine = idx => { const g = D.guides[guide]; if (!g || !g.lines[idx]) return null; return { text: g.lines[idx], who: guide === 'bible' ? (NR ? NR.bible.events[idx].ref : 'KJV') : g.name }; };
   history.onEvent = idx => { const l = history.guideLine(idx); if (l) speak(l.text, idx); };
-  const NAMES = () => Object.fromEntries([['off', NR && NR.offName || 'Off'], ...ORDER_ALL.map(g => [g, D.guides[g].name])]);
+  const NAMES = () => Object.fromEntries([['off', NR && NR.offName || 'Off'], ...[...new Set([...ORDER_ALL, ...ORDER_PM])].map(g => [g, D.guides[g].name])]);
   const listeners = [];
   function setChoice(c, silent) {
     choice = c; narrate = c !== 'off'; if (narrate) guide = c; try { localStorage.setItem(GK, c); if (narrate) localStorage.setItem('dan2-guide', c); } catch (e) { }
@@ -158,7 +160,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   /* eve31: entering Prophecy with a narrator it does not offer switches to Bible for the visit; leaving restores the visitor's narrator */
   { let was = false, saved = null; new MutationObserver(() => { const p = isPM(); if (p === was) return; was = p;
       if (p) { if (choice !== 'off' && !ORDER_PM.includes(choice)) { saved = choice; setChoice('bible', true); } }
-      else if (saved) { const c = saved; saved = null; if (choice === 'bible') setChoice(c, true); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+      else if (saved) { const c = saved; saved = null; if (choice === 'bible' || choice === 'interp') setChoice(c, true); } else if (choice === 'interp') setChoice('historian', true); /* eve34: Interpretation exists only on Prophecy */ }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
   const narr = { get choice() { return choice; }, get guide() { return guide; }, get on() { return narrate; }, get order() { return isPM() ? ORDER_PM : ORDER_ALL; }, names: NAMES, set: setChoice, onChange: f => listeners.push(f), speak, stop, busy, voFile };
   // ---------- share link + cinematic snapshot
   const sh = $(`<div id="share"><button class="more" title="More" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button><div class="sh-pop"><button data-v7="link" title="Copy a link to this view"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Copy link</span></button><button data-v7="snap" title="Save a cinematic snapshot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Snapshot</span></button></div></div>`);

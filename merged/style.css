@@ -701,7 +701,7 @@ body.presenting #coGlow, body.presenting #btGlow, body.presenting #ltc, body.pre
 /* ================= v13 feedback ================= */
 /* 1: event cards vertically centered / higher on desktop */
 @media (min-width: 901px) {
-  #hist .card { top: max(96px, calc(50vh - 280px)) !important; bottom: auto !important; max-height: calc(100vh - 200px) !important; }
+  #hist .card { top: 96px !important; bottom: auto !important; max-height: calc(100vh - 96px - 200px) !important; } /* eve34: top-aligned under the title and clear of the bottom-left controls (the full-height relief made it reach them) */
 }
 /* 3: sound — no light outline, dark icon over clay fill */
 .snd, #hist .h-ctrl.v9 .snd {

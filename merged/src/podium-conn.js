@@ -127,7 +127,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   const lbl = t => { const b = (BRK[window.__LANG || 'en'] || {})[t]; return b ? `<span class="brk">${b[0]}<br>${b[1]}</span>` : t; }; /* eve31: ONE flex item, so the second line stacks under the first, left-aligned (two spans sat side by side in the flex button) */
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false" style="--c:#${(g.col ? g.col.color : CONN.color).toString(16).padStart(6, '0')}">${lbl(g.label)}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve33c'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve33c'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261216eve34a'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261216eve34a'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
@@ -153,6 +153,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
           'Daniel 9: the 70 weeks end in the crisis of Antiochus IV around 164 BC; the anointed one who is “cut off” is often taken as the high priest Onias III (171 BC).',
           'Time periods such as “a time, times and half a time” are read as literal years, about 3½ years (167–164 BC).'],
         hist: 'The Greek writer Porphyry (3rd century AD) argued that Daniel described events up to Antiochus IV. Many modern scholars date the book to that period and read it the same way.',
+        crit: ["Daniel names the kingdoms himself: the ram is “the kings of Media and Persia” (8:20), one kingdom with two horns, and the goat is Greece (8:21). Splitting Media and Persia into two kingdoms breaks the angel’s own explanation, and leaves the fourth kingdom after Greece unexplained, the place where Josephus put Rome.", "Daniel 2:44 sets God’s kingdom “in the days of these kings,” after the feet of iron and clay. No such kingdom came when Antiochus IV died in 164 BC, and Jesus still spoke of “the abomination of desolation, spoken of by Daniel” as future in His own day (Matthew 24:15), long after Antiochus.", "The little horn of Daniel 8 grows “exceeding great,” beyond the ram that was “great” and the goat that was “very great” (8:4, 8, 9). Antiochus was a lesser king: Polybius and Livy tell how a Roman envoy drew a circle in the sand around him in 168 BC and made him leave Egypt.", "The numbers do not match the Maccabean crisis: 1 Maccabees gives about three years from the temple’s defilement to its rededication (1:54; 4:52), not 2,300 days, and 490 years from a decree to rebuild Jerusalem do not end in 171 or 164 BC."], /* eve34 */
         foot: 'The timeline shown follows the default reading, the historical day-for-year reading.' },
       fut: { era: 'Schools of interpretation', title: 'Futurism', refs: 'Daniel 2, 7, 9; Revelation 13',
         ps: ['Core idea: much of the prophecy, especially the final events, still lies in the future, often tied to a coming seven-year tribulation.',
@@ -161,6 +162,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
           'Daniel 9: the 69 weeks run to the Messiah; then comes a long gap, and the 70th week is a future seven years, split into two halves of 3½ years.',
           'Daniel 8: some read the 2,300 days as fulfilled in Antiochus IV as a foreshadowing, with a further fulfilment still to come.'],
         hist: 'This reading was set out in the late 16th century by the scholars Francisco Ribera and Luis de Alcázar, and spread widely in the 19th century.',
+        crit: ["The seventy weeks are “determined” as one block of time (9:24): seven weeks, sixty-two weeks and one week, counted one after another. Nothing in the text opens a gap of nearly two thousand years before the last week; every other time period in Scripture runs without a break.", "In Daniel 9:26–27 the one who confirms the covenant is the Messiah just named, and “in the midst of the week” sacrifice ceases. The cross, three and a half years after Jesus’ baptism, and the temple veil torn in two (Matthew 27:51) fit this without moving the week into the future.", "The little horn rises among the ten horns of the fourth beast (7:8, 24), that is, as Rome divides, and the vision runs straight on to the judgment. Daniel 2 says the iron and clay “shall not cleave one to another” (2:43): a divided state, not a revived empire. Historians such as Gibbon trace that division in the West after AD 476.", "The same day-for-year pattern that fits the seventy weeks (Numbers 14:34; Ezekiel 4:6) is set aside for the other periods, which are then read as literal days. Reading the same kind of symbol in two different ways is the weak point of this approach."], /* eve34 */
         foot: 'The timeline shown follows the default reading, the historical day-for-year reading.' },
     },
   };
@@ -184,6 +186,8 @@ body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
 #pm-schcard p{font-size:16.5px;line-height:1.42;margin:0 0 9px;color:rgba(243,230,204,.88)}
 #pm-schcard p.hist{font-size:14.5px;color:rgba(243,230,204,.7)}
 #pm-schcard p.hist b{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
+#pm-schcard p.crit-h{margin-top:14px;margin-bottom:6px}
+#pm-schcard p.crit{font-size:15.5px;color:rgba(243,230,204,.82)}
 #pm-schcard p.note{font-size:15px;color:rgba(232,210,160,.85);border-left:2px solid rgba(232,194,122,.45);padding-left:9px}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-sch{display:none}}`;
   document.head.appendChild(sst);
@@ -192,11 +196,11 @@ body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
   (ui || document.body).appendChild(sbox);
   const scard = document.createElement('div'); scard.id = 'pm-schcard'; (ui || document.body).appendChild(scard);
   let schSel = 'hist';
-  const paintSch = () => sbox.querySelectorAll('button').forEach(b => { const on = b.dataset.s === schSel; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  const paintSch = () => { window.__pmSchool = schSel; /* eve34: Preterism / Futurism darken the scene (podium-live darkTick) */ sbox.querySelectorAll('button').forEach(b => { const on = b.dataset.s === schSel; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); };
   const closeSch = () => { scard.classList.remove('on'); schSel = 'hist'; paintSch(); };
   const openSch = id => { const c = SCH.cards[id]; schSel = id; paintSch();
     scard.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${escS(c.era)}</div><div class="c-title">${escS(c.title)}</div><div class="rule"></div><div class="refs">${escS(c.refs)}</div>` +
-      c.ps.map(p => `<p>${escS(p)}</p>`).join('') + (c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${escS(c.hist)}</p>` : '') + (c.foot ? `<p class="note">${escS(c.foot)}</p>` : '');
+      c.ps.map(p => `<p>${escS(p)}</p>`).join('') + (c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${escS(c.hist)}</p>` : '') + (c.crit ? `<p class="hist crit-h"><b>WHERE THIS READING FALLS SHORT</b></p>` + c.crit.map(p => `<p class="crit">${escS(p)}</p>`).join('') : '') /* eve34: critical view, from the Bible text and historians */ + (c.foot ? `<p class="note">${escS(c.foot)}</p>` : '');
     scard.querySelector('.x').addEventListener('click', closeSch); scard.classList.add('on'); };
   sbox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => openSch(b.dataset.s)));
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && scard.classList.contains('on')) closeSch(); }, true); /* capture: the Prophecy key handler stops Escape before it bubbles */

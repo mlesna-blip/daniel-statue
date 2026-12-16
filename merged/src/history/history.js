@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261215eve33c';
-import { createDrone } from './audio.js?v=20261215eve33c';
+import { createMap } from './map.js?v=20261216eve34a';
+import { createDrone } from './audio.js?v=20261216eve34a';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261215eve33c').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261216eve34a').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -28,7 +28,7 @@ export async function createHistory({ world, statue, director, params }) {
   const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
   const yearPos = i => i / (N - 1) * 100;
   const root = $(`<div id="hist">
-    <header class="title"><div class="eyebrow">The Dream Interpreted · Daniel 2</div><h1>The Kingdoms of Men</h1><div class="sub">605 BC – AD 476</div></header>
+    <header class="title"><div class="eyebrow">Empires in History · Daniel 2</div><h1>The Witness of History</h1><div class="sub">605 BC – AD 476</div></header>
     <nav class="h-modes"><button data-a="free">Free look</button><button data-a="exit" class="ghost">Back</button></nav>
     <div class="h-ctrl"><button data-a="hprev" class="pv" title="Previous stop" aria-label="Previous stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button><button data-a="play" class="pp" title="Play (Space)" aria-label="Play"><svg viewBox="0 0 40 40"><circle class="ring" cx="20" cy="20" r="18.5"/><path class="i-play" d="M16 12.5 L28 20 L16 27.5Z"/><g class="i-pause"><rect x="14" y="12.5" width="4" height="15" rx="1"/><rect x="22" y="12.5" width="4" height="15" rx="1"/></g></svg></button><button data-a="hnext" class="pv" title="Next stop" aria-label="Next stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button><button data-a="sound" class="snd" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wv" d="M16 8.5c1.6 1.9 1.6 5.1 0 7M18.6 6c2.9 3.4 2.9 8.6 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button><div class="pp-state">Paused</div></div>
     <article class="card"><div class="c-relief"><img alt=""></div><div class="c-in"><div class="c-era"></div><div class="c-date"></div><h2 class="c-title"></h2><div class="rule"></div><p class="c-body"></p><div class="c-verse"></div>
@@ -196,7 +196,7 @@ export async function createHistory({ world, statue, director, params }) {
     setTimeout(() => {
       q('.c-era').textContent = `${e.era} · ${PART[e.metal]}`;
       q('.c-date').textContent = e.date; try { const st = document.getElementById('ev-strip'); if (st) st.textContent = (e.date || '') + ' · ' + (e.title || ''); } catch (er) {}; q('.c-title').textContent = e.title; const gl = api.guideLine && api.guideLine(idx); q('.c-body').textContent = gl ? gl.text : e.text; q('.c-body').dataset.who = gl ? gl.who : ''; q('.c-verse').textContent = e.verse;
-      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg?v=20261215eve33c`; img.alt = `Relief: ${e.title}`;
+      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg?v=20261216eve34a`; img.alt = `Relief: ${e.title}`;
       const x = evidence[String(e.year)]; q('.ev-btn').style.display = x ? '' : 'none'; q('.conf').textContent = x ? '· ' + (CONF[x.confidence] || '') : '';
       card.dataset.metal = e.metal; api.onCardFill && api.onCardFill(idx, card, e); void card.offsetWidth; card.classList.add('on'); if (matchMedia('(max-width:600px)').matches && !window.__sheetClosed) card.classList.add('sheet-on');
       q('.h-year .y').textContent = e.date; q('.h-year .t').textContent = e.title; root.dataset.metal = e.metal;
