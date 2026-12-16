@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve30h';
+const V = '20261215eve31a';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -596,8 +596,8 @@ body.presenting #pm-ui .chips,body.presenting #pm-ui .pm-hint,body.presenting #p
 #pm-rlbl{position:fixed;inset:0;pointer-events:none;z-index:0;display:block;opacity:0;transition:opacity .4s}
 body.prophecy #pm-rlbl.on{opacity:1}
 body.pm-intro-on #pm-rlbl{opacity:0!important}
-#pm-rlbl span{position:absolute;left:0;top:0;white-space:nowrap;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;letter-spacing:.04em;color:#c9a565;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6);transform:translate(0,-50%)}
-#pm-rlbl span::before{content:'';display:inline-block;width:calc(14px + var(--rlo,75px));height:1px;margin-right:6px;vertical-align:middle;background:rgba(201,165,101,.5)} /* eve30: labels sit ~75px (at 1080p) further out, the leader tick spans the gap; text in the left panel's item colour */
+#pm-rlbl span{position:absolute;left:0;top:0;white-space:nowrap;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;letter-spacing:.04em;color:#9a7a46;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6);transform:translate(0,-50%)}
+#pm-rlbl span::before{content:'';display:inline-block;width:calc(14px + var(--rlo,75px));height:1px;margin-right:6px;vertical-align:middle;background:rgba(140,108,60,.55)} /* eve31: darker labels + leaders; eve30: labels sit ~75px (at 1080p) further out, the leader tick spans the gap; text in the left panel's item colour */
 #pm-rl{position:fixed;left:190px;top:470px;box-sizing:border-box;pointer-events:auto;padding:4px 8px;opacity:0;transition:opacity .4s;z-index:0}
 body.prophecy #pm-rl.on-stage{opacity:1}
 body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
