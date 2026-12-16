@@ -1,12 +1,12 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve29e';
+const V = '20261215eve29f';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
 const ab = window.__ab, D = window.director, world = D.world, hist = window.history3d;
 const app = document.querySelector('#app');
 // merged: Prophecy is a site mode. While it is active the main header + mode buttons and the sound/narrator/language controls stay; all other chrome is hidden and restored on exit.
-const KEEP = new Set(['app', 'ui', 'vctrl', 'pm-ui', 'pm-intro']); const hiddenEls = new Map();
+const KEEP = new Set(['app', 'ui', 'vctrl', 'pm-ui', 'pm-intro', 'presenter', 'presenter-btn']); /* eve29: Presenter stays visible over Prophecy */ const hiddenEls = new Map();
 const hideChrome = () => { [...document.body.children].forEach(c => { if (KEEP.has(c.id) || c.tagName === 'SCRIPT' || c.tagName === 'STYLE' || hiddenEls.has(c)) return; hiddenEls.set(c, c.style.display); c.style.display = 'none'; });
   [...app.children].forEach(c => { if (c.tagName !== 'CANVAS' && !hiddenEls.has(c)) { hiddenEls.set(c, c.style.display); c.style.display = 'none'; } }); };
 const showChrome = () => { hiddenEls.forEach((d, c) => (c.style.display = d)); hiddenEls.clear(); };
@@ -122,7 +122,8 @@ function setMode(p) {
   state.target = p ? 1 : 0; bar.classList.toggle('off', !p); chipsEl.classList.toggle('off', !p);
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
   mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
-  if (p) flyTo(new world.camera.position.constructor(0, 62.5, 223), new world.camera.position.constructor(0, 74.5, 0)); /* eve26: framing for the taller stack (Revelation ring on top): +2.5 up, a little further back (was 0,60,214 -> 0,72,0) */
+  const V3 = world.camera.position.constructor, PR = !!window.__presenter; /* eve29: Presenter frames the drum higher and further back so its text panel does not cover it */
+  if (p) flyTo(PR ? new V3(0, 50, 268) : new V3(0, 62.5, 223), PR ? new V3(0, 47, 0) : new V3(0, 74.5, 0)); /* eve26: framing for the taller stack (Revelation ring on top): +2.5 up, a little further back (was 0,60,214 -> 0,72,0) */
   else { state.playing = false; setPlay(false); closeCard(); fly = null; }
 }
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
@@ -441,10 +442,10 @@ let crossA = null, crossFading = false; setInterval(() => { const on = !!(crossA
 const STOP_SFX = { '-586': ['data/audio/battle_med2.mp3', .35], '-480': ['audio/sfx/stop-480.mp3', .8], 70: ['audio/sfx/stop-ad70.mp3', .8], 1844: ['audio/sfx/stop-1844.mp3', .8] };
 const stopSfxA = {}; let stopSfxLast = null;
 function stopSfx(y) { const d = STOP_SFX[y]; if (!d) return; if (stopSfxLast && stopSfxLast !== stopSfxA[y]) { try { stopSfxLast.pause(); } catch (e) { } } const src = stopSfxA[y] = stopSfxA[y] || Object.assign(new Audio(d[0] + '?v=' + V), { preload: 'auto' }); stopSfxLast = playSfx(src, d[1]); }
-function arrive(y, how) { if (VO[y] !== undefined && how !== 'drag') stopVO(y); if (how !== 'drag') stopSfx(y); if (y === 31 || y === NOW) { darkT = performance.now(); if (!crossA || crossA.paused) { crossA = playSfx(CRUX, .8); } ['crossRumble', 'crossVeil'].forEach(k => { if (PM_SOUNDS[k]) playSfx(Object.assign(new Audio(PM_SOUNDS[k]), { preload: 'auto' }), .8); }); } dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
+function arrive(y, how) { if (how !== 'drag') stopVO(y); /* eve29: stopVO checks VO_STOPS itself (the old VO map missed the present-day stop) */ if (how !== 'drag') stopSfx(y); if (y === 31 || y === NOW) { darkT = performance.now(); if (!crossA || crossA.paused) { crossA = playSfx(CRUX, .8); } ['crossRumble', 'crossVeil'].forEach(k => { if (PM_SOUNDS[k]) playSfx(Object.assign(new Audio(PM_SOUNDS[k]), { preload: 'auto' }), .8); }); } dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
   if (y === 27) liftT = performance.now();
   if (y >= 2120 && !(arrive.prev >= 2120) && window.__stoneSfx) window.__stoneSfx(); arrive.prev = y; /* eve16: only on entering the stone section */ // eve10: the stone strike when the timeline reaches The Stone (step, chip or Play)
-  if (CARDS.STOPS && CARDS.STOPS[y]) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era, stopY: y });
+  if (CARDS.STOPS && CARDS.STOPS[y] && !window.__presenter) openCard({ card: CARDS.STOPS[y], eyebrow: CARDS.STOPS[y].era, stopY: y });
   else if (pinned && pinned.stopY != null && pinned.stopY !== y) closeCard(); } // eve10: a stop's card no longer lingers at the next stop (AD 31 card was still open at AD 70)
 let arrivedHow = 'step'; ui.addEventListener('click', e => { if (e.target.closest('[data-y],[data-a=prev],[data-a=next]')) arrivedHow = 'step'; }, true);
 // eve9: the cross of light belongs to the AD 31 stop only: it fades in once the drum has arrived on AD 31, and fades out as soon as the timeline moves on (next stop / Play) or back
@@ -589,6 +590,7 @@ body.prophecy .dd-narr li[data-k="nebuchadnezzar"]{opacity:.32;pointer-events:no
 
 /* eve29: ring labels - each chapter / period ring is named in italic beige at its right silhouette edge (screen space, follows the camera); toggle in the left panel */
 { const st = document.createElement('style'); st.textContent = `
+body.presenting #pm-ui .chips,body.presenting #pm-ui .pm-hint,body.presenting #pm-card,body.presenting #pm-conn,body.presenting #pm-sch,body.presenting #pm-rl{display:none!important}
 #pm-rlbl{position:fixed;inset:0;pointer-events:none;z-index:0;display:block;opacity:0;transition:opacity .4s}
 body.prophecy #pm-rlbl.on{opacity:1}
 body.pm-intro-on #pm-rlbl{opacity:0!important}
