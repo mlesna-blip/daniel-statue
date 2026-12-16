@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve32c';
-import { STATUE_FX } from './statueGLB.js?v=20261215eve32c';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve32d';
+import { STATUE_FX } from './statueGLB.js?v=20261215eve32d';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
