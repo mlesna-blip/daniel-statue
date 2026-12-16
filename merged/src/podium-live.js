@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve32b';
+const V = '20261215eve32c';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -144,7 +144,7 @@ addEventListener('keydown', e => { if (!PM.active) return; if (e.target && /INPU
 // ---------- event cards
 const card = document.createElement('div'); card.id = 'pm-card'; ui.appendChild(card);
 /* eve29: History-page reliefs reused on Prophecy cards where the event is the same (stop year or Daniel 2 kingdom) */
-const RELIEF_STOP = { '-605': 0, '-586': 1, '-539': 2, '-331': 5, '-323': 6, 70: 11 }, RELIEF_ERA = { babylon: 0, persia: 2, greece: 5, rome: 8, divided: 13 };
+const RELIEF_STOP = { '-605': 0, '-586': 1, '-539': 'p539' /* eve32: own relief - Belshazzar's feast, the writing on the wall, Persians at the gate */, '-331': 5, '-323': 6, 70: 11 }, RELIEF_ERA = { babylon: 0, persia: 2, greece: 5, rome: 8, divided: 13 };
 function reliefOf(info) { if (info.stopY != null) return RELIEF_STOP[info.stopY]; for (const k in RELIEF_ERA) if (CARDS.ERA && CARDS.ERA[k] === info.card) return RELIEF_ERA[k]; return null; }
 function closeCard() { card.classList.remove('on'); ab.setHL && ab.built && ab.setHL(null); pinned = null; window.__pmSel = null; }
 let pinned = null;
