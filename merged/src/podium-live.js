@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve32f';
+const V = '20261215eve32g';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -153,7 +153,11 @@ const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 const KIDS = {}; const kidsData = () => { const l = window.__LANG || 'en'; if (!['en', 'ru', 'es'].includes(l)) return null; if (!(l in KIDS)) { KIDS[l] = null; fetch(`data/kids/${l}.json?v=${V}`).then(r => r.json()).then(d => { KIDS[l] = d; if (pinned) openCard(pinned); }).catch(() => {}); } return KIDS[l]; };
 function kidsOf(info) { const n = window.v7 && window.v7.narr; if (!n || n.choice !== 'kids') return null; const d = kidsData(); if (!d) return null;
   if (info.stopY != null) return d.stops[info.stopY === NOW ? 'now' : String(info.stopY)] || null;
-  if (CARDS.ERA) for (const k in CARDS.ERA) if (CARDS.ERA[k] === info.card) return (d.era && d.era[k]) || null; return null; }
+  if (CARDS.ERA) for (const k in CARDS.ERA) if (CARDS.ERA[k] === info.card) return (d.era && d.era[k]) || null;
+  const rk = ringKey(info); if (rk) return (d.rings && d.rings[rk]) || null; return null; }
+/* eve32: kids text + voice for the ring cards (whole ring and each cell) */
+function ringKey(info) { if (CARDS.RINGS) for (const k in CARDS.RINGS) if (CARDS.RINGS[k] && CARDS.RINGS[k] === info.card) return k; return null; }
+function ringVO(info) { const n = window.v7 && window.v7.narr; const rk = ringKey(info); if (!rk || !n || !n.on || n.choice !== 'kids' || muted || !kidsOf(info)) return; n.speak('', 'pr-' + rk, 'kids'); }
 { let hooked = false; const hk = () => { if (hooked) return; const n = window.v7 && window.v7.narr; if (n && n.onChange) { hooked = true; n.onChange(() => { if (pinned && card.classList.contains('on')) openCard(pinned); }); } else setTimeout(hk, 500); }; hk(); }
 function openCard(info) { let c = info.card; if (!c) return; pinned = info; const kd = kidsOf(info); if (kd) c = { ...c, title: kd.title, text: kd.text, note: null, hist: null };
   card.innerHTML = `<button class="x" title="Close (Esc)" aria-label="Close">×</button><div class="c-era">${esc(info.eyebrow || c.era || '')}</div><div class="c-title">${esc(c.title)}</div>${c.date ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="rule"></div>${reliefOf(info) != null ? `<img class="c-rel" alt="" loading="lazy" src="data/reliefs/relief_${String(reliefOf(info)).padStart(2, '0')}.jpg?v=${V}">` : ''}
@@ -199,7 +203,7 @@ addEventListener('pointermove', e => {
   if (!PM.active || e.target !== cvs) return; const t = performance.now(); if (t - hoverT < 50) return; hoverT = t; const h = hitAt(e.clientX, e.clientY);
   cvs.style.cursor = h ? 'pointer' : ''; if (pinned) return; const info = h && pickInfo(h); if (info) ab.setHL(info.rg, info.a0, info.a1); else ab.setHL(null); }, { capture: true });
 addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; cvs.style.cursor = '';
-  if (d.moved) { fadeOutSfx(d.grind); } if (!d.moved) { const info = pickInfo(d.hit); if (info) openCard(info); return; }
+  if (d.moved) { fadeOutSfx(d.grind); } if (!d.moved) { const info = pickInfo(d.hit); if (info) { openCard(info); ringVO(info); } return; }
   const o = offs[d.rid] || 0; if (Math.abs(o) > 1e-3) { grindStart(1); offTw[d.rid] = { a: o, t0: performance.now(), dur: durFor(o / D2R) }; } }, { capture: true });
 
 // ---------- v6 sfx: grinding while rings turn, click on UI buttons (all respect the ♪ Sound toggle)
