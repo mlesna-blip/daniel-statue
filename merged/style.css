@@ -1803,3 +1803,10 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 #presenter .pr-dd .dd-m { top: calc(100% + 6px); bottom: auto; left: auto; right: 0; transform: translateY(-6px); }
 #presenter .pr-dd.open .dd-m { transform: none; }
 @media (min-width: 701px) { #presenter .pr-prev, #presenter .pr-next { align-self: flex-end !important; margin-bottom: 28px !important; } }
+
+/* eve33c: show the whole relief (760x428) in the event cards instead of cropping it to 150/118px; small-screen rules (74px / hidden) unchanged */
+@media (min-width: 601px) and (min-height: 451px) {
+  .c-relief { height: auto; aspect-ratio: 760 / 428; }
+  #hist .c-relief { height: auto; }
+  .c-relief img { object-fit: contain; }
+}
