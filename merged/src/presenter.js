@@ -59,7 +59,7 @@ export function createPresenter({ director, history, statue, v7 }) {
       now: { era: 'Today', title: 'In the Days of These Kings', date: 'AD ' + NOWY, refs: 'Daniel 2:44', text: '“And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed.” (Daniel 2:44)' } };
     const PM = [-605, -539, -331, -168, 31, 70, 538, 1798, 1844, 'now', 2120]; /* eve31: ends on The Stone */
     PM.forEach(y => steps.push({ k: 'pm' + y, pm: y === 'now' ? NOWY : y, pmKey: String(y), title: '', ref: '', verse: '', line: '' }));
-    import('./podium-cards.js?v=20261215eve33a').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || (st.pmKey === '2120' && C.ERA && C.ERA.stone) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
+    import('./podium-cards.js?v=20261215eve33b').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || (st.pmKey === '2120' && C.ERA && C.ERA.stone) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
   const el = document.createElement('div'); el.id = 'presenter';
   el.innerHTML = `<div class="pr-black"></div>
     <div class="pr-years" aria-hidden="true"></div>
@@ -195,7 +195,7 @@ export function createPresenter({ director, history, statue, v7 }) {
   /* eve32: The Stone slide plays the Prophecy AD 31 (crucifixion) music; it fades out when the slide is left or Presenter closes */
   let smA = null, smFade = null; function stoneMusic(on) {
     if (on && on === !!(smA && !smA.paused && !smFade)) return;
-    if (on) { if (!(window.__v9 && window.__v9.on)) return; clearInterval(smFade); smFade = null; if (!smA) smA = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261215eve33a'), { preload: 'auto' }); smA.currentTime = 0; smA.volume = .8; smA.play().catch(() => { }); return; }
+    if (on) { if (!(window.__v9 && window.__v9.on)) return; clearInterval(smFade); smFade = null; if (!smA) smA = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261215eve33b'), { preload: 'auto' }); smA.currentTime = 0; smA.volume = .8; smA.play().catch(() => { }); return; }
     if (!smA || smA.paused || smFade) return; const a = smA, v0 = a.volume, t0 = performance.now(); smFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 2500); a.volume = v0 * (1 - k); if (k >= 1) { clearInterval(smFade); smFade = null; a.pause(); } }, 50); }
   function scene(s, instant) {
     if (s.ev !== undefined) {
