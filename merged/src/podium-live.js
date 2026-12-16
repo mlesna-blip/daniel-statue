@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve30a';
+const V = '20261215eve30b';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -111,7 +111,9 @@ function roar(id, why) { const r = ROARS[id]; if (!r || muted) return false; con
   if (roarNow) fadeOutSfx(roarNow, 250); roarNow = playSfx(r.a, r.vol); window.__roarPend = t; window.__roarNow = roarNow; if (roarNow) { const ra = roarNow; ra.addEventListener('playing', () => { if (window.__roarNow === ra) { window.__roarAt = performance.now(); window.__roarPend = 0; } }, { once: true }); } else window.__roarPend = 0; /* eve17: the head start is timed from when the roar is actually audible ('playing'), not from play() - roars load on first use and could start 1-3 s late */ /* eve16: History narration waits for the roar */ (window.__roarLog = window.__roarLog || []).push([Math.round(t), id, why]); return true; }
 window.__roar = roar;
 window.__histRoarWill = m => !!(armed && !muted && hist && hist.active && !PM.active && HIST_BEAST[m] && ROARS[HIST_BEAST[m]]); window.__roarFade = ms => { if (roarNow) fadeOutSfx(roarNow, ms || 700); };
-addEventListener('beast:rise', e => { if (armed && hist && hist.active && !PM.active) roar(e.detail.id, 'history'); }); // eve9: History: each beast roars as it rises for its empire
+addEventListener('beast:rise', e => { if (!(hist && hist.active && !PM.active)) return; const id = e.detail.id;
+  if (window.__prologue) { /* eve30: the lion no longer roars over the opening crawl; it roars when the Babylon section actually starts */ const wait = () => { if (!(hist && hist.active) || PM.active) return; if (window.__prologue) return setTimeout(wait, 150); setTimeout(() => { if (armed && hist.active && !PM.active && HIST_BEAST[hist.metal] === id) roar(id, 'history'); }, 400); }; return wait(); }
+  if (armed) roar(id, 'history'); }); // eve9: History: each beast roars as it rises for its empire
 let stoneAt = -1e9; window.__stoneSfx = () => { const t = performance.now(); if (PM.active && t - stoneAt < 30000) return null; stoneAt = t; return (window.__stoneA = playSfx(SFX.stone, PM.active ? .34 : .8)); }; /* eve16: one stone strike per pass in Prophecy */ /* eve11: Prophecy only, -40% */ // the stone strike: see wrapper below
 { const orig = D.playStone; if (orig) D.playStone = function (seek = null) { const tl = orig.call(this, seek); if (tl && seek === null) tl.call(() => window.__stoneSfx(), [], Math.max(0, 3 - STONE_HIT)); return tl; }; } // impact is at timeline t=3.0 in transitions.js playStone
 // era-start roars (Prophecy): armed by the arrow keys / buttons / chips; fires once the drum has stopped on the start year of Babylon, Medo-Persia, Greece or Rome
