@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve30f';
+const V = '20261215eve30g';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -596,8 +596,8 @@ body.presenting #pm-ui .chips,body.presenting #pm-ui .pm-hint,body.presenting #p
 #pm-rlbl{position:fixed;inset:0;pointer-events:none;z-index:0;display:block;opacity:0;transition:opacity .4s}
 body.prophecy #pm-rlbl.on{opacity:1}
 body.pm-intro-on #pm-rlbl{opacity:0!important}
-#pm-rlbl span{position:absolute;left:0;top:0;white-space:nowrap;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;letter-spacing:.04em;color:rgba(232,214,178,.86);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6);transform:translate(0,-50%)}
-#pm-rlbl span::before{content:'';display:inline-block;width:14px;height:1px;margin-right:6px;vertical-align:middle;background:rgba(232,214,178,.45)}
+#pm-rlbl span{position:absolute;left:0;top:0;white-space:nowrap;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;letter-spacing:.04em;color:#c9a565;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6);transform:translate(0,-50%)}
+#pm-rlbl span::before{content:'';display:inline-block;width:calc(14px + var(--rlo,75px));height:1px;margin-right:6px;vertical-align:middle;background:rgba(201,165,101,.5)} /* eve30: labels sit ~75px (at 1080p) further out, the leader tick spans the gap; text in the left panel's item colour */
 #pm-rl{position:fixed;left:190px;top:470px;box-sizing:border-box;pointer-events:auto;padding:4px 8px;opacity:0;transition:opacity .4s;z-index:0}
 body.prophecy #pm-rl.on-stage{opacity:1}
 body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
@@ -608,9 +608,9 @@ body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-rl,#pm-rlbl{display:none}}`; document.head.appendChild(st);
   const trT = s => { try { return (window.__tr && window.__tr(s)) || s; } catch (e) { return s; } };
   const NAMES = { d7: 'Daniel 7', d8: 'Daniel 8', d11: 'Daniel 11–12', rev: 'Revelation', w70: '70 weeks', d2300: '2,300 days', y1260: '1,260 years', y1290: '1,290 / 1,335' };
-  const lay = document.createElement('div'); lay.id = 'pm-rlbl'; lay.className = 'on'; ui.appendChild(lay);
-  const box = document.createElement('div'); box.id = 'pm-rl'; box.innerHTML = '<button type="button" class="on" aria-pressed="true">Ring labels</button>'; ui.appendChild(box);
-  let on = true; const btn = box.firstChild; btn.addEventListener('click', () => { on = !on; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); lay.classList.toggle('on', on); });
+  const lay = document.createElement('div'); lay.id = 'pm-rlbl'; ui.appendChild(lay); /* eve30: off by default */
+  const box = document.createElement('div'); box.id = 'pm-rl'; box.innerHTML = '<button type="button" aria-pressed="false">Ring labels</button>'; ui.appendChild(box);
+  let on = false; const btn = box.firstChild; btn.addEventListener('click', () => { on = !on; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); lay.classList.toggle('on', on); });
   const spans = {}, V3 = world.camera.position.constructor, v = new V3(), rgt = new V3();
   (function tick() { requestAnimationFrame(tick); const b = ab.built;
     const conn = document.getElementById('pm-conn'), sch = document.getElementById('pm-sch'); box.classList.toggle('on-stage', !!(conn && conn.classList.contains('on-stage')));
@@ -621,5 +621,6 @@ body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
       const txt = trT(NAMES[id]); if (el.textContent !== txt) el.textContent = txt;
       v.set(0, u.y0 + u.h / 2, 0); rg.localToWorld(v); const ctr = v.clone(); v.addScaledVector(rgt, u.R + 1.6); v.project(cam);
       const vis = rg.visible !== false && v.z < 1 && v.x > -1.2 && v.x < 1.1 && Math.abs(v.y) < 1.05; el.style.display = vis ? '' : 'none';
+      lay.style.setProperty('--rlo', Math.round(75 * H / 1080) + 'px');
       if (vis) el.style.transform = `translate(${Math.round((v.x + 1) / 2 * W + 8)}px, ${Math.round((1 - v.y) / 2 * H)}px) translate(0,-50%)`; } })();
   window.__ringLabels = { get on() { return on; }, set(x) { if (!!x !== on) btn.click(); } }; }
