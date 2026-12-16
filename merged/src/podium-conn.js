@@ -55,7 +55,7 @@ export function initConnectors(ab, ui) {
   const mkMat = (color, opacity, additive) => new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
   function build() {
     const b = ab.built; if (!b) return false;
-    built = b; grp = new THREE.Group(); grp.name = 'connectors'; b.spin.add(grp); for (const id in G) G[id].lines = [];
+    built = b; grp = new THREE.Group(); grp.name = 'connectors'; b.spin.add(grp); for (const id in G) { G[id].lines = []; G[id].tips = []; }
     const ring = id => b.rings.find(r => r.userData.rid === id);
     const L = ring('L'); if (!L) return false;
     const P = ([rid, a, where]) => { const rg = ring(rid); if (!rg) return null; const u = rg.userData; let yr = a, h = u.y0 + u.h / 2;
@@ -80,13 +80,15 @@ export function initConnectors(ab, ui) {
       /* eve28: open line arrow (a chevron of two short strokes, not a solid triangle) at the TARGET end, in the connector's own colour + glow */
       const tip = pts[pts.length - 1], tang = tip.clone().sub(pts[pts.length - 4]).normalize(), rdir = new THREE.Vector3(tip.x, 0, tip.z).normalize();
       let side = new THREE.Vector3().crossVectors(tang, rdir); if (side.lengthSq() < .05) side.crossVectors(tang, new THREE.Vector3(0, 1, 0)); side.normalize();
-      const AL = 3.4, AW = 1.45, back = tang.clone().multiplyScalar(-AL), arms = [];
+      const AL = 2.4, AW = 1.0, /* eve30: arrows ~30% smaller (were 3.4 / 1.45) */ back = tang.clone().multiplyScalar(-AL), arms = [];
       for (const sg of [1, -1]) { const tail = tip.clone().add(back).addScaledVector(side, sg * AW); arms.push(new THREE.CatmullRomCurve3([tail, tip.clone()])); }
       const mkA = (radius, color, opacity, additive, order) => { const gs = arms.map(c => new THREE.TubeGeometry(c, 1, radius, 5, false).toNonIndexed());
         const pos = [], nrm = []; for (const q of gs) { pos.push(...q.attributes.position.array); nrm.push(...q.attributes.normal.array); }
         const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
         const col = new Float32Array(pos.length / 3 * 4).fill(1); gg.setAttribute('color', new THREE.BufferAttribute(col, 4));
         const m = new THREE.Mesh(gg, mkMat(color, opacity, additive)); m.userData.op = opacity; m.userData.full = Infinity; m.userData.arrow = true; m.renderOrder = order; m.frustumCulled = false; m.visible = false; grp.add(m); return m; };
+      /* eve30: one arrow per target point within a group - links that end at the same spot (within 1.2 units) share the first link's arrow */
+      const tips = G[id].tips = G[id].tips || []; if (tips.some(q => q.distanceTo(tip) < 1.2)) { G[id].lines.push([shade, glow, core]); return; } tips.push(tip.clone());
       const aS = mkA(CONN.shadeWidth, CONN.shade, CONN.shadeOpacity, false, 48), aG = mkA(CONN.glowWidth * .8, gc.glow || CONN.glowColor, CONN.glowOpacity * 1.6, true, 49), aC = mkA(CONN.width, gc.color || CONN.color, CONN.opacity, true, 50);
       G[id].lines.push([shade, glow, core, aS, aG, aC]);
     });
@@ -126,7 +128,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   const lbl = t => { const b = (BRK[window.__LANG || 'en'] || {})[t]; return b ? `<span class="brk">${b[0]}</span><br><span class="brk">${b[1]}</span>` : t; };
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false" style="--c:#${(g.col ? g.col.color : CONN.color).toString(16).padStart(6, '0')}">${lbl(g.label)}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve30c'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve30c'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve30d'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve30d'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */

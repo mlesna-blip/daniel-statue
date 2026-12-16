@@ -59,7 +59,7 @@ export function createPresenter({ director, history, statue, v7 }) {
       now: { era: 'Today', title: 'In the Days of These Kings', date: 'AD ' + NOWY, refs: 'Daniel 2:44', text: '“And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed.” (Daniel 2:44)' } };
     const PM = [-605, -539, -331, -168, 31, 70, 538, 1798, 1844, 'now'];
     PM.forEach(y => steps.push({ k: 'pm' + y, pm: y === 'now' ? NOWY : y, pmKey: String(y), title: '', ref: '', verse: '', line: '' }));
-    import('./podium-cards.js?v=20261215eve30c').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
+    import('./podium-cards.js?v=20261215eve30d').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
   const el = document.createElement('div'); el.id = 'presenter';
   el.innerHTML = `<div class="pr-black"></div>
     <div class="pr-years" aria-hidden="true"></div>
