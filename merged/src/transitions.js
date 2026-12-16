@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve31f';
-import { STATUE_FX } from './statueGLB.js?v=20261215eve31f';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve31g';
+import { STATUE_FX } from './statueGLB.js?v=20261215eve31g';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
   hero: { pos: [0, 4, 80], target: [0, 60, 0] },
   exploded: { pos: [0, 4, 150], target: [0, 80, 0] },
   stone: { pos: [34, 5, 160], target: [0, 54, 0] },
-  mountain: { pos: [0, 40, 560], target: [0, 150, 0] },
+  mountain: { pos: [0, 70, 560], target: [0, 150, 0] }, /* eve31: a little higher (the wider massif's foothills reach the camera) */
 };
 // How far each section lifts/leans in the exploded view.
 const EXPLODE = { feet: [0, 0], legs: [7, 1.5], belly: [17, 3], chest: [29, 4.5], head: [43, 6] };
@@ -119,7 +119,7 @@ export class Director {
   reset(instant, keepUI) {
     if (this.tl) { this.tl.kill(); this.tl = null; }
     Object.assign(this.fx, { shatter: 0, mountain: 0, flash: 0, shake: 0, punch: 0 }); this.world.skyMat.uniforms.uStorm.value = 1;
-    this.stone.visible = false; this.mountain.visible = false; this.controls.enabled = true;
+    this.stone.visible = false; this.mountain.visible = false; this.controls.enabled = true; { const key = this.world.key; if (key && key.userData.i0 != null) key.intensity = key.userData.i0; }
     if (this.focused) this.unfocus(true); if (this.toesOpen) this.toggleToes(false, true);
     this.list.forEach(s => { s.visible = true; s.userData.hl = 0; s.userData.dim = 0; }); if (this.statue.backer) this.statue.backer.visible = true;
     this.state = 'assembled';
@@ -147,9 +147,10 @@ export class Director {
       this.list.forEach(sec => { sec.visible = !(fx.shatter > this.shards.delays[sec.name] + .03); });
       if (this.statue.backer) this.statue.backer.visible = !(fx.shatter > this.shards.delays.legs + .03);
       const m = fx.mountain; this.mountain.visible = m > 0; this.mountain.scale.set(460 * m + .001, 260 * m + .001, 460 * m + .001); this.mountain.position.set(0, -2, 13);
-      if (this.mountain.userData.grow) { this.mountain.userData.grow.value = m; const w = 460 * (.62 + .38 * THREE.MathUtils.smoothstep(m, 0, .7)); this.mountain.scale.set(w, 250, w); } /* eve30: the rock massif rises out of the ground (shader uGrow); footprint widens a little as it grows */
+      if (this.mountain.userData.grow) { this.mountain.userData.grow.value = m; const w = 760 * (.62 + .38 * THREE.MathUtils.smoothstep(m, 0, .7)); this.mountain.scale.set(w, 250, w); } /* eve31: wider (760) so its outer edge stays out of frame */ /* eve30: the rock massif rises out of the ground (shader uGrow); footprint widens a little as it grows */
       else this.mountain.scale.set(460 * m + .001, 260 * THREE.MathUtils.smoothstep(m, 0, .85) + .001, 460 * m + .001);
-      this.stone.visible = m < .05; this.stone.scale.setScalar(1 + m * 10); this.debris && this.debris.update(fx.shatter);
+      { const k = THREE.MathUtils.smoothstep(m, 0, .32); this.stone.visible = m < .32; if (m > 0) { this.stone.scale.setScalar(1 + k * 5); this.stone.position.y = 7.4 - k * 46; } } /* eve31: the stone swells and sinks into the rising peak instead of vanishing */
+      { const key = this.world.key; if (key) { if (key.userData.i0 == null) key.userData.i0 = key.intensity; key.intensity = key.userData.i0 * (1 - THREE.MathUtils.smoothstep(m, 0, .25)); } } /* eve31: the statue's key spot would paint a round pool on the mountain - it fades out as the mountain rises */ this.debris && this.debris.update(fx.shatter);
       this.world.impact.intensity = fx.flash * 900; this.world.bloom.strength = .55 + fx.flash * 1.6 + m * .2;
       this.ui.setFlash(fx.flash);
       const time = this.tl ? this.tl.time() : 0; let cap = null; for (const c of CAPTIONS) if (time >= c[0]) cap = c;

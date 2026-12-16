@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rnd } from './textures.js?v=20261215eve31f';
+import { rnd } from './textures.js?v=20261215eve31g';
 
 // Smooth value noise for rock displacement
 function h3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
@@ -34,7 +34,7 @@ export function createMountain(envMap) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const strata = .5 + .5 * Math.sin(y * 55 + fbm(x * 4, y * 4, z * 4) * 5), cav = Math.pow(n3(x * 22, y * 22, z * 22), 1.5), slope = 1 - nrm.getY(i);
     const k = .5 + .16 * strata + .24 * cav - .22 * slope + .12 * Math.min(1, y * 1.6);
-    col.set([.62 * k + .05, .55 * k + .04, .47 * k + .03], i * 3); }
+    const low = .74 + .26 * Math.min(1, y * 2.4); /* eve31: lower slopes darker, closer to the peaks' tone */ col.set([(.62 * k + .05) * low, (.55 * k + .04) * low, (.47 * k + .03) * low], i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.MeshStandardMaterial({ color: 0xb3a490, vertexColors: true, roughness: .9, flatShading: true, envMap, envMapIntensity: 2.0, emissive: 0x2a170c, emissiveIntensity: 1 });
   const uGrow = { value: 0 };
