@@ -1786,7 +1786,10 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 /* eve12: one paused-pulse for both modes (ring on a pseudo-element; History's !important box-shadow used to swallow the keyframes) */
 #hist .h-ctrl.v9 .pp { position: relative; animation: none !important; }
 #hist .h-ctrl.v9 .pp:not(.on)::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; animation: ppbreath3 2.4s ease-in-out infinite; }
-@keyframes ppbreath3 { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,194,122,0); } 50% { box-shadow: 0 0 0 2px rgba(232,194,122,.7), 0 0 18px rgba(255,170,70,.55); } }
+@keyframes ppbreath3_old { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,194,122,0); } 50% { box-shadow: 0 0 0 2px rgba(232,194,122,.7), 0 0 18px rgba(255,170,70,.55); } }
+/* eve30: paused-state pulse is bigger and easier to see: a 2.5px gold ring that expands to ~1.5x and fades, with a soft glow */
+@keyframes ppbreath3 { 0% { transform: scale(1); border-color: rgba(240,206,140,.95); box-shadow: 0 0 10px rgba(255,170,70,.55); } 70% { transform: scale(1.5); border-color: rgba(240,206,140,0); box-shadow: 0 0 22px rgba(255,170,70,0); } 100% { transform: scale(1.5); border-color: rgba(240,206,140,0); box-shadow: 0 0 22px rgba(255,170,70,0); } }
+#hist .h-ctrl.v9 .pp:not(.on)::after, #vctrl .pm-pp:not(.on)::after { inset: -1px; border: 2.5px solid rgba(240,206,140,0); animation: ppbreath3 2s ease-out infinite; }
 
 /* eve19: top-left title lockup - one left edge, tight rhythm, verse as secondary text */
 #ui .title, #hist .title { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }

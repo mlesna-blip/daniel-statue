@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve30b';
+const V = '20261215eve30c';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -352,7 +352,7 @@ body.prophecy #vctrl .dd{order:-1}
 #vctrl .pm-pp .i-play,#vctrl .pm-pp .i-pause rect{fill:#22130a;stroke:none} #vctrl .pm-pp .i-pause{display:none}
 #vctrl .pm-pp.on .i-play{display:none} #vctrl .pm-pp.on .i-pause{display:block}
 #vctrl .pm-pp.on{background:radial-gradient(circle at 35% 30%,#ffe6ad,#e8c27a 55%,#b88a45);box-shadow:0 0 0 2px #ffe2a6,0 0 22px rgba(255,170,70,.75),0 5px 16px rgba(0,0,0,.7)}
-#vctrl .pm-pp:not(.on)::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:ppbreath3 2.4s ease-in-out infinite} /* eve12: same pulse ring as History (pseudo-element, so no !important box-shadow can block it) */
+#vctrl .pm-pp:not(.on)::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;inset:-1px;border:2.5px solid rgba(240,206,140,0);animation:ppbreath3 2s ease-out infinite} /* eve12: same pulse ring as History (pseudo-element, so no !important box-shadow can block it) */
 #vctrl .pm-state{position:absolute;left:50%;transform:translateX(-50%);bottom:-21px;width:auto;white-space:nowrap;text-align:center;font:400 8.5px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#e8c27a;pointer-events:none}
 @media (max-width:900px){#pm-ui .bar{left:12px;width:calc(100vw - 24px);bottom:172px}}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){

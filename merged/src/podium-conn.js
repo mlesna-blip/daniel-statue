@@ -119,9 +119,14 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
 #pm-conn button[data-c].on::before{background:var(--c)!important;border-color:var(--c)!important;box-shadow:inset 0 0 0 2.5px #1a1209,0 0 6px var(--c)!important} /* eve29: each group's radio shows its line colour */
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-conn{left:8px;top:auto;bottom:186px;width:auto;flex-direction:row;align-items:center;padding:4px 8px}}`;
   document.head.appendChild(st);
-  const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false" style="--c:#${(g.col ? g.col.color : CONN.color).toString(16).padStart(6, '0')}">${g.label}</button>`).join('');
+  /* eve30: chosen two-line breaks for the long left-panel items (per language; i18n leaves the pre-translated halves alone) */
+  const BRK = { en: { 'The Kingdom of God': ['The Kingdom', 'of God'], 'Revelation to Daniel': ['Revelation', 'to Daniel'], 'Historical (day for year)': ['Historical', '(day for year)'] },
+    ru: { 'The Kingdom of God': ['Царство', 'Божие'], 'Revelation to Daniel': ['Откровение', 'и Даниил'], 'Historical (day for year)': ['Историческое', '(день за год)'] },
+    es: { 'The Kingdom of God': ['El Reino', 'de Dios'], 'Revelation to Daniel': ['Apocalipsis', 'y Daniel'], 'Historical (day for year)': ['Histórica', '(día por año)'] } };
+  const lbl = t => { const b = (BRK[window.__LANG || 'en'] || {})[t]; return b ? `<span class="brk">${b[0]}</span><br><span class="brk">${b[1]}</span>` : t; };
+  const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false" style="--c:#${(g.col ? g.col.color : CONN.color).toString(16).padStart(6, '0')}">${lbl(g.label)}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve30b'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve30b'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261215eve30c'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261215eve30c'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
@@ -182,7 +187,7 @@ body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-sch{display:none}}`;
   document.head.appendChild(sst);
   const escS = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-  const sbox = document.createElement('div'); sbox.id = 'pm-sch'; sbox.innerHTML = `<h4>${SCH.title}</h4>` + SCH.opts.map(([id, l]) => `<button type="button" data-s="${id}" role="radio" aria-checked="${id === 'hist'}">${l}</button>`).join('');
+  const sbox = document.createElement('div'); sbox.id = 'pm-sch'; sbox.innerHTML = `<h4>${SCH.title}</h4>` + SCH.opts.map(([id, l]) => `<button type="button" data-s="${id}" role="radio" aria-checked="${id === 'hist'}">${lbl(l)}</button>`).join('');
   (ui || document.body).appendChild(sbox);
   const scard = document.createElement('div'); scard.id = 'pm-schcard'; (ui || document.body).appendChild(scard);
   let schSel = 'hist';
