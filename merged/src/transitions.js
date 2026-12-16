@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve31g';
-import { STATUE_FX } from './statueGLB.js?v=20261215eve31g';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve32a';
+import { STATUE_FX } from './statueGLB.js?v=20261215eve32a';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -131,7 +131,8 @@ export class Director {
     if (this.focused) this.focused.rotation.y += dt * .28;
     // idle drift: slow back-and-forth orbit when nobody touches the camera
     this.controls.autoRotate = !this.hold && !this.historyMode && !this.userActive && (this.state === 'assembled' || this.state === 'exploded') && !this.static;
-    this.controls.autoRotateSpeed = .45 * Math.sin(t * .13);
+    { const cl = document.body.classList, pm = cl.contains('prophecy'); if (pm && cl.contains('presenting')) this.controls.autoRotate = false; /* eve32: Presenter's Prophecy slides stay centred on the marker */
+      this.controls.autoRotateSpeed = .45 * (pm ? .5 : 1) * Math.sin(t * .13); } /* eve32: Prophecy drifts half as far from the centre */
     // highlight + dim: the active kingdom glows, the others sink into shadow
     let act = null, dimMax = 0; this.list.forEach(sec => { const u = sec.userData; dimMax = Math.max(dimMax, u.dim || 0); if (u.hl > .05 && (!act || u.hl > act.userData.hl)) act = sec; });
     if (act && dimMax > .001) { const wp = act.getWorldPosition(new THREE.Vector3()), sc = act.parent.scale.y, hh = act.userData.size.y * .5 * sc; STATUE_FX.uLo.value = wp.y - hh; STATUE_FX.uHi.value = wp.y + hh; const bd = act.userData.band; if (bd) { const by = act.parent.getWorldPosition(new THREE.Vector3()).y; STATUE_FX.uLo.value = by + bd[0] * sc; STATUE_FX.uHi.value = by + bd[1] * sc; } STATUE_FX.uDim.value = dimMax; }
