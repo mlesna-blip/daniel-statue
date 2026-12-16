@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve29f';
+const V = '20261215eve30a';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -439,7 +439,7 @@ let darkT = 0, darkK = 0, darkBase = null, shakeOff = null;
 // eve16: crucifixion.mp3 at AD 31 (96 kbps, 44 s). Fades out over 3 s once the timeline leaves AD 31; the music ducks to 30% while it plays.
 let crossA = null, crossFading = false; setInterval(() => { const on = !!(crossA && !crossA.paused && !crossA.ended); if (on && (!PM.active || state.year !== 31) && !crossFading) { crossFading = true; const a = crossA; fadeOutSfx(a, 3000); setTimeout(() => { if (crossA === a) crossA = null; crossFading = false; }, 3100); } const tgt = on ? .3 : 1; crossDuck += (tgt - crossDuck) * .12; }, 100);
 // eve21: stop sound effects (Victor's files, loudness-matched to the crucifixion sfx); 586 BC reuses the History "battle 2" sound, quieter, as History plays it
-const STOP_SFX = { '-586': ['data/audio/battle_med2.mp3', .35], '-480': ['audio/sfx/stop-480.mp3', .8], 70: ['audio/sfx/stop-ad70.mp3', .8], 1844: ['audio/sfx/stop-1844.mp3', .8] };
+const STOP_SFX = { '-586': ['data/audio/battle_med2.mp3', .35], '-480': ['audio/sfx/stop-480.mp3', .52 /* eve30: 35% quieter (-3.7 dB) */], 70: ['audio/sfx/stop-ad70.mp3', .8], 1844: ['audio/sfx/stop-1844.mp3', .8] };
 const stopSfxA = {}; let stopSfxLast = null;
 function stopSfx(y) { const d = STOP_SFX[y]; if (!d) return; if (stopSfxLast && stopSfxLast !== stopSfxA[y]) { try { stopSfxLast.pause(); } catch (e) { } } const src = stopSfxA[y] = stopSfxA[y] || Object.assign(new Audio(d[0] + '?v=' + V), { preload: 'auto' }); stopSfxLast = playSfx(src, d[1]); }
 function arrive(y, how) { if (how !== 'drag') stopVO(y); /* eve29: stopVO checks VO_STOPS itself (the old VO map missed the present-day stop) */ if (how !== 'drag') stopSfx(y); if (y === 31 || y === NOW) { darkT = performance.now(); if (!crossA || crossA.paused) { crossA = playSfx(CRUX, .8); } ['crossRumble', 'crossVeil'].forEach(k => { if (PM_SOUNDS[k]) playSfx(Object.assign(new Audio(PM_SOUNDS[k]), { preload: 'auto' }), .8); }); } dispatchEvent(new CustomEvent('prophecy:arrive', { detail: { year: y, how } })); if (y === 31) dispatchEvent(new CustomEvent('prophecy:ad31', { detail: { crossSlot: ab.built && ab.built.crossSlot, beam: window.__prophecy.beam } }));
