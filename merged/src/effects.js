@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rnd } from './textures.js?v=20261215eve30e';
+import { rnd } from './textures.js?v=20261215eve30f';
 
 // Smooth value noise for rock displacement
 function h3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
@@ -14,22 +14,33 @@ export function createStone(envMap) {
   stone.castShadow = true; stone.visible = false; return stone;
 }
 export function createMountain(envMap) {
-  // v6: smooth-shaded rock with soft strata and crevice darkening baked into vertex colours (no texture download)
-  const geo = new THREE.SphereGeometry(1, 160, 80, 0, Math.PI * 2, 0, Math.PI / 2);
-  displace(geo, 0, 2.2, (v, n) => { const ridge = 1 - Math.abs(n3(v.x * 5, v.y * 5, v.z * 5) - .5) * 2; return .78 + n * .35 + ridge * .12 * v.y; });
-  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.pow(Math.max(p.getY(i), 0), 1.35) * 1.15);
-  geo.computeVertexNormals();
-  const col = new Float32Array(p.count * 3), nrm = geo.attributes.normal;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const strata = .5 + .5 * Math.sin(y * 38 + fbm(x * 3, y * 3, z * 3) * 6);
-    const cav = Math.pow(n3(x * 14, y * 14, z * 14), 1.6), slope = 1 - nrm.getY(i);
-    const k = .55 + .2 * strata + .25 * cav - .18 * slope;
-    col.set([.62 * k + .04, .55 * k + .03, .47 * k + .02], i * 3);
-  }
+  /* eve30: a real rock massif instead of the smooth dome - polar heightfield (unit disk) with ridged multi-octave noise, a dominant crag and
+     secondary peaks, terraced strata cliffs and flat-shaded facets; vertex colours carry strata / crevices. It GROWS out of the ground through a
+     shader uniform (uGrow: the centre rises first, the flanks follow), so the shape never scales like a balloon. One mesh, one draw call. */
+  const RINGS = 90, SEG = 180, pos = [], idx = [];
+  const ridged = (x, z) => { let a = 0, amp = .55, f = 2.2; for (let o = 0; o < 5; o++) { const n = 1 - Math.abs(n3(x * f + 11, o * 7.3, z * f - 4) * 2 - 1); a += n * n * amp; amp *= .5; f *= 2.05; } return a; };
+  const peaks = [[0.06, -0.04, 1.0, .30], [-0.36, 0.12, .62, .22], [0.34, 0.22, .55, .2], [0.12, 0.42, .42, .18], [-0.2, -0.38, .48, .2]];
+  const H = (x, z) => { const r = Math.hypot(x, z); if (r >= 1) return 0; const fall = Math.pow(1 - r, 1.25);
+    let pk = 0; for (const [px, pz, ph, pw] of peaks) { const d = Math.hypot(x - px, z - pz) / pw; pk = Math.max(pk, ph * Math.exp(-d * d * .9)); }
+    let h = fall * (.38 + .5 * pk) + fall * .42 * ridged(x * 1.6, z * 1.6) * (.45 + pk);
+    const t = h * 9, st = Math.floor(t) + Math.pow(t - Math.floor(t), 3); h = h * .62 + (st / 9) * .38; /* strata ledges / cliffs */
+    return h * Math.min(1, (1 - r) * 9); };
+  pos.push(0, H(0, 0), 0);
+  for (let i = 1; i <= RINGS; i++) { const r = Math.pow(i / RINGS, 1.15); for (let j = 0; j < SEG; j++) { const a = j / SEG * Math.PI * 2, wob = 1 + .06 * (n3(Math.cos(a) * 3, 1, Math.sin(a) * 3) - .5); const x = Math.cos(a) * r * wob, z = Math.sin(a) * r * wob; pos.push(x, H(x, z), z); } }
+  for (let j = 0; j < SEG; j++) idx.push(0, 1 + (j + 1) % SEG, 1 + j);
+  for (let i = 1; i < RINGS; i++) for (let j = 0; j < SEG; j++) { const a = 1 + (i - 1) * SEG + j, b = 1 + (i - 1) * SEG + (j + 1) % SEG, c = 1 + i * SEG + j, d = 1 + i * SEG + (j + 1) % SEG; idx.push(a, b, d, a, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const p = geo.attributes.position, nrm = geo.attributes.normal, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const strata = .5 + .5 * Math.sin(y * 55 + fbm(x * 4, y * 4, z * 4) * 5), cav = Math.pow(n3(x * 22, y * 22, z * 22), 1.5), slope = 1 - nrm.getY(i);
+    const k = .5 + .16 * strata + .24 * cav - .22 * slope + .12 * Math.min(1, y * 1.6);
+    col.set([.62 * k + .05, .55 * k + .04, .47 * k + .03], i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb3a490, vertexColors: true, roughness: .85, envMap, envMapIntensity: 2.4, emissive: 0x2a170c, emissiveIntensity: 1 }));
-  m.scale.setScalar(.001); m.visible = false; m.receiveShadow = m.castShadow = true; return m;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xb3a490, vertexColors: true, roughness: .9, flatShading: true, envMap, envMapIntensity: 2.0, emissive: 0x2a170c, emissiveIntensity: 1 });
+  const uGrow = { value: 0 };
+  mat.onBeforeCompile = sh => { sh.uniforms.uGrow = uGrow; sh.vertexShader = 'uniform float uGrow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float rr = length(position.xz); float gk = clamp(uGrow * 1.45 - rr * .45, 0., 1.); gk = gk * gk * (3. - 2. * gk); transformed.y = transformed.y * gk - (1. - gk) * .02;'); };
+  const m = new THREE.Mesh(geo, mat); m.userData.grow = uGrow; m.userData.tris = idx.length / 3;
+  m.scale.setScalar(.001); m.visible = false; m.receiveShadow = true; m.castShadow = false; /* the shadow pass would not see uGrow */ return m;
 }
 
 // Pre-sampled shards: one InstancedMesh per section material, positions sampled from the assembled statue's surface.

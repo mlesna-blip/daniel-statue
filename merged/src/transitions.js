@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve30e';
-import { STATUE_FX } from './statueGLB.js?v=20261215eve30e';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261215eve30f';
+import { STATUE_FX } from './statueGLB.js?v=20261215eve30f';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -147,7 +147,8 @@ export class Director {
       this.list.forEach(sec => { sec.visible = !(fx.shatter > this.shards.delays[sec.name] + .03); });
       if (this.statue.backer) this.statue.backer.visible = !(fx.shatter > this.shards.delays.legs + .03);
       const m = fx.mountain; this.mountain.visible = m > 0; this.mountain.scale.set(460 * m + .001, 260 * m + .001, 460 * m + .001); this.mountain.position.set(0, -2, 13);
-      this.mountain.scale.set(460 * m + .001, 260 * THREE.MathUtils.smoothstep(m, 0, .85) + .001, 460 * m + .001);
+      if (this.mountain.userData.grow) { this.mountain.userData.grow.value = m; const w = 460 * (.62 + .38 * THREE.MathUtils.smoothstep(m, 0, .7)); this.mountain.scale.set(w, 250, w); } /* eve30: the rock massif rises out of the ground (shader uGrow); footprint widens a little as it grows */
+      else this.mountain.scale.set(460 * m + .001, 260 * THREE.MathUtils.smoothstep(m, 0, .85) + .001, 460 * m + .001);
       this.stone.visible = m < .05; this.stone.scale.setScalar(1 + m * 10); this.debris && this.debris.update(fx.shatter);
       this.world.impact.intensity = fx.flash * 900; this.world.bloom.strength = .55 + fx.flash * 1.6 + m * .2;
       this.ui.setFlash(fx.flash);
