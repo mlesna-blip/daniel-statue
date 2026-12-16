@@ -1798,3 +1798,8 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 #ui .title .sub, #hist .title .sub { margin: 7px 0 0 1px; padding: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: 15px; letter-spacing: .06em; line-height: 1.1; color: var(--dim); opacity: .85; }
 /* eve31: Presenter's exit on the Prophecy slides looks like the pages' Back (plain, no frame) */
 #presenter .pr-x.pr-back { border-color: transparent !important; background: none !important; box-shadow: none !important; color: var(--dim) !important; text-transform: uppercase; letter-spacing: .18em; }
+/* eve32: Presenter narrator dropdown opens downward from the top bar; chevrons keep a fixed height above the bottom edge */
+#presenter .pr-dd { position: relative; display: inline-block; }
+#presenter .pr-dd .dd-m { top: calc(100% + 6px); bottom: auto; left: auto; right: 0; transform: translateY(-6px); }
+#presenter .pr-dd.open .dd-m { transform: none; }
+@media (min-width: 701px) { #presenter .pr-prev, #presenter .pr-next { align-self: flex-end !important; margin-bottom: 28px !important; } }

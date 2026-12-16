@@ -59,7 +59,7 @@ export function createPresenter({ director, history, statue, v7 }) {
       now: { era: 'Today', title: 'In the Days of These Kings', date: 'AD ' + NOWY, refs: 'Daniel 2:44', text: '“And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed.” (Daniel 2:44)' } };
     const PM = [-605, -539, -331, -168, 31, 70, 538, 1798, 1844, 'now', 2120]; /* eve31: ends on The Stone */
     PM.forEach(y => steps.push({ k: 'pm' + y, pm: y === 'now' ? NOWY : y, pmKey: String(y), title: '', ref: '', verse: '', line: '' }));
-    import('./podium-cards.js?v=20261215eve32a').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || (st.pmKey === '2120' && C.ERA && C.ERA.stone) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
+    import('./podium-cards.js?v=20261215eve32b').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || (st.pmKey === '2120' && C.ERA && C.ERA.stone) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
   const el = document.createElement('div'); el.id = 'presenter';
   el.innerHTML = `<div class="pr-black"></div>
     <div class="pr-years" aria-hidden="true"></div>
@@ -77,7 +77,7 @@ export function createPresenter({ director, history, statue, v7 }) {
       </div>
       <button class="pr-next" type="button" aria-label="Next">›</button>
     </div>
-    <div class="pr-bar"><span class="pr-n"></span><button class="pr-narr" title="Narration (N)"></button><button class="pr-x" title="Exit (Esc)">Esc · Exit</button></div>
+    <div class="pr-bar"><span class="pr-n"></span><div class="dd pr-dd"><button class="pr-narr" title="Narration (N)" aria-haspopup="listbox"></button><ul class="dd-m clayf pr-nm" role="listbox"></ul></div><button class="pr-x" title="Exit (Esc)">Esc · Exit</button></div>
     <div class="pr-hint">← → to step · Esc to exit</div>`;
   document.body.appendChild(el);
   const btn = document.createElement('button'); btn.id = 'presenter-btn'; btn.className = 'clayc'; btn.title = 'Presenter mode (P)'; btn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>`;
@@ -192,9 +192,18 @@ export function createPresenter({ director, history, statue, v7 }) {
     else scene(s, instant);
     finish(s, instant); }
   const toAssembled = () => { const b = document.querySelector('#ui .modes button[data-act=assembled]:not(.pm-back)'); if (b) b.click(); };
+  /* eve32: The Stone slide plays the Prophecy AD 31 (crucifixion) music; it fades out when the slide is left or Presenter closes */
+  let smA = null, smFade = null; function stoneMusic(on) {
+    if (on && on === !!(smA && !smA.paused && !smFade)) return;
+    if (on) { if (!(window.__v9 && window.__v9.on)) return; clearInterval(smFade); smFade = null; if (!smA) smA = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261215eve32b'), { preload: 'auto' }); smA.currentTime = 0; smA.volume = .8; smA.play().catch(() => { }); return; }
+    if (!smA || smA.paused || smFade) return; const a = smA, v0 = a.volume, t0 = performance.now(); smFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 2500); a.volume = v0 * (1 - k); if (k >= 1) { clearInterval(smFade); smFade = null; a.pause(); } }, 50); }
   function scene(s, instant) {
     if (s.ev !== undefined) {
-      if (!history.active) { if (director.state === 'stone') director.reset(true); director.reset(true); history.enter(!!instant); }
+      if (!history.active) { /* eve32: one smooth glide into the map - no intro arc, no snaps: keep the current camera and let History's own easing carry it to the event */
+        const cam = director.camera, ctl = director.controls; try { gsap.killTweensOf(cam.position); gsap.killTweensOf(ctl.target); } catch (e) { }
+        const p0 = cam.position.clone(), t0 = ctl.target.clone();
+        if (director.state === 'stone') director.reset(true); else director.reset(true); history.enter(true);
+        if (!instant) { cam.position.copy(p0); ctl.target.copy(t0); } }
       history.pause(); history.goTo(s.ev, instant);
     } else {
       if (history.active) history.exit();
@@ -210,6 +219,7 @@ export function createPresenter({ director, history, statue, v7 }) {
     }
   }
   function finish(s, instant) {
+    stoneMusic(!!s.stone);
     { const px = q('.pr-x'), pmS = s.pm !== undefined; px.dataset.x24 = '1'; px.textContent = pmS ? T('Back') : '✕ ' + T('Exit'); px.classList.toggle('pr-back', pmS); } /* eve31: on the Prophecy slides the exit reads Back, styled like the pages' Back */
     // Speak once after the camera settles (map slides glide slower); cancel any prior pending
     clearTimeout(speakT); speakT = null; closeEv();
@@ -240,13 +250,17 @@ export function createPresenter({ director, history, statue, v7 }) {
     t.classList.add('in'); q('.pr-n').textContent = `${i + 1} / ${steps.length}`;
   }
   function open() { if (on) return; on = true; window.__presenter = true; prevChoice = narr ? narr.choice : null; document.body.classList.add('presenting'); el.classList.add('on'); setNarr(); go(0); }
-  function close() { if (!on) return; closeEv(); if (window.__prophecy && window.__prophecy.active) window.__prophecy.leave(toAssembled); on = false; window.__presenter = false; el.classList.remove('on', 'black'); document.body.classList.remove('presenting'); narr && narr.stop(); clearTimeout(speakT); clearSpot();
+  function close() { if (!on) return; closeEv(); stoneMusic(false); if (window.__prophecy && window.__prophecy.active) window.__prophecy.leave(toAssembled); on = false; window.__presenter = false; el.classList.remove('on', 'black'); document.body.classList.remove('presenting'); narr && narr.stop(); clearTimeout(speakT); clearSpot();
     if (narr && prevChoice && narr.choice !== prevChoice) narr.set(prevChoice, true); if (history.active) history.exit(); if (director.state === 'stone') director.reset(); else if (director.focused) director.unfocus(); }
   btn.addEventListener('click', () => (on ? close() : open()));
   q('.pr-x').addEventListener('click', close);
   q('.pr-prev').addEventListener('click', () => { if (i <= 0) return; el.classList.remove('black'); go(i - 1); });
   q('.pr-next').addEventListener('click', () => { if (i >= steps.length - 1) return; el.classList.remove('black'); go(i + 1); });
-  q('.pr-narr').addEventListener('click', () => cycleNarr());
+  /* eve32: the narrator is a dropdown (same menu style as the pages), not a click-to-cycle toggle; N still cycles */
+  const dd = q('.pr-dd'), nm = q('.pr-nm');
+  const renderNM = () => { const c = narr ? (narr.choice || 'off') : 'off'; nm.innerHTML = guideOrder().map(g => `<li role="option" data-k="${g}" class="${g === c ? 'on' : ''}"></li>`).join(''); nm.querySelectorAll('li').forEach(li => { li.textContent = labelFor(li.dataset.k); }); };
+  q('.pr-narr').addEventListener('click', e => { e.stopPropagation(); if (!narr) return; renderNM(); document.querySelectorAll('.dd.open').forEach(d => d !== dd && d.classList.remove('open')); dd.classList.toggle('open'); });
+  nm.addEventListener('click', e => { const li = e.target.closest('li'); if (!li || !narr) return; e.stopPropagation(); dd.classList.remove('open'); const k = li.dataset.k; narr.set(k, true); auto = k !== 'off'; try { localStorage.setItem('dan2-pres-narr', k); } catch (er) { } setNarr(); if (auto) speakSlide(steps[i]); else narr.stop(); });
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName)) return;
     if (!on) { if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); open(); } return; }
