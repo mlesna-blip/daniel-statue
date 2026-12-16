@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261215eve31c';
+const V = '20261215eve31d';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -125,7 +125,7 @@ function setMode(p) {
   ui.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'p') === p));
   mTarget = p ? MVOL : 0; if (p && music.paused) music.play().catch(e => console.warn('music', e.message));
   const V3 = world.camera.position.constructor, PR = !!window.__presenter; /* eve29: Presenter frames the drum higher and further back so its text panel does not cover it */
-  if (p) flyTo(PR ? new V3(0, 50, 268) : new V3(0, 62.5, 223), PR ? new V3(0, 47, 0) : new V3(0, 74.5, 0)); /* eve26: framing for the taller stack (Revelation ring on top): +2.5 up, a little further back (was 0,60,214 -> 0,72,0) */
+  if (p) flyTo(PR ? new V3(0, 36, 168) : new V3(0, 62.5, 223), PR ? new V3(0, 30, 0) : new V3(0, 74.5, 0)); /* eve31: Presenter zooms in on the drum; the statue is cropped by the top edge */ /* eve26: framing for the taller stack (Revelation ring on top): +2.5 up, a little further back (was 0,60,214 -> 0,72,0) */
   else { state.playing = false; setPlay(false); closeCard(); fly = null; }
 }
 ui.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m === 'p')));
@@ -592,7 +592,7 @@ body.prophecy .dd-narr li[data-k="nebuchadnezzar"]{opacity:.32;pointer-events:no
 
 /* eve29: ring labels - each chapter / period ring is named in italic beige at its right silhouette edge (screen space, follows the camera); toggle in the left panel */
 { const st = document.createElement('style'); st.textContent = `
-body.presenting #pm-ui .chips,body.presenting #pm-ui .pm-hint,body.presenting #pm-card,body.presenting #pm-conn,body.presenting #pm-sch,body.presenting #pm-rl{display:none!important}
+body.presenting #pm-ui .bar,body.presenting #pm-rlbl,body.presenting #pm-ui .chips,body.presenting #pm-ui .pm-hint,body.presenting #pm-card,body.presenting #pm-conn,body.presenting #pm-sch,body.presenting #pm-rl{display:none!important}
 #pm-rlbl{position:fixed;inset:0;pointer-events:none;z-index:0;display:block;opacity:0;transition:opacity .4s}
 body.prophecy #pm-rlbl.on{opacity:1}
 body.pm-intro-on #pm-rlbl{opacity:0!important}

@@ -1796,3 +1796,5 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 #ui .title .eyebrow, #hist .title .eyebrow { margin: 0 0 5px -1px; padding: 0; line-height: 1; letter-spacing: .3em; }
 #ui .title h1, #hist .title h1 { margin: 0; padding: 0; line-height: 1; letter-spacing: .1em; text-indent: 0; }
 #ui .title .sub, #hist .title .sub { margin: 7px 0 0 1px; padding: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: 15px; letter-spacing: .06em; line-height: 1.1; color: var(--dim); opacity: .85; }
+/* eve31: Presenter's exit on the Prophecy slides looks like the pages' Back (plain, no frame) */
+#presenter .pr-x.pr-back { border-color: transparent !important; background: none !important; box-shadow: none !important; color: var(--dim) !important; text-transform: uppercase; letter-spacing: .18em; }

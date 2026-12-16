@@ -57,9 +57,9 @@ export function createPresenter({ director, history, statue, v7 }) {
   { const NOWY = window.__pmNow || Math.max(new Date().getFullYear(), 2027);
     const FB = { '-168': { era: '168 BC · Rome', title: 'The Kingdom of Iron', date: '168 BC', refs: 'Daniel 2:40', text: '“And the fourth kingdom shall be strong as iron: forasmuch as iron breaketh in pieces and subdueth all things.” (Daniel 2:40) At Pydna in 168 BC the legions broke Macedon (Livy 44; Polybius 29).' },
       now: { era: 'Today', title: 'In the Days of These Kings', date: 'AD ' + NOWY, refs: 'Daniel 2:44', text: '“And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed.” (Daniel 2:44)' } };
-    const PM = [-605, -539, -331, -168, 31, 70, 538, 1798, 1844, 'now'];
+    const PM = [-605, -539, -331, -168, 31, 70, 538, 1798, 1844, 'now', 2120]; /* eve31: ends on The Stone */
     PM.forEach(y => steps.push({ k: 'pm' + y, pm: y === 'now' ? NOWY : y, pmKey: String(y), title: '', ref: '', verse: '', line: '' }));
-    import('./podium-cards.js?v=20261215eve31c').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
+    import('./podium-cards.js?v=20261215eve31d').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || (st.pmKey === '2120' && C.ERA && C.ERA.stone) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
   const el = document.createElement('div'); el.id = 'presenter';
   el.innerHTML = `<div class="pr-black"></div>
     <div class="pr-years" aria-hidden="true"></div>
@@ -210,6 +210,7 @@ export function createPresenter({ director, history, statue, v7 }) {
     }
   }
   function finish(s, instant) {
+    { const px = q('.pr-x'), pmS = s.pm !== undefined; px.dataset.x24 = '1'; px.textContent = pmS ? T('Back') : '✕ ' + T('Exit'); px.classList.toggle('pr-back', pmS); } /* eve31: on the Prophecy slides the exit reads Back, styled like the pages' Back */
     // Speak once after the camera settles (map slides glide slower); cancel any prior pending
     clearTimeout(speakT); speakT = null; closeEv();
     { const tok = ++speakTok; const hold = s;
