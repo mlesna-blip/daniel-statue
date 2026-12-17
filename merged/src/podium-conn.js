@@ -113,8 +113,8 @@ export function initConnectors(ab, ui) {
 #pm-conn{position:fixed;left:190px;top:150px;width:150px;box-sizing:border-box;padding:10px 8px;background:rgba(8,5,3,.72);pointer-events:auto;display:flex;flex-direction:column;gap:6px;opacity:0;transition:opacity .4s;z-index:0}
 body.prophecy #pm-conn.on-stage{opacity:1}
 body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
-#pm-conn h4{margin:0 0 4px;font:400 12px Cinzel,serif;letter-spacing:.2em;text-transform:uppercase;color:#c9a565;text-align:center}
-#pm-conn button{font:400 12px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:#a8894f;background:transparent;border:0;padding:6px 4px;cursor:pointer;text-align:center;line-height:1.25}
+#pm-conn h4{margin:0 0 4px;font:400 12px Cinzel,'Cormorant SC',serif;letter-spacing:.2em;text-transform:uppercase;color:#c9a565;text-align:center}
+#pm-conn button{font:400 12px Cinzel,'Cormorant SC',serif;letter-spacing:.1em;text-transform:uppercase;color:#a8894f;background:transparent;border:0;padding:6px 4px;cursor:pointer;text-align:center;line-height:1.25}
 #pm-conn button:hover{color:#c9a565}
 #pm-conn button.on{color:#e8c27a;font-weight:700}
 /* eve30: radios back to the uniform gold (the connector LINES keep their colours) */
@@ -127,7 +127,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   const lbl = t => { const b = (BRK[window.__LANG || 'en'] || {})[t]; return b ? `<span class="brk">${b[0]}<br>${b[1]}</span>` : t; }; /* eve31: ONE flex item, so the second line stacks under the first, left-aligned (two spans sat side by side in the flex button) */
   const box = document.createElement('div'); box.id = 'pm-conn'; box.innerHTML = `<h4>Connections</h4>` + Object.entries(GROUPS).map(([id, g]) => `<button type="button" data-c="${id}" aria-pressed="false" style="--c:#${(g.col ? g.col.color : CONN.color).toString(16).padStart(6, '0')}">${lbl(g.label)}</button>`).join('');
   (ui || document.body).appendChild(box);
-  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261216eve36b'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261216eve36b'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
+  const BUILD = new Audio('audio/sfx/connectors-buildup.mp3?v=20261216eve37'); BUILD.preload = 'auto'; /* eve22: file +3.3 dB (40% louder); turning a group OFF plays the build-up reversed */ const UNBUILD = new Audio('audio/sfx/connectors-builddown.mp3?v=20261216eve37'); UNBUILD.preload = 'auto'; /* eve21: build-in sound (Victor's Connectors_buildup, loudness-matched); respects the mute */
   /* eve26: both files now +8.3 dB over the original (eve23: +5.4), i.e. +2.9 dB more at the output; peaks -5.8 / -5.7 dBFS, no limiter needed. eve23: connector sounds. Output = file x element volume 1.0 (was .8) with the files +5.4 dB over eve21 (eve22: +3.3), so about +4 dB more reaches the output than in eve22 with
      peaks still at -8.7 dBFS. The OFF sound used to be the WHOLE build-up reversed, whose first ~1.5 s was the inaudible reverb tail (< -40 dB), so it seemed to do nothing;
      it is now only the audible 1.15 s, reversed. window.__connSfxLog records every call (on/off, volume, duration, whether play() was accepted). */
@@ -139,7 +139,7 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
   // the rings and everything else stay on the default (day-for-year historical) reading.
   const SCH = {
     title: 'Schools of interpretation',
-    opts: [['hist', 'Historical (day for year)'], ['pret', 'Preterism'], ['fut', 'Futurism']],
+    opts: [['hist', 'Historical' /* eve37: no '(day for year)' under it */], ['pret', 'Preterism'], ['fut', 'Futurism']],
     cards: {
       hist: { era: 'Schools of interpretation · shown on this timeline', title: 'Historical (day for year)', refs: 'Numbers 14:34; Ezekiel 4:6; Daniel 2, 7, 8, 9',
         ps: ['Reads the visions as a continuous outline of history from Daniel’s day to the end: Babylon, Medo-Persia, Greece, Rome, the divided kingdoms of Europe, and finally God’s kingdom, the stone that fills the earth (Dan 2:35, 44).',
@@ -170,8 +170,8 @@ body.pm-intro-on #pm-conn{opacity:0!important;pointer-events:none!important}
 #pm-sch{position:fixed;left:190px;top:300px;width:170px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:2px;opacity:0;transition:opacity .4s;z-index:0;padding:4px 8px}
 body.prophecy #pm-sch.on-stage{opacity:1}
 body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
-#pm-sch h4{font:400 12px 'Cormorant SC',Cinzel,serif;letter-spacing:.22em;text-transform:uppercase;color:#8a7350;text-align:left;margin:0 0 12px;padding:0 0 4px;border-bottom:1px solid rgba(232,194,122,.18)}
-#pm-sch button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0;border:0;background:transparent;cursor:pointer;font:400 12px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:#c9a565;line-height:1.25}
+#pm-sch h4{font:400 12px 'Cormorant SC',Cinzel,'Cormorant SC',serif;letter-spacing:.22em;text-transform:uppercase;color:#8a7350;text-align:left;margin:0 0 12px;padding:0 0 4px;border-bottom:1px solid rgba(232,194,122,.18)}
+#pm-sch button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0;border:0;background:transparent;cursor:pointer;font:400 12px Cinzel,'Cormorant SC',serif;letter-spacing:.1em;text-transform:uppercase;color:#c9a565;line-height:1.25}
 #pm-sch button:hover,#pm-sch button.on{color:#e8c27a}
 #pm-sch button::before{content:'';flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1.5px solid #c9a565;background:transparent;transition:background .18s,box-shadow .18s,border-color .18s}
 #pm-sch button.on::before{background:#e8c27a;border-color:#f3d48e;box-shadow:inset 0 0 0 2.5px #1a1209,0 0 6px rgba(232,194,122,.45)}
@@ -179,13 +179,13 @@ body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
  background:linear-gradient(180deg,rgba(52,34,22,.95),rgba(22,14,9,.94));border:1px solid rgba(232,194,122,.28);border-radius:6px;box-shadow:0 18px 40px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .45s;pointer-events:none}
 #pm-schcard.on{opacity:1;transform:none;pointer-events:auto}
 #pm-schcard .x{position:absolute;top:8px;right:10px;background:none;border:0;color:#d6b676;font:400 26px Georgia,serif;cursor:pointer;line-height:1}
-#pm-schcard .c-era{font-family:Cinzel,serif;font-size:12.5px;letter-spacing:.24em;text-transform:uppercase;color:#c9a565}
-#pm-schcard .c-title{font-family:Cinzel,serif;font-weight:700;font-size:24px;margin:6px 0 0}
+#pm-schcard .c-era{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.24em;text-transform:uppercase;color:#c9a565}
+#pm-schcard .c-title{font-family:Cinzel,'Cormorant SC',serif;font-weight:700;font-size:24px;margin:6px 0 0}
 #pm-schcard .rule{height:1px;background:linear-gradient(90deg,#e8c27a,transparent);margin:12px 0}
 #pm-schcard .refs{font-style:italic;font-size:15.5px;color:#e8c27a;margin-bottom:8px}
 #pm-schcard p{font-size:16.5px;line-height:1.42;margin:0 0 9px;color:rgba(243,230,204,.88)}
 #pm-schcard p.hist{font-size:14.5px;color:rgba(243,230,204,.7)}
-#pm-schcard p.hist b{font-family:Cinzel,serif;font-size:12.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
+#pm-schcard p.hist b{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
 #pm-schcard p.crit-h{margin-top:14px;margin-bottom:6px}
 #pm-schcard p.crit{font-size:15.5px;color:rgba(243,230,204,.82)}
 #pm-schcard p.note{font-size:15px;color:rgba(232,210,160,.85);border-left:2px solid rgba(232,194,122,.45);padding-left:9px}

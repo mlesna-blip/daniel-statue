@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261216eve36b';
+const V = '20261216eve37';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -56,12 +56,13 @@ const css = document.createElement('style'); css.textContent = `
 #pm-card .x{top:10px;left:10px;right:auto;width:34px;height:34px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1px solid rgba(232,194,122,.45);background:rgba(12,8,5,.72);color:#f0d6a4;font:400 15px/1 system-ui,sans-serif;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #pm-card .x:hover{border-color:#e8c27a;color:#fff;background:rgba(40,24,12,.9)}
 @media (pointer:coarse){#pm-card .x{width:40px;height:40px;font-size:17px}}
-#pm-card .c-rel{width:calc(100% + 44px);max-width:none;margin:-20px -22px 16px;border-radius:5px 8px 0 0;box-shadow:none;border-bottom:1px solid rgba(232,194,122,.25)}
+#pm-card .c-relw{overflow:hidden;margin:-20px -22px 16px;border-radius:5px 8px 0 0;border-bottom:1px solid rgba(232,194,122,.25)} /* eve37: the relief's build-in scale is clipped here, so it never grows the card's scroll height (no flash scrollbar on open) */
+#pm-card .c-rel{width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}
 #pm-card.norel{padding-top:54px}
 #pm-card .c-era{font-size:12px}
 #pm-card .c-date{font-size:13px;letter-spacing:.2em;margin-top:10px}
 #pm-card .c-title{font-size:23px;letter-spacing:.05em;margin:4px 0 0}
-#pm-card p.hist b,#pm-card p.note b{font-family:Cinzel,serif;font-size:12.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
+#pm-card p.hist b,#pm-card p.note b{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.16em;font-weight:600;color:#e8c27a}
 @media (max-width:700px){#pm-ui .pm-hint{display:none}#pm-ui .yr{min-width:90px;font-size:20px}}
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
@@ -172,7 +173,7 @@ function ringVO(info) { const n = window.v7 && window.v7.narr; const rk = ringKe
 function openCard(info) { let c = info.card; if (!c) return; pinned = info; const kd = kidsOf(info); if (kd) c = { ...c, title: kd.title, text: kd.text, note: null, hist: null };
   /* eve36: same template as History's event card: relief on top (full width), then era, date, title; History's round ✕ on the relief */
   const rel = reliefOf(info); card.classList.toggle('norel', rel == null);
-  card.innerHTML = `<button class="x" type="button" title="Close" aria-label="Close">✕</button>${rel != null ? `<img class="c-rel" alt="" loading="lazy" src="data/reliefs/relief_${String(rel).padStart(2, '0')}.jpg?v=${V}">` : ''}<div class="c-era">${esc(info.eyebrow || c.era || '')}</div>${c.date && !String(info.eyebrow || c.era || '').startsWith(c.date) ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="c-title">${esc(c.title)}</div><div class="rule"></div>
+  card.innerHTML = `<button class="x" type="button" title="Close" aria-label="Close">✕</button>${rel != null ? `<div class="c-relw"><img class="c-rel" alt="" loading="lazy" src="data/reliefs/relief_${String(rel).padStart(2, '0')}.jpg?v=${V}"></div>` : ''}<div class="c-era">${esc(info.eyebrow || c.era || '')}</div>${c.date && !String(info.eyebrow || c.era || '').startsWith(c.date) ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="c-title">${esc(c.title)}</div><div class="rule"></div>
   ${c.refs ? `<div class="refs">${esc(c.refs)}${window.__LANG === 'ru' && /[“«]/.test(c.text || '') ? ' · Синодальный перевод' : ''}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}`;
   card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); window.__pmSel = selSpan(info); }
 /* eve29: a selected ring cell / kingdom shows its span as a thin colour-coded line above the bottom timeline (window.__pmSel = { y0, y1, col }) */
@@ -269,7 +270,7 @@ function tick(now) {
     if (PM.wantEnter) { if (hist && hist.active) PM.wantEnter = false; else if (hRise <= 0) { enter(); } }
     if (!on && D.state !== 'assembled') { hRise = 0; ab.histEnd(); }
     if (PM.active) { hRise = 0; ab.histEnd(); } else if (hRise > 0 || ab.hist.on) { const m = hist && hist.metal; if (m) hMid = HMAP[m] || hMid; ab.histApply(ease(hRise), hMid, dt); } }
-  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
+  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; try { (D.list || []).forEach(s => { s.userData.hl = 0; s.userData.dim = 0; }); eraHeld = null; if (darkBase) { world.mood.level = darkBase.mood; world.renderer.toneMappingExposure = darkBase.exp; darkBase = null; } darkK = 0; duckMul = 1; } catch (e) { } /* eve37: the Statue comes back fully lit, at its normal exposure */ ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
   if (PM.active) hideChrome();
   // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
   if (hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; } } else histMetal = null; // eve9: the History roar now fires from the 'beast:rise' event (below), exactly when each beast starts to come up
@@ -337,12 +338,12 @@ if (window.beasts && window.beasts.update) { const orig = window.beasts.update.b
 { const st = document.createElement('style'); st.textContent = `
 #pm-ui{z-index:30;font-family:'Cormorant Garamond',Georgia,serif}
 #pm-ui .bar{left:50%;transform:translateX(-50%);bottom:26px;width:min(760px,calc(100vw - 340px));background:rgba(10,7,5,.55);border:1px solid rgba(232,194,122,.35);border-radius:0;backdrop-filter:blur(6px);padding:10px 16px 12px}
-#pm-ui .bar button{font:400 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#f3e6cc;background:transparent;border:1px solid rgba(232,194,122,.35);border-radius:0;padding:8px 12px;cursor:pointer;transition:background .2s,border-color .2s}
+#pm-ui .bar button{font:400 11px Cinzel,'Cormorant SC',serif;letter-spacing:.14em;text-transform:uppercase;color:#f3e6cc;background:transparent;border:1px solid rgba(232,194,122,.35);border-radius:0;padding:8px 12px;cursor:pointer;transition:background .2s,border-color .2s}
 #pm-ui .bar button:hover{border-color:#e8c27a;background:rgba(232,194,122,.1)}
 #pm-ui .bar button.on,#pm-ui .bar [data-a=play].on{color:#fff;border-color:#e8c27a;background:rgba(232,194,122,.16)}
 #pm-ui .chips button{padding:6px 9px;font-size:12px}
 #pm-ui .chips .intro-b{margin-left:auto;border-style:dashed}
-#pm-ui .yr{font:600 20px Cinzel,serif;letter-spacing:.06em;color:#e8c27a}
+#pm-ui .yr{font:600 20px Cinzel,'Cormorant SC',serif;letter-spacing:.06em;color:#e8c27a}
 #pm-ui .pm-hint{font:italic 400 14px 'Cormorant Garamond',serif;right:24px;bottom:96px}
 #pm-card{top:96px}
 body.prophecy #ui .panel,body.prophecy #ui .timeline,body.prophecy #ui .hint,body.prophecy #ui .caption,body.prophecy #ui .hover,body.prophecy #ui .flash,body.prophecy #ui .modes #presenter-btn{display:none!important}
@@ -352,7 +353,7 @@ body.pm-intro-on #pm-ui .bar,body.pm-intro-on #pm-ui .pm-hint,body.pm-intro-on #
 @media (max-width:900px){#pm-ui .bar{width:calc(100vw - 24px);bottom:84px}}
 /* eve9: stops = vertical stack on the left; the play button is History's clay play button in the bottom-left cluster */
 #pm-ui .bar{left:330px;transform:none;width:min(640px,calc(100vw - 354px));bottom:30px}
-#pm-ui .bar button,#pm-ui .chips button{font:400 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#f3e6cc;background:transparent;border:1px solid rgba(232,194,122,.35);border-radius:0;padding:8px 12px;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+#pm-ui .bar button,#pm-ui .chips button{font:400 11px Cinzel,'Cormorant SC',serif;letter-spacing:.14em;text-transform:uppercase;color:#f3e6cc;background:transparent;border:1px solid rgba(232,194,122,.35);border-radius:0;padding:8px 12px;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
 #pm-ui .bar button:hover,#pm-ui .chips button:hover{border-color:#e8c27a;background:rgba(232,194,122,.1)}
 #pm-ui .row .intro-b{margin-left:6px;border-style:dashed;padding:7px 9px;font-size:12px}
 #pm-ui .chips{position:fixed;left:22px;top:150px;bottom:176px;width:104px;box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;padding:8px;overflow-y:auto;overflow-x:hidden;pointer-events:auto;background:rgba(10,7,5,.5);border:1px solid rgba(232,194,122,.22);backdrop-filter:blur(6px);scrollbar-width:thin;scrollbar-color:rgba(232,194,122,.35) transparent;transition:opacity .4s;align-content:flex-start}
@@ -369,7 +370,7 @@ body.prophecy #vctrl .dd{order:-1}
 #vctrl .pm-pp.on .i-play{display:none} #vctrl .pm-pp.on .i-pause{display:block}
 #vctrl .pm-pp.on{background:radial-gradient(circle at 35% 30%,#ffe6ad,#e8c27a 55%,#b88a45);box-shadow:0 0 0 2px #ffe2a6,0 0 22px rgba(255,170,70,.75),0 5px 16px rgba(0,0,0,.7)}
 #vctrl .pm-pp:not(.on)::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;inset:-1px;border:2.5px solid rgba(240,206,140,0);animation:ppbreath3 2s ease-out infinite} /* eve12: same pulse ring as History (pseudo-element, so no !important box-shadow can block it) */
-#vctrl .pm-state{position:absolute;left:50%;transform:translateX(-50%);bottom:-21px;width:auto;white-space:nowrap;text-align:center;font:400 10.5px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:#e8c27a;pointer-events:none}
+#vctrl .pm-state{position:absolute;left:50%;transform:translateX(-50%);bottom:-21px;width:auto;white-space:nowrap;text-align:center;font:400 10.5px Cinzel,'Cormorant SC',serif;letter-spacing:.14em;text-transform:uppercase;color:#e8c27a;pointer-events:none}
 @media (max-width:900px){#pm-ui .bar{left:12px;width:calc(100vw - 24px);bottom:172px}}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){
   body.prophecy #vctrl{left:10px;bottom:12px;width:auto;flex-wrap:nowrap;gap:6px} body.prophecy #vctrl .dd{order:0} #vctrl .pm-pp{width:46px;height:46px} #vctrl .pm-state{display:none}
@@ -394,7 +395,7 @@ body.prophecy #vctrl .dd{order:-1}
 #pm-ui .chips button[data-y]:hover{color:#c9a565}
 #pm-ui .chips button[data-y].on{color:#e8c27a;font-weight:700}
 /* eve10: "Replay intro" - one-to-one with History's .h-replay button */
-#pm-ui .chips .pm-replay{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:100%;margin-bottom:4px;font:400 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink,#f3e6cc);background:rgba(12,8,6,.35);border:1px solid var(--line,rgba(232,194,122,.35));padding:9px 6px;backdrop-filter:blur(6px);border-radius:0;cursor:pointer;white-space:nowrap}
+#pm-ui .chips .pm-replay{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:100%;margin-bottom:4px;font:400 11px Cinzel,'Cormorant SC',serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink,#f3e6cc);background:rgba(12,8,6,.35);border:1px solid var(--line,rgba(232,194,122,.35));padding:9px 6px;backdrop-filter:blur(6px);border-radius:0;cursor:pointer;white-space:nowrap}
 #pm-ui .chips .pm-replay{white-space:normal;line-height:1.15;text-align:center;letter-spacing:.08em;font-size:12.5px} /* eve13: longer translations wrap instead of clipping */
 #pm-ui .chips .pm-replay:hover{background:rgba(232,194,122,.16);border-color:var(--gold,#e8c27a);color:#fff}
 #pm-ui .chips .pm-replay svg{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -422,7 +423,7 @@ introEl.innerHTML = `<div class="pl-view"><div class="pl-roll"><div class="pl-ey
 introEl.querySelector('.pl-eyebrow').textContent = IN.eyebrow; introEl.querySelector('.pl-title').textContent = IN.title; introEl.querySelector('.pl-ref').textContent = IN.ref;
 introEl.querySelectorAll('.pl-paras p').forEach((p, i) => { p.textContent = IN.paras[i]; if (i === IN.paras.length - 1) p.classList.add('pl-sec'); }); /* eve16: the controls line is secondary text (not narrated) */ { const st = document.createElement('style'); st.textContent = '#pm-intro .pl-paras p.pl-sec{font-size:.94em;opacity:.92;font-style:italic;letter-spacing:.02em;margin:1.4em auto 0;width:fit-content;max-width:92%;padding:.55em 1.5em;border:1px solid rgba(214,180,120,.6);border-radius:2.4em;background:rgba(20,14,10,.35);line-height:1.35}' /* eve30: the how-to line is bigger and sits in a pill outlined like the UI */ + ''; document.head.appendChild(st); } document.body.appendChild(introEl);
 const intro = { on: false, t0: 0, dur: 0, raf: 0 }; const iRoll = introEl.querySelector('.pl-roll'), iBar = introEl.querySelector('.pl-bar i');
-function introOpen() { if (intro.on || !PM.active) return; /* eve36 */ try { localStorage.setItem('dan2-prophecy-intro', '1'); } catch (e) { } intro.on = true; closeCard();
+function introOpen() { if (intro.on || !PM.active) return; /* eve36 */ stopVO.startDone = true; /* eve37 */ try { localStorage.setItem('dan2-prophecy-intro', '1'); } catch (e) { } intro.on = true; closeCard();
   const words = (IN.title + ' ' + IN.ref + ' ' + IN.paras.join(' ')).split(/\s+/).length; const n = window.v7 && window.v7.narr, voOn = !!(n && n.on && n.guide !== 'kids' && !muted && (window.__LANG || 'en') in INTRO_VO_L), who = n && n.guide === 'interp' ? 'interp' : 'daniel'; /* eve34: Interpretation reads its own intro */ /* eve29: the intro is read in Daniel's voice (English only); Kids has no intro recording */ intro.dur = voOn ? (who === 'interp' ? INTRO_VO_I : INTRO_VO_L)[window.__LANG || 'en'] + 1.2 : words / 2.7 + 1; intro.t0 = performance.now(); /* eve16: bar = text (or voice) length, no empty lead-in / tail */ if (voOn) setTimeout(() => { if (intro.on) n.speak('', who === 'interp' ? 'pi-intro' : 'p-intro-21', who); }, 250);
   introEl.classList.add('on'); document.body.classList.add('pm-intro-on');
   const H = () => introEl.querySelector('.pl-view').clientHeight || innerHeight;
@@ -442,6 +443,7 @@ const VO = { '-625': 'p-dream-21', '-605': 'p-y605-21', '-586': 'p-y586-21', '-5
 const VO_STOPS = new Set(['-625', '-605', '-586', '-539', '-480', '-457', '-331', '-323', '-168', '27', '31', '34', '70', '476', '538', '1496', '1798', '1844', 'now', '2120']);
 function stopVO(y) { const n = window.v7 && window.v7.narr; const yk = y === NOW ? 'now' : String(y); if (!VO_STOPS.has(yk) || !n || !n.on || muted) return; const who = n.guide === 'kids' ? 'kids' : n.guide === 'interp' ? 'interp' : 'bible', key = (({ kids: 'pk-', interp: 'pi-' })[who] || 'pb-') + yk; /* eve34: Interpretation narrator */
   if (y === -625 && (intro.on || (wantIntro && !introSeen()))) return; /* eve17: the intro voiceover replaces the Dream line on first entry */
+  if (y === -625) { if (stopVO.startDone) return; stopVO.startDone = true; } /* eve37: the opening line is not re-read when the timeline comes back to the very beginning (first visit / Replay intro only) */
   const go = () => { if (PM.active && state.year === y) { (window.__voLog = window.__voLog || []).push([Math.round(performance.now()), key, Math.round(window.__roarAt || 0)]); n.speak('', key, who); } };
   /* eve17: a stop with a sound effect lets the effect be heard first: roar eras wait for the roar (fired once the drum settles) + ROAR_HEAD ms; the stone + STONE_HEAD; AD 31 (crucifixion) + CROSS_HEAD */
   const t0 = performance.now(), isRoar = Object.values(ROAR_ERAS).includes(y);
@@ -492,7 +494,7 @@ const darkTick = () => { /* eve12: AD 31 - darkness falls: braziers, ring/scene 
   if (darkK > 0 && !darkBase) darkBase = { mood: w.mood.level, exp: w.renderer.toneMappingExposure };
   if (darkBase) { w.mood.level = darkBase.mood * (1 - .97 * darkK); w.renderer.toneMappingExposure = darkBase.exp * (1 - .86 * darkK); duckMul = 1 - (ad31 ? .92 : .45) * darkK; if (darkK === 0) { w.mood.level = darkBase.mood; w.renderer.toneMappingExposure = darkBase.exp; duckMul = 1; darkBase = null; } }
   /* eve14: camera shake removed */ };
-const _lit = () => { requestAnimationFrame(_lit); darkTick(); if (!PM.active && !litFade) return;
+const _lit = () => { requestAnimationFrame(_lit); darkTick(); if (!PM.active && !litFade && !(D.list || []).some(s => (s.userData.hl || 0) > 0 || (s.userData.dim || 0) > 0)) return; /* eve37: outside Prophecy any leftover kingdom highlight / dim keeps easing back to zero (it could stick with only the head lit) */
   { const kw = PM.active && state.s > .5 && state.year >= -605 && state.year < 2050 ? ab.kingAt(state.year).id : null; if (!kw) eraHeld = null; else if (!rot.tw || !eraHeld) eraHeld = kw; }
   const want = eraHeld ? SECMAP[eraHeld] || null : null; let busy = false;
   (D.list || []).forEach(sec => { const u = sec.userData, th = want && sec.name === want ? 1.4 : 0, td = want ? (sec.name === want ? 0 : 1) : 0; u.hl = (u.hl || 0) + (th - (u.hl || 0)) * .06; u.dim = (u.dim || 0) + (td - (u.dim || 0)) * .06; if (Math.abs(th - u.hl) > .01 || Math.abs(td - u.dim) > .01) busy = true; else { u.hl = th; u.dim = td; } });
@@ -562,13 +564,13 @@ import('./podium-conn.js?v=' + V).then(C => C.initConnectors(ab, ui)).catch(e =>
 #pm-ui .pm-hov{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .09s ease-out}
 #pm-ui .pm-hov.on{opacity:1}
 #pm-ui .pm-hov::before{content:'';position:absolute;left:-6.5px;top:2.5px;width:11px;height:11px;border:1px solid #f3d48e;transform:rotate(45deg)}
-#pm-ui .pm-hov span,#pm-ui .pm-cur{position:absolute;bottom:calc(100% + 6px);left:0;transform:translateX(-50%);white-space:nowrap;font:400 11px Cinzel,serif;letter-spacing:.12em;text-transform:uppercase;color:#f3e6cc;background:rgba(8,5,3,.82);padding:4px 7px;pointer-events:none}
+#pm-ui .pm-hov span,#pm-ui .pm-cur{position:absolute;bottom:calc(100% + 6px);left:0;transform:translateX(-50%);white-space:nowrap;font:400 11px Cinzel,'Cormorant SC',serif;letter-spacing:.12em;text-transform:uppercase;color:#f3e6cc;background:rgba(8,5,3,.82);padding:4px 7px;pointer-events:none}
 #pm-ui .pm-cur{color:#e8c27a;opacity:.9;z-index:2}
 #pm-ui .pm-cur.hide{opacity:0}
 #pm-ui .bar input[type=range].near{cursor:pointer}
 @media (max-width:600px){#pm-ui .chips{width:auto}}
 #pm-conn{background:none!important;padding:4px 8px!important;gap:2px!important}
-#pm-conn h4{text-align:left!important;font:400 12px 'Cormorant SC',Cinzel,serif!important;letter-spacing:.22em!important;color:#8a7350!important;margin:0 0 2px!important;padding:0 0 4px;border-bottom:1px solid rgba(232,194,122,.18)}
+#pm-conn h4{text-align:left!important;font:400 12px 'Cormorant SC',Cinzel,'Cormorant SC',serif!important;letter-spacing:.22em!important;color:#8a7350!important;margin:0 0 2px!important;padding:0 0 4px;border-bottom:1px solid rgba(232,194,122,.18)}
 #pm-conn h4{margin-bottom:12px!important}
 #pm-conn button{display:flex!important;align-items:center;gap:10px;text-align:left!important;padding:6px 0!important;font-weight:400!important;color:#c9a565!important}
 #pm-conn button:hover{color:#e8c27a!important}
@@ -617,7 +619,7 @@ body.pm-intro-on #pm-rlbl{opacity:0!important}
 #pm-rl{position:fixed;left:190px;top:470px;box-sizing:border-box;pointer-events:auto;padding:4px 8px;opacity:0;transition:opacity .4s;z-index:0}
 body.prophecy #pm-rl.on-stage{opacity:1}
 body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
-#pm-rl button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0;border:0;background:transparent;cursor:pointer;font:400 12px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:#c9a565;line-height:1.25}
+#pm-rl button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0;border:0;background:transparent;cursor:pointer;font:400 12px Cinzel,'Cormorant SC',serif;letter-spacing:.1em;text-transform:uppercase;color:#c9a565;line-height:1.25}
 #pm-rl button:hover,#pm-rl button.on{color:#e8c27a}
 #pm-rl button::before{content:'';flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1.5px solid #c9a565;background:transparent}
 #pm-rl button.on::before{background:#e8c27a;border-color:#f3d48e;box-shadow:inset 0 0 0 2.5px #1a1209,0 0 6px rgba(232,194,122,.45)}

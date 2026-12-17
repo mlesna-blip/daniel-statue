@@ -1,3 +1,4 @@
+import { CAMS } from './transitions.js?v=20261216eve37';
 // eve35: secondary landing-page pills (Separate / Assemble, Stone, Reset statue), fade-through-black reset from The Stone,
 // and a dynamic bottom scroll fade on overflowing cards.
 export function installEve35({ director, ui }) {
@@ -16,7 +17,7 @@ export function installEve35({ director, ui }) {
 #fade-black.on{opacity:1;pointer-events:auto;transition:opacity .4s ease}
 #fade-black.out{transition:opacity .5s ease}
 .sf-wrap{position:relative}
-.sf-fade{position:absolute;left:1px;right:1px;bottom:1px;height:52px;pointer-events:none;opacity:0;transition:opacity .35s ease;z-index:3;border-radius:0 0 6px 6px;background:linear-gradient(180deg,rgba(22,14,9,0),rgba(22,14,9,.92) 78%)}
+.sf-fade{position:fixed;left:0;top:0;width:0;height:52px;pointer-events:none;opacity:0;border-radius:0 0 6px 6px;background:linear-gradient(180deg,rgba(22,14,9,0),rgba(22,14,9,.92) 78%)}
 .sf-wrap.sf-on>.sf-fade{opacity:1}
 @media (max-width:820px){#statue-pills{left:12px;bottom:76px}}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){#statue-pills{left:10px;bottom:64px;gap:6px}#statue-pills button{min-width:0;height:28px;padding:0 12px;font-size:11.5px}}
@@ -44,7 +45,7 @@ export function installEve35({ director, ui }) {
   // fades out on reset (Reset statue / The Statue tab) or when leaving for History, Prophecy or Presenter
   let sm = null, smV = 0; const SM_VOL = .8;
   setInterval(() => { const want = director.state === 'stone' && onLanding() && !(window.__v9 && !window.__v9.on) ? SM_VOL : 0;
-    if (want && !sm) { sm = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261216eve36b'), { loop: true, preload: 'auto' }); sm.volume = 0; smV = 0; sm.play().catch(() => { }); }
+    if (want && !sm) { sm = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261216eve37'), { loop: true, preload: 'auto' }); sm.volume = 0; smV = 0; sm.play().catch(() => { }); }
     if (!sm) return; if (want && sm.paused) sm.play().catch(() => { });
     smV += (want - smV) * (want ? .08 : .14); if (!want && smV < .01) { sm.pause(); sm = null; smV = 0; return; } sm.volume = Math.max(0, Math.min(1, smV)); }, 50);
   window.__stoneMusic = () => sm;
@@ -55,6 +56,8 @@ export function installEve35({ director, ui }) {
     if (fading || director.state !== 'stone') return;
     fading = true; fade.classList.remove('out'); fade.classList.add('on');
     setTimeout(() => {
+      /* eve37: while the screen is black the camera jumps to just outside the resting view, so the zoom back in is short and gentle (it used to start from the Stone sequence's far-out camera) */
+      try { const H = CAMS.hero, cam = director.camera, ct = director.controls.target; cam.position.set(H.target[0] + (H.pos[0] - H.target[0]) * 1.18, H.target[1] + (H.pos[1] - H.target[1]) * 1.18, H.target[2] + (H.pos[2] - H.target[2]) * 1.18); ct.set(H.target[0], H.target[1], H.target[2]); director.controls.update && director.controls.update(); } catch (e) { }
       try { director.reset(); } catch (e) { }
       try { const a = window.__stoneA; if (a && !a.paused) { a.pause(); a.currentTime = 0; } } catch (e) { }
       try { if (director.tl) { director.tl.kill(); director.tl = null; } } catch (e) { }
@@ -69,22 +72,19 @@ export function installEve35({ director, ui }) {
   window.__eve35 = { resetFromStone, sync };
 
   // ---------- scroll fade
+  // eve37: the fade lives OUTSIDE the scrolling card (a fixed overlay in <body>, placed over the card's bottom edge every frame), so it can never
+  // change the card's scrollHeight or trigger a layout feedback loop (the eve35 in-card version made some History cards flicker and show a needless scrollbar)
   const SEL = '#hist .card, #pm-card, #pm-schcard, #ui .panel';
-  const wraps = new WeakMap();
-  function ensure(el) {
-    if (wraps.has(el)) return;
-    const f = document.createElement('div'); f.className = 'sf-fade'; f.setAttribute('aria-hidden', 'true');
-    el.appendChild(f); wraps.set(el, f);
-    el.addEventListener('scroll', () => check(el), { passive: true });
-    new MutationObserver(ms => { if (ms.every(m => m.target === f)) return; if (f.parentElement !== el) el.appendChild(f); check(el); }).observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
-    new ResizeObserver(() => check(el)).observe(el);
+  const fades = new Map();
+  const zOf = el => { let z = 0; for (let p = el; p && p !== document.body; p = p.parentElement) { const v = parseInt(getComputedStyle(p).zIndex, 10); if (!isNaN(v)) z = v; } return z; };
+  const opOf = el => { let o = 1; for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; o *= +cs.opacity; } return o; };
+  function frame() {
+    requestAnimationFrame(frame);
+    document.querySelectorAll(SEL).forEach(el => { let f = fades.get(el); if (!f) { f = document.createElement('div'); f.className = 'sf-fade'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); fades.set(el, f); f._z = -1; }
+      const over = el.scrollHeight > el.clientHeight + 2, notBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
+      const op = over && notBottom ? opOf(el) : 0; f.style.opacity = op > .02 ? String(op) : '0'; if (!(op > .02)) return;
+      const r = el.getBoundingClientRect(); f.style.left = (r.left + el.clientLeft + 1) + 'px'; f.style.width = Math.max(0, el.clientWidth - 2) + 'px'; f.style.top = (r.top + el.clientTop + el.clientHeight - 52) + 'px';
+      if (f._z < 0 || (performance.now() - (f._zt || 0)) > 1000) { f._zt = performance.now(); f._z = zOf(el); f.style.zIndex = String(f._z); } });
   }
-  function check(el) { const f = wraps.get(el); if (!f) return;
-    if (f.parentElement !== el) el.appendChild(f);
-    f.style.top = (el.scrollTop + el.clientHeight - 52) + 'px'; f.style.left = '1px'; f.style.right = 'auto'; f.style.width = Math.max(0, el.clientWidth - 2) + 'px'; f.style.bottom = 'auto';
-    const over = el.scrollHeight > el.clientHeight + 2, notBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
-    const shown = el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-    f.style.opacity = over && notBottom && shown ? '1' : '0'; }
-  function scan() { document.querySelectorAll(SEL).forEach(el => { ensure(el); check(el); }); }
-  setInterval(scan, 400); addEventListener('resize', scan); scan();
+  frame();
 }

@@ -7,7 +7,7 @@
 //   callout, the focused feet panel, and the AD 476 History card (Presenter has its own slide).
 // - The Stone: Matthew 21:44 and Revelation 11:15 in the stone view and on the Stone panel.
 import { gsap } from 'gsap';
-import { STONE } from './data.js?v=20261216eve36b';
+import { STONE } from './data.js?v=20261216eve37';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const T = s => (window.__tr ? window.__tr(s) : s);
 // v17: the divided kingdoms as the western Roman world broken into ten fragments (Dan 2:41–43); built by notes17/icon.py
@@ -20,9 +20,11 @@ export function createV16({ director, history, v7, params }) {
   // ------------------------------------------------------------ stone verses
   const SV = V.stone || { h: '', verses: [] };
   STONE.more = SV.verses.map(v => [v.ref, v.text]);
-  const sv = $(`<aside id="stonev" class="clayf" aria-live="polite"><div class="sv-h"></div>${SV.verses.map(() => '<div class="sv-it"><div class="sv-ref"></div><blockquote></blockquote><p></p></div>').join('')}</aside>`);
+  const sv = $(`<aside id="stonev" class="clayf" aria-live="polite"><button class="sv-x" type="button">✕</button><div class="sv-h"></div>${SV.verses.map(() => '<div class="sv-it"><div class="sv-ref"></div><blockquote></blockquote><p></p></div>').join('')}</aside>`);
   sv.querySelector('.sv-h').textContent = SV.h; sv.querySelectorAll('.sv-it').forEach((el, i) => { const v = SV.verses[i]; el.querySelector('.sv-ref').textContent = v.ref; el.querySelector('blockquote').textContent = v.text; el.querySelector('p').textContent = v.note; });
   document.body.appendChild(sv);
+  /* eve37: the Stone card can be closed (round ✕, top-right); it stays closed until the Stone sequence runs again */
+  let svClosed = false; { const x = sv.querySelector('.sv-x'); const t = (window.__tr && window.__tr('Close')) || 'Close'; x.setAttribute('aria-label', t); x.title = t; x.addEventListener('click', e => { e.stopPropagation(); svClosed = true; sv.classList.remove('on'); }); }
 
   // ------------------------------------------------------------ feet timeline flyout
   const C = V.cleave || {}; const CI = V.cleaveItems || [];
@@ -223,7 +225,8 @@ export function createV16({ director, history, v7, params }) {
   // ------------------------------------------------------------ per-frame
   function update() {
     const tl = director.tl; const showSv = director.state === 'stone' && tl && !window.__presenter && tl.time() >= 13.2;
-    sv.classList.toggle('on', !!showSv);
+    if (director.state !== 'stone') svClosed = false;
+    sv.classList.toggle('on', !!showSv && !svClosed);
   }
   return { replay, openCleave, closeCleave, startOpening: start, endOpening: end, update, get openingOn() { return on; }, get crawl() { return on && tl ? { total: tl.total, dur: tl.dur, rec: !!(tl.rec && audio), t: frozen != null ? frozen : (performance.now() - t0) / 1000, audioT: audio ? audio.currentTime : null } : null; } };
 }
