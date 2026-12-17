@@ -40,8 +40,8 @@ const CSS = `
   #pm-conn{left:8px!important;top:calc(var(--e36-top,140px) + 46px)!important;bottom:auto!important;width:150px!important;flex-direction:column!important;align-items:stretch!important;padding:4px 8px!important}
   #pm-sch{display:flex!important;left:8px!important;top:var(--e36-sch,330px)!important;width:150px!important}
   #pm-conn button,#pm-sch button{padding:4px 0!important}
-  #pm-conn,#pm-sch{background:rgba(8,5,3,.78)!important;border-radius:4px;box-sizing:border-box;padding:6px 10px!important}
-  #pm-ui .chips{pointer-events:none!important;background:none!important} #pm-ui .chips .pm-replay{pointer-events:auto!important;background:rgba(8,5,3,.78)!important}
+  body #pm-conn,body #pm-sch{background:rgba(8,5,3,.78)!important;border-radius:4px;box-sizing:border-box;padding:6px 10px!important}
+  #pm-ui .chips{pointer-events:none!important;background:none!important} body #pm-ui .chips .pm-replay{pointer-events:auto!important;background:rgba(8,5,3,.78)!important}
 }`;
 export function installEve36() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
