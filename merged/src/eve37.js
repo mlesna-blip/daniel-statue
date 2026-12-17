@@ -73,6 +73,10 @@ body #hist .h-ctrl.v9 .snd .x { opacity: 1; } body #hist .h-ctrl.v9 .snd .wv { o
   body.e37-drw #pm-conn, body.e37-drw #pm-sch, body.e37-drw #pm-ui .chips .pm-replay { background: none !important; }
   #pm-drw .dh { position: absolute; left: 12px; top: 14px; font: 400 11px Cinzel, 'Cormorant SC', serif; letter-spacing: .2em; text-transform: uppercase; color: #8a7350; }
 }
+
+/* eve40: Presenter icon in the top mode row sits on a dark background — light idle stroke like the neighboring nav text */
+#ui .modes #presenter-btn svg, #hist .h-modes #presenter-btn svg { stroke: currentColor !important; stroke-width: 1.7 !important; }
+#ui .modes #presenter-btn:hover svg, #hist .h-modes #presenter-btn:hover svg { stroke: var(--gold, #e8c27a) !important; }
 `;
 export function installEve37() {
   const st = document.createElement('style'); st.id = 'eve37-css'; st.textContent = CSS; document.head.appendChild(st);

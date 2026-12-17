@@ -38,7 +38,7 @@ export const RING = {
  "Son of man": "Fils de l’homme",
  "DANIEL 8": "DANIEL 8",
  "Ram": "Bélier",
- "Goat · four horns": "Bouc · quatre cornes",
+ "Goat · four horns": "Bouc · 4 cornes",
  "Little horn “exceeding great”": "Petite corne « très grande »",
  "Sanctuary cleansed · 8:14": "Sanctuaire purifié · 8:14",
  "Broken without hand": "Brisé sans main",
