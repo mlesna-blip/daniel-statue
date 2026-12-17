@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261216eve38';
+const V = '20261216eve39';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -161,7 +161,7 @@ function closeCard() { card.classList.remove('on'); ab.setHL && ab.built && ab.s
 let pinned = null;
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 /* eve29: Kids guide -> kids card text (en/ru/es) */
-const KIDS = {}; const kidsData = () => { const l = window.__LANG || 'en'; if (!['en', 'ru', 'es', 'pt'].includes(l)) return null; if (!(l in KIDS)) { KIDS[l] = null; fetch(`data/kids/${l}.json?v=${V}`).then(r => r.json()).then(d => { KIDS[l] = d; if (pinned) openCard(pinned); }).catch(() => {}); } return KIDS[l]; };
+const KIDS = {}; const kidsData = () => { const l = window.__LANG || 'en'; if (!['en', 'ru', 'es', 'pt', 'fr'].includes(l)) return null; if (!(l in KIDS)) { KIDS[l] = null; fetch(`data/kids/${l}.json?v=${V}`).then(r => r.json()).then(d => { KIDS[l] = d; if (pinned) openCard(pinned); }).catch(() => {}); } return KIDS[l]; };
 function kidsOf(info) { const n = window.v7 && window.v7.narr; if (!n || n.choice !== 'kids') return null; const d = kidsData(); if (!d) return null;
   if (info.stopY != null) return d.stops[info.stopY === NOW ? 'now' : String(info.stopY)] || null;
   if (CARDS.ERA) for (const k in CARDS.ERA) if (CARDS.ERA[k] === info.card) return (d.era && d.era[k]) || null;
@@ -428,7 +428,7 @@ function introOpen() { if (intro.on || !PM.active) return; /* eve36 */ stopVO.st
   introEl.classList.add('on'); document.body.classList.add('pm-intro-on');
   const H = () => introEl.querySelector('.pl-view').clientHeight || innerHeight;
   const fr = () => { if (!intro.on) return; const k = Math.min(1, (performance.now() - intro.t0) / 1000 / intro.dur); const h = H(), rh = iRoll.scrollHeight; iRoll.style.transform = `translateY(${h * .72 - k * (h * .72 + rh - h * .22)}px)`; /* eve16: text is on screen from the first frame and the bar ends as the last line leaves */ iBar.style.width = k * 100 + '%'; if (k >= 1) introClose(); else intro.raf = requestAnimationFrame(fr); }; fr(); }
-const INTRO_VO = { bible: 24.2, daniel: 26.1 }; const INTRO_VO_L = { en: 26.1, ru: 35.7, es: 31.1, pt: 27.8 }; const INTRO_VO_I = { en: 34.0, ru: 41.8, es: 38.7, pt: 38.7 }; /* eve36: PT intro clips */ /* eve34: Interpretation intro lengths */ /* eve32: Daniel's intro also recorded in RU/ES */ // eve16: p-intro.mp3 lengths (s); eve21: Daniel's intro regenerated (pitch had drifted)
+const INTRO_VO = { bible: 24.2, daniel: 26.1 }; const INTRO_VO_L = { en: 26.1, ru: 35.7, es: 31.1, pt: 27.8, fr: 31.6 }; const INTRO_VO_I = { en: 34.0, ru: 41.8, es: 38.7, pt: 38.7, fr: 38.1 }; /* eve36: PT intro clips */ /* eve34: Interpretation intro lengths */ /* eve32: Daniel's intro also recorded in RU/ES */ // eve16: p-intro.mp3 lengths (s); eve21: Daniel's intro regenerated (pitch had drifted)
 function introClose() { if (!intro.on) return; intro.on = false; try { if (window.__vo && /p-intro|interp\/intro/.test(window.__vo.src)) { window.__vo.pause(); window.__vo = null; } } catch (e) { } cancelAnimationFrame(intro.raf); introEl.classList.remove('on'); document.body.classList.remove('pm-intro-on'); }
 introEl.querySelector('.pl-skip').addEventListener('click', () => { playSfx(SFX.soft, SOFT_VOL); introClose(); });
 $('[data-a=intro]').addEventListener('click', () => { if (state.s > .97) introOpen(); });

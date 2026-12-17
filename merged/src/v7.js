@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makeTex } from './glyphs.js?v=20261216eve38';
-import { grantUnlock } from './statueGLB.js?v=20261216eve38';
+import { makeTex } from './glyphs.js?v=20261216eve39';
+import { grantUnlock } from './statueGLB.js?v=20261216eve39';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -24,7 +24,7 @@ function dingirTex(col = 'rgba(255,205,140,1)') {
 const DINGIR_SVG = `<svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg>`;
 
 export async function createV7({ world, director, history, callouts, glyphs, statue, params }) {
-  const D = await fetch('data/v7.json?v=20261216eve38').then(r => r.json());
+  const D = await fetch('data/v7.json?v=20261216eve39').then(r => r.json());
   const canvas = world.renderer.domElement;
 
   // ---------- discovery tablet
@@ -120,7 +120,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const LANG = window.__LANG || 'en'; const NR = window.__NARR || null;
   if (NR) { for (const g in NR.guides) { D.guides[g] = D.guides[g] || { name: g, hint: '' }; D.guides[g].lines = NR.guides[g]; } D.guides.bible = { name: NR.bibleName || 'King James Bible', hint: 'Scripture read aloud', lines: NR.bible.events.map(x => x.text) }; D.guides.kids = Object.assign(D.guides.kids || {}, { name: NR.kidsName || 'Kids', hint: 'For young listeners' }); for (const g in NR.names || {}) if (D.guides[g]) D.guides[g].name = NR.names[g]; }
   D.guides.interp = { name: 'Interpretation', hint: 'The historical (day-for-year) reading explained', lines: [] };
-  const ORDER_ALL = ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'].filter(g => D.guides[g]), ORDER_PM = ['bible', 'interp', 'kids'].filter(g => D.guides[g] && !(g === 'interp' && !['en', 'ru', 'es', 'pt'].includes(LANG))); /* eve34: Interpretation (historical day-for-year reading, Historian's voice) on Prophecy only */ /* eve31: History (and the rest of the site) keep every narrator; only Prophecy offers Bible / Kids / Off */
+  const ORDER_ALL = ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'].filter(g => D.guides[g]), ORDER_PM = ['bible', 'interp', 'kids'].filter(g => D.guides[g] && !(g === 'interp' && !['en', 'ru', 'es', 'pt', 'fr'].includes(LANG))); /* eve34: Interpretation (historical day-for-year reading, Historian's voice) on Prophecy only */ /* eve31: History (and the rest of the site) keep every narrator; only Prophecy offers Bible / Kids / Off */
   /* eve36: the Statue (landing) page offers Off · KJV · Kids · Historian, each with its own recording (Daniel / Nebuchadnezzar stay on History) */
   const ORDER_ST = ['bible', 'kids', 'historian'].filter(g => D.guides[g]);
   const isStatue = () => !document.body.classList.contains('prophecy') && !history.active && !document.body.classList.contains('presenting') && !window.__presenter;
@@ -129,8 +129,8 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   if (params.get('guide') in D.guides) choice = params.get('guide'); if (choice !== 'off' && !D.guides[choice]) choice = 'historian'; if (choice !== 'off') guide = choice;
   if (choice === 'interp' && !document.body.classList.contains('prophecy')) { choice = 'historian'; guide = 'historian'; } /* eve34 */
   let narrate = choice !== 'off'; const synth = window.speechSynthesis;
-  let VO = null; fetch('data/voices/manifest10.json?v=20261216eve38').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
-  function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f + '?v=20261216eve38' : null; } /* eve33b: voice clips cache-busted with the build stamp */
+  let VO = null; fetch('data/voices/manifest10.json?v=20261216eve39').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
+  function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f + '?v=20261216eve39' : null; } /* eve33b: voice clips cache-busted with the build stamp */
   function stop() { synth && synth.cancel(); if (voEl) { voEl.pause(); voEl = null; window.__vo = null; } pending = 0; }
   // key: event index, 't-<tale>' or 'v-<view>'; who: force a narrator (views always read the KJV)
   function speak(text, key = Math.round(history.st.s), who) {
@@ -143,7 +143,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
     stop(); const g0 = guide; if (who) guide = who; const f = voFile(key); guide = g0; if (typeof key === 'number') history.spokenAt = key;
     try { console.info('[narr] Audio.play', { key, who: who || guide, file: !!f }); window.__narrPlays = (window.__narrPlays || []).concat([{ t: performance.now(), key, file: f || null }]); } catch (e) {}
     if (f) { const el = voEl = new Audio(f); window.__vo = el; pending = performance.now(); el.volume = 1; el.muted = !!(window.__v9 && !window.__v9.on); el.play().then(() => (pending = 0)).catch(() => { pending = 0; if (voEl === el) voEl = null; }); el.onended = () => { if (voEl === el) { voEl = null; window.__vo = null; } }; el.onerror = () => { pending = 0; if (voEl === el) voEl = null; }; return; }
-    if (synth && text && !(window.__v9 && !window.__v9.on)) { const u = new SpeechSynthesisUtterance(text); u.lang = { en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR' }[LANG]; synth.speak(u); }
+    if (synth && text && !(window.__v9 && !window.__v9.on)) { const u = new SpeechSynthesisUtterance(text); u.lang = { en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR' }[LANG]; synth.speak(u); }
   }
   const busy = () => (pending && performance.now() - pending < 4000) || !!(voEl && !voEl.paused && !voEl.ended) || !!(synth && synth.speaking);
   history.narrBusy = busy; history.narrOn = () => narrate;

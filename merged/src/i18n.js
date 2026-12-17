@@ -1,16 +1,17 @@
 // v10: light-weight translation layer. data/i18n/<lang>.json maps exact English strings to the translation.
 // Every text node and title attribute in the page is translated as it appears (MutationObserver), so the existing
 // modules keep writing English and the visitor reads Russian or Spanish. Composite strings are split on " · ".
-export const LANGS = { en: 'English', ru: 'Русский', es: 'Español', pt: 'Português' };
+export const LANGS = { en: 'English', ru: 'Русский', es: 'Español', pt: 'Português', fr: 'Français' };
 export function pickLang(params) { let l = params.get('lang') || localStorage.getItem('dan2-lang') || 'en'; return l in LANGS ? l : 'en'; }
 
 // v21: generic fallbacks so refs ("Daniel 2:39", "Dan 2:34–35 · 8:20"), years ("539 BC", "AD 476 –", "605 – 539 BC") and "year — sentence" composites translate without one dictionary entry per variant.
 const BK = {
   ru: { Genesis: 'Бытие', Exodus: 'Исход', Leviticus: 'Левит', Lev: 'Лев', Numbers: 'Числа', Num: 'Чис', Isaiah: 'Исаия', Isa: 'Ис', Jeremiah: 'Иеремия', Jer: 'Иер', Ezekiel: 'Иезекииль', Ezek: 'Иез', Daniel: 'Даниил', Dan: 'Дан', Ezra: 'Ездра', Matthew: 'От Матфея', Matt: 'Мф', Luke: 'От Луки', Acts: 'Деяния', Hebrews: 'Евреям', Heb: 'Евр', Revelation: 'Откровение', Rev: 'Откр', Psalm: 'Псалом', Psalms: 'Псалмы', Ps: 'Пс' },
   pt: { Genesis: 'Gênesis', Exodus: 'Êxodo', Leviticus: 'Levítico', Lev: 'Lv', Numbers: 'Números', Num: 'Nm', Isaiah: 'Isaías', Isa: 'Is', Jeremiah: 'Jeremias', Jer: 'Jr', Ezekiel: 'Ezequiel', Ezek: 'Ez', Daniel: 'Daniel', Dan: 'Dn', Ezra: 'Esdras', Matthew: 'Mateus', Matt: 'Mt', Luke: 'Lucas', Acts: 'Atos', Hebrews: 'Hebreus', Heb: 'Hb', Revelation: 'Apocalipse', Rev: 'Ap', Psalm: 'Salmo', Psalms: 'Salmos', Ps: 'Sl' },
+  fr: { Genesis: 'Genèse', Exodus: 'Exode', Leviticus: 'Lévitique', Lev: 'Lv', Numbers: 'Nombres', Num: 'Nb', Isaiah: 'Ésaïe', Isa: 'Es', Jeremiah: 'Jérémie', Jer: 'Jr', Ezekiel: 'Ézéchiel', Ezek: 'Ez', Daniel: 'Daniel', Dan: 'Dn', Ezra: 'Esdras', Matthew: 'Matthieu', Matt: 'Mt', Luke: 'Luc', Acts: 'Actes', Hebrews: 'Hébreux', Heb: 'Hé', Revelation: 'Apocalypse', Rev: 'Ap', Psalm: 'Psaume', Psalms: 'Psaumes', Ps: 'Ps', Kings: 'Rois' }, /* eve39 */
   es: { Genesis: 'Génesis', Exodus: 'Éxodo', Leviticus: 'Levítico', Lev: 'Lev', Numbers: 'Números', Num: 'Núm', Isaiah: 'Isaías', Isa: 'Is', Jeremiah: 'Jeremías', Jer: 'Jer', Ezekiel: 'Ezequiel', Ezek: 'Ez', Daniel: 'Daniel', Dan: 'Dan', Ezra: 'Esdras', Matthew: 'Mateo', Matt: 'Mt', Luke: 'Lucas', Acts: 'Hechos', Hebrews: 'Hebreos', Heb: 'Heb', Revelation: 'Apocalipsis', Rev: 'Apoc', Psalm: 'Salmo', Psalms: 'Salmos', Ps: 'Sal' },
 };
-const YR = { ru: { bc: 'до н. э.', ad: 'н. э.', cf: 'см.' }, es: { bc: 'a. C.', ad: 'd. C.', cf: 'cf.' }, pt: { bc: 'a.C.', ad: 'd.C.', cf: 'cf.' } };
+const YR = { ru: { bc: 'до н. э.', ad: 'н. э.', cf: 'см.' }, es: { bc: 'a. C.', ad: 'd. C.', cf: 'cf.' }, pt: { bc: 'a.C.', ad: 'd.C.', cf: 'cf.' }, fr: { bc: 'av. J.-C.', ad: 'apr. J.-C.', cf: 'cf.' } };
 function generic(lang, n) {
   const B = BK[lang], Y = YR[lang]; if (!B) return null;
   // scripture reference(s): only book names, numbers and punctuation
