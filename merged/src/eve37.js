@@ -77,6 +77,19 @@ body #hist .h-ctrl.v9 .snd .x { opacity: 1; } body #hist .h-ctrl.v9 .snd .wv { o
 /* eve40: Presenter icon in the top mode row sits on a dark background — light idle stroke like the neighboring nav text */
 #ui .modes #presenter-btn svg, #hist .h-modes #presenter-btn svg { stroke: currentColor !important; stroke-width: 1.7 !important; }
 #ui .modes #presenter-btn:hover svg, #hist .h-modes #presenter-btn:hover svg { stroke: var(--gold, #e8c27a) !important; }
+
+/* eve41: Stone mountain card — top edge aligned with the Statue info panel (top 92px) instead of vertically centred */
+@media (min-width: 601px) and (min-height: 451px) {
+  #stonev { top: 92px !important; transform: translateX(16px) !important; max-height: calc(100vh - 92px - 130px) !important; }
+  #stonev.on { transform: none !important; }
+}
+/* eve41: Schools card ✕ — same ring/size/offset as the other cards' ✕, overriding #pm-ui button (later Prophecy stylesheets) */
+#pm-schcard button.x { position: absolute !important; top: 10px !important; right: 10px !important; left: auto !important; width: 34px !important; height: 34px !important; min-width: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; margin: 0 !important; border-radius: 50% !important;
+  border: 1px solid rgba(232,194,122,.45) !important; background: rgba(12,8,5,.72) !important; color: #f0d6a4 !important; font: 400 15px/1 system-ui, sans-serif !important;
+  letter-spacing: 0 !important; text-transform: none !important; z-index: 6 !important; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.5) !important; }
+#pm-schcard button.x:hover { border-color: #e8c27a !important; color: #fff !important; background: rgba(40,24,12,.9) !important; }
+@media (pointer: coarse) { #pm-schcard button.x { width: 40px !important; height: 40px !important; font-size: 17px !important; } }
 `;
 export function installEve37() {
   const st = document.createElement('style'); st.id = 'eve37-css'; st.textContent = CSS; document.head.appendChild(st);
