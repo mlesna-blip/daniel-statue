@@ -19,7 +19,7 @@ export function installEve35({ director, ui }) {
 .sf-fade{position:absolute;left:1px;right:1px;bottom:1px;height:52px;pointer-events:none;opacity:0;transition:opacity .35s ease;z-index:3;border-radius:0 0 6px 6px;background:linear-gradient(180deg,rgba(22,14,9,0),rgba(22,14,9,.92) 78%)}
 .sf-wrap.sf-on>.sf-fade{opacity:1}
 @media (max-width:820px){#statue-pills{left:12px;bottom:76px}}
-@media (max-width:600px),(max-height:450px) and (orientation:landscape){#statue-pills{left:10px;bottom:64px;gap:6px}#statue-pills button{min-width:0;height:28px;padding:0 12px;font-size:9.5px}}
+@media (max-width:600px),(max-height:450px) and (orientation:landscape){#statue-pills{left:10px;bottom:64px;gap:6px}#statue-pills button{min-width:0;height:28px;padding:0 12px;font-size:11.5px}}
 `;
   document.head.appendChild(st);
 
@@ -40,6 +40,14 @@ export function installEve35({ director, ui }) {
     bSep.hidden = s === 'stone'; bStone.hidden = s === 'stone';
     const ex = s === 'exploded'; bSep.textContent = ex ? 'Assemble' : 'Separate'; bSep.classList.toggle('on', ex);
   }
+  // eve36: the Stone sequence on the Statue page plays Presenter's Stone music (crucifixion.mp3), looped; respects the mute toggle;
+  // fades out on reset (Reset statue / The Statue tab) or when leaving for History, Prophecy or Presenter
+  let sm = null, smV = 0; const SM_VOL = .8;
+  setInterval(() => { const want = director.state === 'stone' && onLanding() && !(window.__v9 && !window.__v9.on) ? SM_VOL : 0;
+    if (want && !sm) { sm = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261216eve36'), { loop: true, preload: 'auto' }); sm.volume = 0; smV = 0; sm.play().catch(() => { }); }
+    if (!sm) return; if (want && sm.paused) sm.play().catch(() => { });
+    smV += (want - smV) * (want ? .08 : .14); if (!want && smV < .01) { sm.pause(); sm = null; smV = 0; return; } sm.volume = Math.max(0, Math.min(1, smV)); }, 50);
+  window.__stoneMusic = () => sm;
   setInterval(sync, 200); sync();
   bSep.addEventListener('click', () => { if (fading) return; if (director.state === 'exploded') director.assemble(); else if (director.state !== 'stone') director.explode(); sync(); });
   bStone.addEventListener('click', () => { if (fading || director.state === 'stone') return; director.playStone(); sync(); });

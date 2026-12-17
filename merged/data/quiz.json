@@ -255,6 +255,110 @@
     }
    ],
    "draw": 8
+  },
+  {
+   "id": "prophecy",
+   "name": "Prophecy",
+   "pass": 6,
+   "draw": 8,
+   "questions": [
+    {
+     "q": "Which beast of Daniel 7 matches the head of gold in Daniel 2?",
+     "a": [
+      "The lion with eagle’s wings",
+      "The bear",
+      "The leopard with four heads",
+      "The beast with iron teeth"
+     ],
+     "ref": "Daniel 2:38 · Daniel 7:4, 17",
+     "why": "“These great beasts, which are four, are four kings” (7:17). The lion with eagle’s wings stands for Babylon, the same kingdom as the head of gold.",
+     "img": "data/beasts/line/lion.png"
+    },
+    {
+     "q": "In Bible prophecy, what does one prophetic day stand for?",
+     "a": [
+      "One year",
+      "One week",
+      "One month",
+      "A thousand years"
+     ],
+     "ref": "Numbers 14:34 · Ezekiel 4:6",
+     "why": "“I have appointed thee each day for a year” (Ezekiel 4:6). The same rule is given in Numbers 14:34.",
+     "img": "data/quiz/statue.webp"
+    },
+    {
+     "q": "Counting 69 weeks of years from the decree of 457 BC, which year do you reach?",
+     "a": [
+      "AD 27, when Jesus was baptized",
+      "AD 70, when the temple fell",
+      "AD 31, the crucifixion",
+      "4 BC, the birth of Jesus"
+     ],
+     "ref": "Daniel 9:25–27 · Luke 3:21–22",
+     "why": "69 weeks are 483 years. From Artaxerxes’ decree in 457 BC (Ezra 7) they reach AD 27, when Jesus was anointed at his baptism; in the midst of the last week, AD 31, the Messiah is “cut off.”",
+     "img": "data/beasts/line/ram.png"
+    },
+    {
+     "q": "What did the writing on the wall announce in 539 BC?",
+     "a": [
+      "Babylon’s kingdom given to the Medes and Persians",
+      "A famine in Babylon",
+      "A victory over Persia",
+      "Nebuchadnezzar’s return"
+     ],
+     "ref": "Daniel 5:25–28, 30",
+     "why": "“PERES; Thy kingdom is divided, and given to the Medes and Persians.” That night Belshazzar was slain; the Nabonidus Chronicle dates Babylon’s fall to October 539 BC.",
+     "img": "data/reliefs/relief_p539.jpg"
+    },
+    {
+     "q": "“A time and times and the dividing of time” is how long, counted a day for a year?",
+     "a": [
+      "1,260 years",
+      "70 years",
+      "2,300 years",
+      "1,000 years"
+     ],
+     "ref": "Daniel 7:25 · Revelation 12:6, 14",
+     "why": "Revelation gives the same period as 1,260 days and as “a time, and times, and half a time” (12:6, 14). Counted a day for a year, it is 1,260 years.",
+     "img": "data/beasts/line/fourth.png"
+    },
+    {
+     "q": "What does the stone cut out without hands stand for?",
+     "a": [
+      "A kingdom God sets up that shall never be destroyed",
+      "The Roman Empire",
+      "A great earthquake",
+      "The tower of Babel"
+     ],
+     "ref": "Daniel 2:44–45",
+     "why": "“The God of heaven set up a kingdom, which shall never be destroyed … it shall break in pieces and consume all these kingdoms.”",
+     "img": "data/quiz/stone.webp"
+    },
+    {
+     "q": "In Daniel 8, who are the ram with two horns and the rough goat?",
+     "a": [
+      "Media and Persia, then Greece",
+      "Egypt, then Assyria",
+      "Rome, then Carthage",
+      "Babylon, then Egypt"
+     ],
+     "ref": "Daniel 8:20–21",
+     "why": "“The ram … are the kings of Media and Persia. And the rough goat is the king of Grecia.”",
+     "img": "data/beasts/line/ram.png"
+    },
+    {
+     "q": "Which event of AD 70 matches Daniel 9:26?",
+     "a": [
+      "Rome destroyed Jerusalem and its temple",
+      "Rome split into east and west",
+      "Persia conquered Egypt",
+      "The Goths sacked Rome"
+     ],
+     "ref": "Daniel 9:26",
+     "why": "“The people of the prince that shall come shall destroy the city and the sanctuary.” The Arch of Titus still shows the spoils.",
+     "img": "data/beasts/line/fourth.png"
+    }
+   ]
   }
  ],
  "passScore": 6
