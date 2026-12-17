@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js?v=20261216eve37';
-import { grantUnlock } from './statueGLB.js?v=20261216eve37';
+import { LANGS } from './i18n.js?v=20261216eve38';
+import { grantUnlock } from './statueGLB.js?v=20261216eve38';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -23,7 +23,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261216eve37').then(r => r.json()), fetch('data/quiz.json?v=20261216eve37').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261216eve38').then(r => r.json()), fetch('data/quiz.json?v=20261216eve38').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
   try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v11f', true); } catch (e) { } // v23: an earlier pass counts (silently)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
@@ -70,7 +70,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   const MED = new Set([-605, -586, -334, -331, -168, -30]); /* eve34: 586 BC Jerusalem gets the medieval clip, as the Prophecy 586 BC stop does */
   const HIST_SFX = { '-539': ['audio/sfx/stop-539.mp3', 1.7], 70: ['audio/sfx/stop-ad70.mp3', 1.75] }; /* eve34: Prophecy stop sounds on the same History events (writing on the wall at 539 BC, the temple burning AD 70), level-matched to the battle clips (~-30 LUFS in play, ducked under the voice) */
   const addBattle = (src, lvl, med) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl * .6 * .75; /* eve10: battle sounds -40% */ /* eve18: battle/war SFX a further -25% */ a.med = !!med; battles.push(a); window.__battleLog && window.__battleLog.push({ src, at: performance.now(), a }); a.onended = () => battles.splice(battles.indexOf(a), 1); };
-  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && HIST_SFX[B.year]) { const h = HIST_SFX[B.year]; addBattle(h[0] + '?v=20261216eve37', h[1]); return; } if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261216eve37', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
+  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && HIST_SFX[B.year]) { const h = HIST_SFX[B.year]; addBattle(h[0] + '?v=20261216eve38', h[1]); return; } if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261216eve38', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
 
   // ---------------------------------------------------------------- sources + staged cards + tale glints
   const srcPan = $(`<aside id="srcpan" class="clayf"><button class="ghost sp-x">Close <kbd>Esc</kbd></button><div class="sp-eyebrow">Primary sources</div><h3 class="sp-title"></h3><div class="sp-list"></div></aside>`); document.body.appendChild(srcPan);
@@ -359,7 +359,7 @@ export async function createV10({ world, director, history, v7, statue, params }
     tale.classList.remove('on'); void tale.offsetWidth; tale.classList.add('on'); pauseHist();
     if (narr.on) narr.speak(g === 'bible' ? kj.text : line, 't-' + k);
     if (!noCam && !history.active) focusTale(k);
-    if (k === 'wall' && (!window.__v9 || window.__v9.on)) { const a = new Audio('audio/sfx/stop-539.mp3?v=20261216eve37'); a.volume = .56; a.play().catch(() => { }); window.__wallSfx = a; } /* eve33: writing-on-the-wall sound when its story opens (History and Prophecy) */
+    if (k === 'wall' && (!window.__v9 || window.__v9.on)) { const a = new Audio('audio/sfx/stop-539.mp3?v=20261216eve38'); a.volume = .56; a.play().catch(() => { }); window.__wallSfx = a; } /* eve33: writing-on-the-wall sound when its story opens (History and Prophecy) */
   }
   function closeTale() { if (window.__wallSfx) { const a = window.__wallSfx; window.__wallSfx = null; const v0 = a.volume, t0 = performance.now(); const iv = setInterval(() => { const q = (performance.now() - t0) / 800; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(iv); a.pause(); } }, 30); } /* eve33 */ if (!openK) return; const was = openK; openK = null; tale.classList.remove('on'); narr.stop(); release();
     const t = TALES[was]; if (t) { t.h = 0; if (t.hqLight) t.hqLight.intensity = .3; (t.glows || []).forEach(g => { if (g.material) g.material.opacity = Math.min(g.userData?.o ?? .08, .1); }); } }
