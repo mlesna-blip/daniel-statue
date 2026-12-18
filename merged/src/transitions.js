@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218light3';
-import { STATUE_FX } from './statueGLB.js?v=20261218light3';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218light4';
+import { STATUE_FX } from './statueGLB.js?v=20261218light4';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -59,12 +59,15 @@ export class Director {
     apply(W.hemi.color, { r: hc.r, g: hc.g, b: hc.b });
     apply(W.key.color, { r: kc.r, g: kc.g, b: kc.b });
     if (W.scene && W.scene.fog) apply(W.scene.fog.color, { r: fc.r, g: fc.g, b: fc.b });
-    // Prophecy page: clean, full-statue illumination (no narrow top-down Landing cutoff)
+    // Prophecy page: full-statue illumination covering the statue even as it rises on the Prophecy drum
     if (document.body.classList.contains('prophecy')) {
-      apply(W.hemi, { intensity: .16 });
-      apply(W.key.target.position, { y: 62 });
-      apply(W.key, { intensity: 10.5, angle: THREE.MathUtils.degToRad(18), penumbra: .72 });
-      if (W.topKey) apply(W.topKey, { intensity: 0 });
+      apply(W.hemi, { intensity: .18 });
+      apply(W.key.target.position, { y: 88 });
+      apply(W.key, { intensity: 12.0, angle: THREE.MathUtils.degToRad(24), penumbra: .78 });
+      if (W.topKey) {
+        apply(W.topKey, { intensity: 2.6, angle: THREE.MathUtils.degToRad(15) });
+        apply(W.topKey.target.position, { y: 135 });
+      }
       return;
     }
     // Inspecting a specific section (focus or timeline scrub): aim & boost spotlight cleanly onto that section so lower metals read clearly
