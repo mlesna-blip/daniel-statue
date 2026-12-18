@@ -3,7 +3,7 @@ import { installEve36 } from './eve36.js?v=20261218zig1';
 import { installEve37 } from './eve37.js?v=20261218zig1';
 import { createPresenter } from './presenter.js?v=20261218zig1';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261218zig1';
+import { createWorld } from './scene.js?v=20261218rim1';
 import { makeMaterials } from './statue.js?v=20261218zig1';
 import { loadStatue } from './statueGLB.js?v=20261218zig1';
 import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261218zig1';

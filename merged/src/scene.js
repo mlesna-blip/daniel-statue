@@ -125,7 +125,7 @@ export function createWorld(container) {
   key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.00012; key.shadow.normalBias = .04; key.shadow.radius = 6; key.shadow.camera.near = 80; key.shadow.camera.far = 600; scene.add(key);
   // overhead crown/head accent (active subtly in Assembled hero view, rises & strengthens in Exploded view)
   const topKey = new THREE.SpotLight(0xffe2b8, lightBase.topKeyI, 0, lightBase.topKeyA, .95, 0); topKey.position.set(-35, 310, 130); topKey.target.position.set(0, lightBase.topKeyTY, 4); scene.add(topKey, topKey.target);
-  const rim = new THREE.DirectionalLight(0xff8a40, .9); rim.position.set(120, 40, -200); scene.add(rim);           // city fire rim from behind
+  const rim = new THREE.DirectionalLight(0xff8a40, 1.65); rim.position.set(120, 40, -200); /* rim1: warm orange side rim .9 -> 1.65 (Victor: a bit more of the secondary rim) */ scene.add(rim);           // city fire rim from behind
   const rim2 = new THREE.DirectionalLight(0x6c6a90, .35); rim2.position.set(-150, 40, -100); scene.add(rim2);
   const impact = new THREE.PointLight(0xffd090, 0, 300, 1.5); impact.position.set(0, 10, 15); scene.add(impact);
 
