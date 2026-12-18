@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { SECTIONS } from './data.js?v=20261217eve44';
+import { SECTIONS } from './data.js?v=20261218tripo1';
 
 // GLB node name -> section id
 const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', legs: 'legs_iron', feet: 'feet_clay' };
@@ -9,7 +9,7 @@ const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', 
 const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xffffff, feet: 0xffffff }; // v10: metals are graded into the texture
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
 // v11: statue switcher. 'new' = v10 statue (default), 'classic' = the original v9 statue (unlockable), 'v11d' = the v11d design (open), 'v11f' = the v11f lamassu design (open)
-export const ASSET_V = '20261217eve44';
+export const ASSET_V = '20261218tripo1';
 const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
 export const STATUES = { new: { hd: 'models/statue_hd.glb', lod: 'models/statue_lod.glb', color: COLOR_NEW, fx: true }, classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_CLASSIC, fx: false },
   // v11d: Hunyuan 'v11d-A' design (griffin kilt), processed in /workspace/gt/v11d (same 5 nodes, 0..1 height -> 112 units; feet/legs/belly cuts on the v10 heights, belly/chest on the kilt's top edge; capped)
@@ -17,13 +17,15 @@ export const STATUES = { new: { hd: 'models/statue_hd.glb', lod: 'models/statue_
   // v11f: Hunyuan 'v11f take 1' (lamassu-style beard, tall cap, hands on chest), processed in /workspace/gt/v11f (same rig: feet/legs/belly on the v10 heights, belly/chest on the kilt top, gold head incl. the long beard; capped)
   v11f: { hd: 'models/statue_v11f_hd.glb', lod: 'models/statue_v11f_lod.glb', color: COLOR_NEW, fx: true },
   // v11o: Hunyuan 'v11o-2' (waist wings, hilt-style rod, ziggurat backer), processed in /workspace/gt/v11o (same rig + an unsliced 'backer_stone' node behind the figure)
-  v11o: { hd: 'models/statue_v11o_hd.glb', lod: 'models/statue_v11o_lod.glb', color: COLOR_NEW, fx: true } };
+  v11o: { hd: 'models/statue_v11o_hd.glb', lod: 'models/statue_v11o_lod.glb', color: COLOR_NEW, fx: true },
+  // v12: Tripo H3.5 Lamassu statue (smooth 3D contoured Boolean per-metal slicing, native 4K WebP PBR + brushed cast-metal cross-section caps)
+  v12: { hd: 'models/statue_v12_hd.glb', lod: 'models/statue_v12_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true } };
 // v23: rewards on. The Ziggurat (v11o, default) and The First Image (classic) are open; the other three unlock by play:
 //   v11f Lamassu = pass a quiz level · v11d Griffin = catch every number in the Number Codex · new Great Image = find all ten hidden wedge-signs.
 // localStorage 'dan2-unlock-<id>' = earned; 'dan2-unlock-all' = Shift+U override (toggle, for Victor). A locked saved choice falls back to the Ziggurat.
 export const UNLOCK_REQ = { v11f: 'quiz', v11d: 'codex', new: 'tablet' };
 export function isUnlocked(id) {
-  if (id === 'v11o' || id === 'classic') return true;
+  if (id === 'v12' || id === 'v11o' || id === 'classic') return true;
   try { return localStorage.getItem('dan2-unlock-all') === '1' || localStorage.getItem('dan2-unlock-' + id) === '1'; } catch (e) { return false; }
 }
 // earned: store it; announce (toast) only when it wasn't open before, unless quiet (progress that was already complete on load)
@@ -33,7 +35,7 @@ export function grantUnlock(id, quiet) {
   if (!had && !quiet) dispatchEvent(new CustomEvent('dan2-unlock', { detail: { id } }));
   return !had;
 }
-export function pickStatue(q) { const qp = q.get('statue'); if (qp && qp in STATUES) return qp; let id = (() => { try { return localStorage.getItem('dan2-statue'); } catch (e) { return null; } })() || 'v11o'; if (!(id in STATUES) || !isUnlocked(id)) id = 'v11o'; return id; }
+export function pickStatue(q) { const qp = q.get('statue'); if (qp && qp in STATUES) return qp; let id = (() => { try { return localStorage.getItem('dan2-statue'); } catch (e) { return null; } })() || 'v12'; if (!(id in STATUES) || !isUnlocked(id)) id = 'v12'; return id; }
 const TINT = { head: 0xffb84a, chest: 0xc8d4e6, belly: 0xd08040, legs: 0x8090a8, feet: 0xb06a3a };
 // v6: soft spotlight on one section. Everything outside the world-space band [uLo,uHi] sinks to a dark,
 // half-transparent silhouette; the boundary is warped by 3D noise so it never reads as a straight cut.
@@ -184,7 +186,7 @@ export async function loadStatue(envMap, mats, onProgress) {
       if (!o.isMesh) return;
       const isCap = /_cap$/.test(o.name) || (o.parent && /_cap$/.test(o.parent.name));
       if (isCap && q.has('nocaps')) return;
-      const sp = isCap ? splitCaps(o.geometry, o.matrixWorld, meta.id, nMid) : (q.has('nocaps') || hasCap) ? { body: o.geometry, caps: [] } : splitCaps(o.geometry, o.matrixWorld, meta.id);
+      const sp = S.nativeCaps ? { body: o.geometry, caps: [] } : isCap ? splitCaps(o.geometry, o.matrixWorld, meta.id, nMid) : (q.has('nocaps') || hasCap) ? { body: o.geometry, caps: [] } : splitCaps(o.geometry, o.matrixWorld, meta.id);
       if (isCap) { sp.caps.forEach(c => { const cm = capMaterial(meta.id, envMap); cm.color && cm.color.multiplyScalar(.35); cm.metalness = 0; cm.roughness = 1; cm.envMapIntensity = 0; softSpot(cm); capShader(cm); const k = new THREE.Mesh(c.geo, cm); k.scale.setScalar(s); k.position.y = -box.min.y * s; k.receiveShadow = true; k.name = 'cap_' + c.side; pivot.add(k); g.userData.mats.add(cm); g.userData.caps = (g.userData.caps || 0) + c.n; }); return; }
       const m = new THREE.Mesh(sp.body, o.material.clone());
       m.applyMatrix4(o.matrixWorld); m.position.multiplyScalar(s); m.scale.multiplyScalar(s);
