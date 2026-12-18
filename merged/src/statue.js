@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { SECTIONS } from './data.js?v=20261217eve43';
-import { bandsHeight, bullHeight, hammeredHeight, pbrSet, clayMaps, rnd } from './textures.js?v=20261217eve43';
+import { SECTIONS } from './data.js?v=20261217eve44';
+import { bandsHeight, bullHeight, hammeredHeight, pbrSet, clayMaps, rnd } from './textures.js?v=20261217eve44';
 
 // ---------- Materials (tweak looks here) ----------
 export function makeMaterials(envMap) {

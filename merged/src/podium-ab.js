@@ -5,15 +5,15 @@ import * as THREE from 'three';
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
 // eve38: Spanish / Portuguese ring texts, same mechanism as Russian
 const LANG_LAT = ['es', 'pt', 'fr'].includes(window.__LANG) ? window.__LANG : null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261217eve43')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261217eve43', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
-else if (LANG_LAT) { try { RU = (await import(`./podium-${LANG_LAT}.js?v=20261217eve43`)).RING; window.__latGlyphs = await fetch(new URL('./glyphs-lat.json?v=20261217eve43', import.meta.url)).then(r => r.json()); } catch (e) { console.warn(LANG_LAT + ' ring', e); } }
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261217eve44')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261217eve44', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+else if (LANG_LAT) { try { RU = (await import(`./podium-${LANG_LAT}.js?v=20261217eve44`)).RING; window.__latGlyphs = await fetch(new URL('./glyphs-lat.json?v=20261217eve44', import.meta.url)).then(r => r.json()); } catch (e) { console.warn(LANG_LAT + ' ring', e); } }
 const ERAS = { ru: ['н. э.', 'до н. э.', 'сегодня', 'СЕГОДНЯ'], es: ['d. C.', 'a. C.', 'hoy', 'HOY'], pt: ['d.C.', 'a.C.', 'hoje', 'HOJE'], fr: ['apr. J.-C.', 'av. J.-C.', 'aujourd’hui', 'AUJOURD’HUI'] }[window.__LANG] || ['н. э.', 'до н. э.', 'сегодня', 'СЕГОДНЯ']; /* eve38 */
 const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, `$1 ${ERAS[0]}`).replace(/\bBC\b/g, ERAS[1]).replace(/\btoday\b/, ERAS[2]).replace(/\bTODAY\b/, ERAS[3]));
 // eve21: writing on the wall right at 539 (end of Babylon), Cyrus Cylinder (538 decree) just after it, the 457 decree scroll centred on 457, the Daniel 8 goat on 331
 const STONE_UP = 1.7; // eve21: the Stone section's title, verses, text line and dotted line move up together so its dotted line matches the other sections (6.9)
 const NOW = window.__pmNow = Math.max(new Date().getFullYear(), 2027); // eve21: the present-day stop is this year, never earlier than 2027
 const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -548, 3.1], ['persia', -523, 2.2], ['ram', -483, 3.0], ['scroll', -457, 1.9], ['goat', -333, 2.8], ['alexander', -297, 2.9], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261217eve43'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261217eve44'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -252,7 +252,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261217eve43', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261217eve44', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
