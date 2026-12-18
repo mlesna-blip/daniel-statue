@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { createMap } from './map.js?v=20261218tripo1';
-import { createDrone } from './audio.js?v=20261218tripo1';
+import { createMap } from './map.js?v=20261218light1';
+import { createDrone } from './audio.js?v=20261218light1';
 
 // Per-era mood: fog tint, ambient tint, key-light temperature. Everything stays dark and fire-lit.
 const MOOD = {
@@ -18,7 +18,7 @@ const CONF = { high: 'Well attested', medium: 'Attested, date debated', debated:
 
 export async function createHistory({ world, statue, director, params }) {
   const map = await createMap(world, { lite: statue.lite });
-  const evidence = await fetch('data/evidence.json?v=20261218tripo1').then(r => r.json()).catch(() => ({}));
+  const evidence = await fetch('data/evidence.json?v=20261218light1').then(r => r.json()).catch(() => ({}));
   const { events } = map; const N = events.length;
   const { hemi, key } = world;
   const base = { hemiC: hemi.color.clone(), hemiI: hemi.intensity, keyC: key.color.clone(), keyI: key.intensity, keyA: key.angle, keyP: key.penumbra, keyTY: key.target.position.y };
@@ -196,17 +196,20 @@ export async function createHistory({ world, statue, director, params }) {
     setTimeout(() => {
       q('.c-era').textContent = `${e.era} · ${PART[e.metal]}`;
       q('.c-date').textContent = e.date; try { const st = document.getElementById('ev-strip'); if (st) st.textContent = (e.date || '') + ' · ' + (e.title || ''); } catch (er) {}; q('.c-title').textContent = e.title; const gl = api.guideLine && api.guideLine(idx); q('.c-body').textContent = gl ? gl.text : e.text; q('.c-body').dataset.who = gl ? gl.who : ''; q('.c-verse').textContent = e.verse;
-      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg?v=20261218tripo1`; img.alt = `Relief: ${e.title}`;
+      const img = q('.c-relief img'); img.src = `data/reliefs/relief_${String(idx).padStart(2, '0')}.jpg?v=20261218light1`; img.alt = `Relief: ${e.title}`;
       const x = evidence[String(e.year)]; q('.ev-btn').style.display = x ? '' : 'none'; q('.conf').textContent = x ? '· ' + (CONF[x.confidence] || '') : '';
       card.dataset.metal = e.metal; api.onCardFill && api.onCardFill(idx, card, e); void card.offsetWidth; card.classList.add('on'); if (matchMedia('(max-width:600px)').matches && !window.__sheetClosed) card.classList.add('sheet-on');
       q('.h-year .y').textContent = e.date; q('.h-year .t').textContent = e.title; root.dataset.metal = e.metal;
     }, (st.active ? 350 : 0) + (roarLead ? ROAR_CARD : 0)); /* eve16: when a beast rises (and roars) the card follows the roar */
     root.querySelectorAll('.mark').forEach((m, k) => { m.classList.toggle('on', k <= idx); m.classList.toggle('cur', k === idx); });
-    // statue: the kingdom on the map glows, the other sections sink into shadow
-    director.list.forEach(sec => gsap.to(sec.userData, { hl: sec.name === e.metal ? 1.4 : 0, dim: sec.name === e.metal ? 0 : 1, duration: 1.4, overwrite: 'auto' }));
-    const m = MOOD[e.metal]; gsap.to(world.scene.fog.color, { ...hex(m.fog), duration: 2.5 });
-    gsap.to(hemi.color, { ...hex(m.hemi), duration: 2.5 }); gsap.to(key.color, { ...hex(m.key), duration: 2.5 });
-    gsap.to(map.uniforms.uAmb.value, { x: m.amb[0], y: m.amb[1], z: m.amb[2], duration: 2.5 });
+    // statue: ONLY the active empire's metal section lights up; all other sections sink into shadow
+    director.list.forEach(sec => {
+      gsap.killTweensOf(sec.userData, 'hl,dim');
+      gsap.to(sec.userData, { hl: sec.name === e.metal ? 1.4 : 0, dim: sec.name === e.metal ? 0 : 1, duration: 1.2, overwrite: 'auto' });
+    });
+    const m = MOOD[e.metal]; gsap.to(world.scene.fog.color, { ...hex(m.fog), duration: 2.0, overwrite: 'auto' });
+    gsap.to(hemi.color, { ...hex(m.hemi), duration: 2.0, overwrite: 'auto' }); gsap.to(key.color, { ...hex(m.key), duration: 2.0, overwrite: 'auto' });
+    gsap.to(map.uniforms.uAmb.value, { x: m.amb[0], y: m.amb[1], z: m.amb[2], duration: 2.0, overwrite: 'auto' });
     drone.setEra(e.metal); if (prevMetal === e.metal) drone.event();
     // Idle (paused) speak only — while playing, dwell/requestSpeak is the sole owner.
     // Skip during enter autoplay window so enter→showEvent and enter→play cannot double-fire.
@@ -215,10 +218,14 @@ export async function createHistory({ world, statue, director, params }) {
     }
     root.querySelectorAll('.band').forEach(b => b.classList.toggle('cur', b.dataset.m === e.metal));
     { const b = root.querySelector('.band.cur'), g = root.querySelector('.tl-glow'); if (b && g) { const l = parseFloat(b.style.left), w = parseFloat(b.style.width), gw = Math.max(w + 10, 17); g.style.left = (l + w / 2 - gw / 2) + '%'; g.style.width = gw + '%'; g.dataset.m = e.metal; g.classList.add('on'); } }
-    // v6: tight spotlight on the active section
-    const sec = statue.sections[e.metal]; activeSec = sec;
-    const cy = (sec.userData.home.y) * statue.root.scale.y + statue.root.position.y;
-    gsap.to(key.target.position, { y: cy, duration: 2 }); gsap.to(key, { angle: THREE.MathUtils.degToRad(e.metal === 'legs' ? 9 : 7.5), penumbra: 1, duration: 2 });
+    // v6: tight spotlight on the active section (boost lower metals slightly so iron/clay read clearly)
+    const curStatue = director.statue || statue;
+    const sec = curStatue.sections[e.metal]; activeSec = sec;
+    const cy = (sec.userData.home.y) * curStatue.root.scale.y + curStatue.root.position.y;
+    const lower = e.metal === 'legs' || e.metal === 'feet';
+    gsap.to(key.target.position, { y: cy, duration: 1.8, overwrite: 'auto' });
+    gsap.to(key, { intensity: lower ? 9.5 : 8.2, angle: THREE.MathUtils.degToRad(e.metal === 'legs' ? 9.5 : 8), penumbra: 1, duration: 1.8, overwrite: 'auto' });
+    if (world.topKey) gsap.to(world.topKey, { intensity: 0, duration: 1.0, overwrite: 'auto' });
     if (prevMetal !== e.metal) st.coT = performance.now();
     if (prevMetal && prevMetal !== e.metal && st.active && st.intro >= 1 && !st.free && !params.has('pull')) {
       gsap.killTweensOf(st, 'pull'); gsap.timeline().to(st, { pull: 1, duration: 2.6, ease: 'power2.inOut' }).to(st, { pull: 0, duration: 3.4, ease: 'power2.inOut' }, '+=2.6'); /* v26: slower rise, a longer linger on the new kingdom (title readable), then a slower descent to the map as the title fades */
@@ -231,7 +238,7 @@ export async function createHistory({ world, statue, director, params }) {
     st.active = true; document.body.classList.add('history'); director.historyMode = true; director.ui.hidePanel(); root.classList.add('on'); hideCaps(true);
     window.__sheetClosed = false; st._coIntro = false; curEv = -1; api.spokenAt = null; clearTimeout(api._narrT); api._narrTok++;
     setFree(params.has('free') && instant); setS(st.s);
-    gsap.to(hemi, { intensity: .16, duration: 1.5 }); gsap.to(key, { intensity: 7.5, duration: 1.5 });
+    gsap.to(hemi, { intensity: .15, duration: 1.5, overwrite: 'auto' });
     if (instant) statue.root.scale.setScalar(HS); else gsap.to(statue.root.scale, { x: HS, y: HS, z: HS, duration: 2.5, ease: 'power2.inOut' });
     if (!instant && !params.has('intro')) { st.intro = 0; world.camera.position.copy(INTRO_CAM.pos); world.controls.target.copy(INTRO_CAM.target); gsap.to(st, { intro: 1, duration: 6.5, ease: 'power2.inOut', delay: .8 }); }
     else if (params.has('intro')) { st.intro = +params.get('intro'); }
@@ -254,11 +261,9 @@ export async function createHistory({ world, statue, director, params }) {
   function exit() {
     gsap.to(map.uniforms.uPlain, { value: 1, duration: 1.4, ease: 'sine.inOut', overwrite: true }); // eve9: back to the plain dim map
     clearTimeout(api._autoplayT); api._autoplayT = null; api._autoplayPending = false; pause(); closeEvidence(); gsap.killTweensOf(st); st.active = false; st.intro = 1; document.body.classList.remove('history'); director.historyMode = false; root.classList.remove('on'); hideCaps(false); setFree(false); world.controls.enabled = true;
-    director.list.forEach(sec => gsap.to(sec.userData, { hl: 0, dim: 0, duration: .8, overwrite: 'auto' })); director.assemble(); drone.mute();
-    
-    gsap.to(world.scene.fog.color, { ...hex(NORMAL_FOG), duration: 1.5 }); gsap.to(hemi.color, { ...hex(base.hemiC.getHex()), duration: 1.5 }); gsap.to(key.color, { ...hex(base.keyC.getHex()), duration: 1.5 });
-    gsap.to(hemi, { intensity: base.hemiI, duration: 1.5 }); gsap.to(key, { intensity: base.keyI, angle: base.keyA, penumbra: base.keyP, duration: 1.5 }); gsap.to(key.target.position, { y: base.keyTY, duration: 1.5 });
-    gsap.to(statue.root.scale, { x: 1, y: 1, z: 1, duration: 1.5 }); activeSec = null;
+    gsap.killTweensOf(key); gsap.killTweensOf(key.target.position); gsap.killTweensOf(hemi); gsap.killTweensOf(world.topKey);
+    director.clearHighlight(false); director.assemble(); drone.mute();
+    gsap.to((director.statue || statue).root.scale, { x: 1, y: 1, z: 1, duration: 1.5, overwrite: 'auto' }); activeSec = null;
     director.ui.root.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.act === 'assembled'));
   }
 

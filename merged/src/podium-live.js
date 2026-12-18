@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261218tripo1';
+const V = '20261218light1';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -270,7 +270,7 @@ function tick(now) {
     if (PM.wantEnter) { if (hist && hist.active) PM.wantEnter = false; else if (hRise <= 0) { enter(); } }
     if (!on && D.state !== 'assembled') { hRise = 0; ab.histEnd(); }
     if (PM.active) { hRise = 0; ab.histEnd(); } else if (hRise > 0 || ab.hist.on) { const m = hist && hist.metal; if (m) hMid = HMAP[m] || hMid; ab.histApply(ease(hRise), hMid, dt); } }
-  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; try { (D.list || []).forEach(s => { s.userData.hl = 0; s.userData.dim = 0; }); eraHeld = null; if (darkBase) { world.mood.level = darkBase.mood; world.renderer.toneMappingExposure = darkBase.exp; darkBase = null; } darkK = 0; duckMul = 1; } catch (e) { } /* eve37: the Statue comes back fully lit, at its normal exposure */ ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
+  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; try { eraHeld = null; litFade = false; const otherOwns = !!(window.history3d && window.history3d.active) || !!window.__presenter || (D.hasActiveHighlight && D.hasActiveHighlight()); if (!otherOwns && D.clearHighlight) D.clearHighlight(true); if (darkBase) { world.mood.level = darkBase.mood; world.renderer.toneMappingExposure = darkBase.exp; darkBase = null; } darkK = 0; duckMul = 1; } catch (e) { } ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
   if (PM.active) hideChrome();
   // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
   if (hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; } } else histMetal = null; // eve9: the History roar now fires from the 'beast:rise' event (below), exactly when each beast starts to come up
@@ -494,9 +494,14 @@ const darkTick = () => { /* eve12: AD 31 - darkness falls: braziers, ring/scene 
   if (darkK > 0 && !darkBase) darkBase = { mood: w.mood.level, exp: w.renderer.toneMappingExposure };
   if (darkBase) { w.mood.level = darkBase.mood * (1 - .97 * darkK); w.renderer.toneMappingExposure = darkBase.exp * (1 - .86 * darkK); duckMul = 1 - (ad31 ? .92 : .45) * darkK; if (darkK === 0) { w.mood.level = darkBase.mood; w.renderer.toneMappingExposure = darkBase.exp; duckMul = 1; darkBase = null; } }
   /* eve14: camera shake removed */ };
-const _lit = () => { requestAnimationFrame(_lit); darkTick(); if (!PM.active && !litFade && !(D.list || []).some(s => (s.userData.hl || 0) > 0 || (s.userData.dim || 0) > 0)) return; /* eve37: outside Prophecy any leftover kingdom highlight / dim keeps easing back to zero (it could stick with only the head lit) */
+const _lit = () => { requestAnimationFrame(_lit); darkTick();
+  if (!PM.active) {
+    // Only ease out Prophecy's own highlight right after leave(); NEVER fight History, Presenter, or The Statue's timeline highlight!
+    if (!litFade) return;
+    if ((window.history3d && window.history3d.active) || window.__presenter || (D.hasActiveHighlight && D.hasActiveHighlight())) { litFade = false; eraHeld = null; return; }
+  }
   { const kw = PM.active && state.s > .5 && state.year >= -605 && state.year < 2050 ? ab.kingAt(state.year).id : null; if (!kw) eraHeld = null; else if (!rot.tw || !eraHeld) eraHeld = kw; }
-  const want = eraHeld ? SECMAP[eraHeld] || null : null; let busy = false;
+  const want = PM.active && eraHeld ? SECMAP[eraHeld] || null : null; let busy = false;
   (D.list || []).forEach(sec => { const u = sec.userData, th = want && sec.name === want ? 1.4 : 0, td = want ? (sec.name === want ? 0 : 1) : 0; u.hl = (u.hl || 0) + (th - (u.hl || 0)) * .06; u.dim = (u.dim || 0) + (td - (u.dim || 0)) * .06; if (Math.abs(th - u.hl) > .01 || Math.abs(td - u.dim) > .01) busy = true; else { u.hl = th; u.dim = td; } });
   litFade = !PM.active && busy; };
 requestAnimationFrame(_lit);
@@ -510,7 +515,7 @@ function enter() { if (PM.active) return; const H3 = window.history3d;
   if (D.state !== 'assembled') { try { D.assemble(); } catch (e) { } }
   PM.active = true; PM.leaving = null; mountPP(); markStop(); ab.resume(); ui.style.display = ''; document.body.classList.add('prophecy'); hideChrome(); D.ui.setMode('prophecy'); lastKey = '';
   RISE.total = 5.2; arrived = null; wantIntro = true; setMode(true); }
-function leave(next) { PM.wantEnter = false; if (!PM.active) { next && next(); return; } PM.active = false; introClose(); closeCard(); state.playing = false; setPlay(false); unmountPP(); litFade = true;
+function leave(next) { PM.wantEnter = false; if (!PM.active) { next && next(); return; } PM.active = false; eraHeld = null; introClose(); closeCard(); state.playing = false; setPlay(false); unmountPP(); litFade = true;
   setMode(false); /* eve8: lowering uses the same 5.2 s, easing and staggered group delays as raising (was 1.6 s and a flat, un-staggered 'simple' drop) */ PM.leaving = next || (() => { }); }
 document.addEventListener('click', e => { if (!PM.active) return; const b = e.target.closest && e.target.closest('#ui .modes button'); if (!b || b.dataset.act === 'prophecy') return;
   e.stopPropagation(); e.preventDefault(); leave(() => b.click()); }, true);

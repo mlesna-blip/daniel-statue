@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218tripo1';
-import { STATUE_FX } from './statueGLB.js?v=20261218tripo1';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218light1';
+import { STATUE_FX } from './statueGLB.js?v=20261218light1';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -17,7 +17,7 @@ const EXPLODE = { feet: [0, 0], legs: [7, 1.5], belly: [17, 3], chest: [29, 4.5]
 export class Director {
   constructor(ctx) {
     Object.assign(this, ctx); // camera, controls, statue, mats, shards, stone, mountain, world, ui
-    this.state = 'assembled'; this.base = 'assembled'; this.focused = null; this.toesOpen = false; this.tl = null;
+    this.state = 'assembled'; this.base = 'assembled'; this.focused = null; this.hlIdx = -1; this.toesOpen = false; this.tl = null;
     this.fx = { shatter: 0, mountain: 0, flash: 0, shake: 0, punch: 0 };
     this.list = SECTIONS.map(s => this.statue.sections[s.id]);
   }
@@ -31,16 +31,76 @@ export class Director {
       if (instant) { m.opacity = v; done(); } else gsap.to(m, { opacity: v, duration: .9, overwrite: 'auto', onComplete: done });
     });
   }
+  hasActiveHighlight() {
+    return this.hlIdx >= 0 && this.hlIdx < 5;
+  }
+  clearHighlight(instant) {
+    this.hlIdx = -1;
+    this.list.forEach(sec => {
+      gsap.killTweensOf(sec.userData, 'hl,dim');
+      if (instant) { sec.userData.hl = 0; sec.userData.dim = 0; }
+      else gsap.to(sec.userData, { hl: 0, dim: 0, duration: .65, overwrite: 'auto' });
+    });
+    if (instant) STATUE_FX.uDim.value = 0;
+    try { window.__onClearHL && window.__onClearHL(); } catch (e) {}
+  }
+  syncLighting(instant) {
+    const W = this.world;
+    if (!W || !W.key || this.historyMode || this.state === 'stone') return;
+    const B = W.lightBase || { hemiHex: 0x3a3440, hemiI: .12, keyHex: 0xffd8aa, keyI: 12.5, keyA: THREE.MathUtils.degToRad(14.5), keyP: .88, keyTY: 92, topKeyI: 2.4, topKeyA: THREE.MathUtils.degToRad(11), topKeyTY: 104, fogHex: 0x040302 };
+    const dur = instant ? 0 : 1.4;
+    const apply = (obj, vars) => {
+      if (!obj) return;
+      if (instant) { gsap.killTweensOf(obj); gsap.set(obj, vars); }
+      else gsap.to(obj, { duration: dur, ease: 'power2.inOut', overwrite: 'auto', ...vars });
+    };
+    const hc = new THREE.Color(B.hemiHex), kc = new THREE.Color(B.keyHex), fc = new THREE.Color(B.fogHex);
+    apply(W.hemi, { intensity: B.hemiI });
+    apply(W.hemi.color, { r: hc.r, g: hc.g, b: hc.b });
+    apply(W.key.color, { r: kc.r, g: kc.g, b: kc.b });
+    if (W.scene && W.scene.fog) apply(W.scene.fog.color, { r: fc.r, g: fc.g, b: fc.b });
+    // Inspecting a specific section (focus or timeline scrub): aim & boost spotlight cleanly onto that section so lower metals read clearly
+    const activeSec = this.focused || (this.hlIdx >= 0 && this.hlIdx < 5 ? this.list[this.hlIdx] : null);
+    if (activeSec) {
+      const sc = activeSec.parent ? activeSec.parent.scale.y : 1;
+      const py = activeSec.parent ? activeSec.parent.position.y : 0;
+      const cy = this.homeOf(activeSec).y * sc + py;
+      const lower = activeSec.name === 'legs' || activeSec.name === 'feet';
+      apply(W.key.target.position, { y: cy });
+      apply(W.key, { intensity: lower ? 12.2 : 11.5, angle: THREE.MathUtils.degToRad(lower ? 12.5 : 11.5), penumbra: .85 });
+      if (W.topKey) {
+        const upper = activeSec.name === 'head' || activeSec.name === 'chest';
+        apply(W.topKey, { intensity: upper ? B.topKeyI : 0, angle: B.topKeyA });
+        apply(W.topKey.target.position, { y: upper ? cy + 8 : B.topKeyTY });
+      }
+      return;
+    }
+    // Exploded view: head rises ~43 units, widen cone & lift topKey
+    if (this.base === 'exploded') {
+      apply(W.key.target.position, { y: 82 });
+      apply(W.key, { intensity: 11.5, angle: THREE.MathUtils.degToRad(21), penumbra: .72 });
+      if (W.topKey) {
+        apply(W.topKey, { intensity: 3.4, angle: THREE.MathUtils.degToRad(13) });
+        apply(W.topKey.target.position, { y: 150 });
+      }
+      return;
+    }
+    // Default Assembled hero view: dramatic top-down spotlight (head & chest bright, legs & feet moodier)
+    apply(W.key.target.position, { y: B.keyTY });
+    apply(W.key, { intensity: B.keyI, angle: B.keyA, penumbra: B.keyP });
+    if (W.topKey) {
+      apply(W.topKey, { intensity: B.topKeyI, angle: B.topKeyA });
+      apply(W.topKey.target.position, { y: B.topKeyTY });
+    }
+  }
   arrange(mode, instant) {
     this.base = mode; this.state = mode;
+    this.clearHighlight(instant);
     this.list.forEach((sec, i) => { const p = this.homeOf(sec, mode); this.tw(sec.position, { x: p.x, y: p.y, z: p.z, duration: 1.6, delay: instant ? 0 : (mode === 'exploded' ? i * .06 : (4 - i) * .05) }, instant); this.tw(sec.rotation, { y: 0 }, instant); this.setOpacity(sec, 1, instant); });
     this.tw(this.mats.seam, { opacity: 0, duration: 1.2 }, instant);
     this.camTo(mode === 'exploded' ? CAMS.exploded : CAMS.hero, instant);
     const bk = this.statue.backer; if (bk) { bk.visible = true; this.tw(bk.position, { z: mode === 'exploded' ? -6 : 0, duration: 1.6 }, instant); }  // v11o: the ziggurat backer stays put, easing back a touch
-    // v11h: in Exploded the head rises ~43 units out of the key's cone: aim the key higher, widen it a touch and fade in a top light
-    const W = this.world; if (W && W.key && !this.historyMode) { const ex = mode === 'exploded';
-      this.tw(W.key.target.position, { y: ex ? 82 : 52, duration: 1.6 }, instant); this.tw(W.key, { angle: THREE.MathUtils.degToRad(ex ? 21 : 17), duration: 1.6 }, instant);
-      if (W.topKey) this.tw(W.topKey, { intensity: ex ? 3.2 : 0, duration: 1.6 }, instant); }
+    this.syncLighting(instant);
     this.ui.setMode(mode); this.ui.hidePanel();
   }
   assemble(instant) { if (this.state === 'stone') return this.reset(instant); if (this.focused) this.unfocus(true); this.arrange('assembled', instant); }
@@ -49,6 +109,7 @@ export class Director {
   focus(sec, instant) {
     if (this.state === 'stone') return;
     if (this.focused && this.focused !== sec) this.unfocus(true);
+    this.clearHighlight(instant);
     this.state = 'focus'; this.focused = sec; this.controls.autoRotate = false;
     const cam = this.camera, home = this.homeOf(sec), r = sec.userData.radius;
     if (!this._camBack) this._camBack = { pos: cam.position.toArray(), target: this.controls.target.toArray() };
@@ -62,6 +123,7 @@ export class Director {
     this.camTo({ pos: camP.toArray(), target: [C.x - side.x * r * .3, C.y, C.z - side.z * r * .3] }, instant, 1.6);
     this.list.forEach(o => this.setOpacity(o, o === sec ? 1 : .55, instant));
     this.tw(this.mats.seam, { opacity: 0, duration: .6 }, instant);
+    this.syncLighting(instant);
     if (location.search.includes('debug')) console.log('FOCUS', sec.name, JSON.stringify(C), sec.userData.radius, JSON.stringify(sec.userData.home));
     this.ui.showPanel(sec.userData, { focus: true, toes: sec.name === 'feet' && sec.userData.toes.length > 0 }); this.ui.setMode('focus');
   }
@@ -72,7 +134,7 @@ export class Director {
     this.list.forEach(o => this.setOpacity(o, 1, instant));
     this.tw(this.mats.seam, { opacity: 0 }, instant);
     if (this._camBack && !this.historyMode) this.camTo({ pos: this._camBack.pos, target: this._camBack.target }, instant, 1.4); this._camBack = null;
-    this.focused = null; this.state = this.base; this.ui.hidePanel(); this.ui.setMode(this.base);
+    this.focused = null; this.state = this.base; this.clearHighlight(instant); this.syncLighting(instant); this.ui.hidePanel(); this.ui.setMode(this.base);
   }
   // Ten toes sub-explode: toes fan out, and their iron and clay segments pull apart ("they shall not cleave one to another").
   toggleToes(open = !this.toesOpen, instant) {
@@ -86,9 +148,14 @@ export class Director {
     this.ui.setToes(open);
   }
   highlight(idx) {
-    this.list.forEach((sec, i) => gsap.to(sec.userData, { hl: i === idx ? 1 : 0, dim: idx < 5 && i !== idx ? .85 : 0, duration: .6, overwrite: 'auto' }));
+    this.hlIdx = idx >= 0 && idx < 5 ? idx : -1;
+    this.list.forEach((sec, i) => {
+      gsap.killTweensOf(sec.userData, 'hl,dim');
+      gsap.to(sec.userData, { hl: i === idx ? 1 : 0, dim: idx >= 0 && idx < 5 && i !== idx ? .85 : 0, duration: .6, overwrite: 'auto' });
+    });
+    this.syncLighting(false);
     if (this.state === 'focus') return;
-    this.ui.showPanel(idx < 5 ? this.list[idx].userData : STONE, { focus: false, stone: idx === 5 });
+    if (idx < 6) this.ui.showPanel(idx < 5 ? this.list[idx].userData : STONE, { focus: false, stone: idx === 5 });
   }
 
   playStone(seek = null) {
@@ -119,9 +186,10 @@ export class Director {
   reset(instant, keepUI) {
     if (this.tl) { this.tl.kill(); this.tl = null; }
     Object.assign(this.fx, { shatter: 0, mountain: 0, flash: 0, shake: 0, punch: 0 }); this.world.skyMat.uniforms.uStorm.value = 1;
-    this.stone.visible = false; this.mountain.visible = false; this.controls.enabled = true; { const key = this.world.key; if (key && key.userData.i0 != null) key.intensity = key.userData.i0; }
+    this.stone.visible = false; this.mountain.visible = false; this.controls.enabled = true;
     if (this.focused) this.unfocus(true); if (this.toesOpen) this.toggleToes(false, true);
-    this.list.forEach(s => { s.visible = true; s.userData.hl = 0; s.userData.dim = 0; }); if (this.statue.backer) this.statue.backer.visible = true;
+    this.clearHighlight(true);
+    this.list.forEach(s => { s.visible = true; }); if (this.statue.backer) this.statue.backer.visible = true;
     this.state = 'assembled';
     if (!keepUI) { this.arrange('assembled', instant); this.ui.setCaption(''); this.ui.setScrub(0, false); }
     else { this.base = 'assembled'; this.list.forEach(sec => { sec.position.copy(sec.userData.home); sec.rotation.y = 0; this.setOpacity(sec, 1, true); }); this.mats.seam.opacity = 0; }
@@ -140,9 +208,16 @@ export class Director {
     // v10: the silver section's raised hand reaches the crown's height; clamp its band so it lights with the silver
     { const ch = this.statue.sections.chest, bd = ch && ch.userData.band; if (bd) { const by = ch.parent.getWorldPosition(this._v || (this._v = new THREE.Vector3())).y, sc = ch.parent.scale.y, top = by + bd[1] * sc - 9 * sc + (ch.position.y - ch.userData.home.y) * sc; ch.userData.mats.forEach(m => { if (m.userData.fxU) m.userData.fxU.uYMax.value = top; }); } }
     { const hw = document.body.classList.contains('history') ? 1 : 0; this._hs = (this._hs || 0) + (hw - (this._hs || 0)) * Math.min(1, dt * 2); } const hs = this._hs; // v11 fb: softer, broader highlights in history mode
-    this.list.forEach(sec => { const u = sec.userData; u.hv = (u.hv || 0) + ((u.hover || 0) - (u.hv || 0)) * Math.min(1, dt * 6); const e = (u.hl * .32 + u.hv * .3) * (1 - .4 * hs), dm = 1; u.mats.forEach(m => {
+    // Dramatic top-down chiaroscuro envMap falloff on default full-statue Assembled view (blends smoothly to uniform 1.0 when inspecting, exploded, or in History/Prophecy/Presenter)
+    const heroGradWant = (!this.historyMode && !document.body.classList.contains('prophecy') && !window.__presenter && this.state === 'assembled' && !this.focused && dimMax < .02) ? 1 : 0;
+    this._hg = (this._hg === undefined ? heroGradWant : this._hg) + (heroGradWant - (this._hg === undefined ? heroGradWant : this._hg)) * Math.min(1, dt * 4);
+    const hg = this._hg;
+    const HERO_ENV = { head: 1.08, chest: 1.0, belly: .86, legs: .60, feet: .48 };
+    this.list.forEach(sec => { const u = sec.userData; u.hv = (u.hv || 0) + ((u.hover || 0) - (u.hv || 0)) * Math.min(1, dt * 6); const e = (u.hl * .32 + u.hv * .3) * (1 - .4 * hs), dm = 1;
+      const gMul = 1 + ((HERO_ENV[sec.name] ?? 1) - 1) * hg;
+      u.mats.forEach(m => {
       if (!m.userData.c0) { m.userData.c0 = m.color.clone(); m.userData.e0 = m.envMapIntensity; m.userData.r0 = m.roughness; }
-      if ('emissiveIntensity' in m) m.emissiveIntensity = e; m.color.copy(m.userData.c0).multiplyScalar(dm); m.envMapIntensity = m.userData.e0 * (.25 + .75 * dm) * (1 - .45 * hs); if (m.userData.r0 !== undefined) m.roughness = m.userData.r0 + .2 * hs; }); });
+      if ('emissiveIntensity' in m) m.emissiveIntensity = e; m.color.copy(m.userData.c0).multiplyScalar(dm); m.envMapIntensity = m.userData.e0 * (.25 + .75 * dm) * (1 - .45 * hs) * gMul; if (m.userData.r0 !== undefined) m.roughness = m.userData.r0 + .2 * hs; }); });
     if (this.state === 'stone') {
       this.shards.update(fx.shatter);
       this.list.forEach(sec => { sec.visible = !(fx.shatter > this.shards.delays[sec.name] + .03); });
@@ -151,7 +226,7 @@ export class Director {
       if (this.mountain.userData.grow) { this.mountain.userData.grow.value = m; const w = 760 * (.62 + .38 * THREE.MathUtils.smoothstep(m, 0, .7)); this.mountain.scale.set(w, 250, w); } /* eve31: wider (760) so its outer edge stays out of frame */ /* eve30: the rock massif rises out of the ground (shader uGrow); footprint widens a little as it grows */
       else this.mountain.scale.set(460 * m + .001, 260 * THREE.MathUtils.smoothstep(m, 0, .85) + .001, 460 * m + .001);
       { const k = THREE.MathUtils.smoothstep(m, 0, .32); this.stone.visible = m < .32; if (m > 0) { this.stone.scale.setScalar(1 + k * 5); this.stone.position.y = 7.4 - k * 46; } } /* eve31: the stone swells and sinks into the rising peak instead of vanishing */
-      { const key = this.world.key; if (key) { if (key.userData.i0 == null) key.userData.i0 = key.intensity; key.intensity = key.userData.i0 * (1 - THREE.MathUtils.smoothstep(m, 0, .25)); } } /* eve31: the statue's key spot would paint a round pool on the mountain - it fades out as the mountain rises */ this.debris && this.debris.update(fx.shatter);
+      { const key = this.world.key; if (key) { const i0 = (this.world.lightBase && this.world.lightBase.keyI) || 12.5; key.intensity = i0 * (1 - THREE.MathUtils.smoothstep(m, 0, .25)); } } /* eve31: the statue's key spot would paint a round pool on the mountain - it fades out as the mountain rises */ this.debris && this.debris.update(fx.shatter);
       this.world.impact.intensity = fx.flash * 900; this.world.bloom.strength = .55 + fx.flash * 1.6 + m * .2;
       this.ui.setFlash(fx.flash);
       const time = this.tl ? this.tl.time() : 0; let cap = null; for (const c of CAPTIONS) if (time >= c[0]) cap = c;
