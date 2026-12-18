@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261218light1';
-import { createPlume, createFire } from './fire.js?v=20261218light1';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261218light2';
+import { createPlume, createFire } from './fire.js?v=20261218light2';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -113,15 +113,15 @@ export function createWorld(container) {
 
   // lights: dramatic top-down Babylonian hero spotlight (head & chest gleam, bronze transitions, legs & feet fall into atmospheric shadow)
   const lightBase = {
-    hemiHex: 0x3a3440, hemiI: .12,
-    sunI: .12,
-    keyHex: 0xffd8aa, keyI: 12.5, keyA: THREE.MathUtils.degToRad(14.5), keyP: .88, keyTY: 92,
-    topKeyI: 2.4, topKeyA: THREE.MathUtils.degToRad(11), topKeyTY: 104,
+    hemiHex: 0x3a3440, hemiI: .10,
+    sunI: .10,
+    keyHex: 0xffd8aa, keyI: 14.0, keyA: THREE.MathUtils.degToRad(12.0), keyP: .92, keyTY: 96,
+    topKeyI: 3.0, topKeyA: THREE.MathUtils.degToRad(11), topKeyTY: 104,
     fogHex: 0x040302,
   };
   const hemi = new THREE.HemisphereLight(lightBase.hemiHex, 0x0a0706, lightBase.hemiI); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0x8070a0, lightBase.sunI); sun.position.copy(SUN_DIR).multiplyScalar(300); scene.add(sun);
-  const key = new THREE.SpotLight(lightBase.keyHex, lightBase.keyI, 0, lightBase.keyA, lightBase.keyP, 0); key.position.set(-82, 265, 165); key.target.position.set(0, lightBase.keyTY, 0); scene.add(key.target);
+  const key = new THREE.SpotLight(lightBase.keyHex, lightBase.keyI, 0, lightBase.keyA, lightBase.keyP, 0); key.position.set(-68, 275, 145); key.target.position.set(0, lightBase.keyTY, 0); scene.add(key.target);
   key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.00012; key.shadow.normalBias = .04; key.shadow.radius = 6; key.shadow.camera.near = 80; key.shadow.camera.far = 600; scene.add(key);
   // overhead crown/head accent (active subtly in Assembled hero view, rises & strengthens in Exploded view)
   const topKey = new THREE.SpotLight(0xffe2b8, lightBase.topKeyI, 0, lightBase.topKeyA, .95, 0); topKey.position.set(-35, 310, 130); topKey.target.position.set(0, lightBase.topKeyTY, 4); scene.add(topKey, topKey.target);
@@ -257,7 +257,7 @@ export function createWorld(container) {
     rays.quaternion.copy(camera.quaternion);
     rays.children.forEach(p => { if (p.userData.base) p.material.opacity = p.userData.base * (.85 + .15 * Math.sin(t * p.userData.sp * .4 + p.userData.ph)); });
     fires.forEach(f => f.userData.tick(t)); wisps.userData.tick(t); nearWisps.userData.tick(t);
-    brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 85 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
+    brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 60 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
     for (const [p, sp] of [[embers, 1], [ash, .7]].filter(x => x[0])) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + .25) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
     { const hist = document.body.classList.contains('history'); if (hist && !hEmbers.visible) hOrigin.set(1e9, 0, 0); hEmbers.visible = hAsh.visible = hist;
       if (hist) { const c = controls.target, jump = hOrigin.distanceTo(c) > 600; hOrigin.copy(c);

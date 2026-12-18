@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { SECTIONS } from './data.js?v=20261218light1';
+import { SECTIONS } from './data.js?v=20261218light2';
 
 // GLB node name -> section id
 const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', legs: 'legs_iron', feet: 'feet_clay' };
@@ -9,7 +9,7 @@ const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', 
 const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xffffff, feet: 0xffffff }; // v10: metals are graded into the texture
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
 // v11: statue switcher. 'new' = v10 statue (default), 'classic' = the original v9 statue (unlockable), 'v11d' = the v11d design (open), 'v11f' = the v11f lamassu design (open)
-export const ASSET_V = '20261218light1';
+export const ASSET_V = '20261218light2';
 const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
 export const STATUES = { new: { hd: 'models/statue_hd.glb', lod: 'models/statue_lod.glb', color: COLOR_NEW, fx: true }, classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_CLASSIC, fx: false },
   // v11d: Hunyuan 'v11d-A' design (griffin kilt), processed in /workspace/gt/v11d (same 5 nodes, 0..1 height -> 112 units; feet/legs/belly cuts on the v10 heights, belly/chest on the kilt's top edge; capped)
@@ -39,7 +39,7 @@ export function pickStatue(q) { const qp = q.get('statue'); if (qp && qp in STAT
 const TINT = { head: 0xffb84a, chest: 0xc8d4e6, belly: 0xd08040, legs: 0x8090a8, feet: 0xb06a3a };
 // v6: soft spotlight on one section. Everything outside the world-space band [uLo,uHi] sinks to a dark,
 // half-transparent silhouette; the boundary is warped by 3D noise so it never reads as a straight cut.
-export const STATUE_FX = { uLo: { value: -1e4 }, uHi: { value: 1e4 }, uDim: { value: 0 } };
+export const STATUE_FX = { uLo: { value: -1e4 }, uHi: { value: 1e4 }, uDim: { value: 0 }, uHeroSpot: { value: 0 }, uHeroLo: { value: 42 }, uHeroHi: { value: 78 }, uHeroFloor: { value: .17 } };
 function softSpot(mat, opt = {}) {
   // v10: per-material uniforms. uYMax clamps the highlight band for the silver section so the raised hand counts
   // with the silver (not the gold head); uHot softly limits hot specular spots and cools warm reflections on silver.
@@ -48,13 +48,20 @@ function softSpot(mat, opt = {}) {
     Object.assign(sh.uniforms, STATUE_FX, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvSWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vSWP; uniform float uLo, uHi, uDim, uYMax, uHot, uCool;
+varying vec3 vSWP; uniform float uLo, uHi, uDim, uHeroSpot, uHeroLo, uHeroHi, uHeroFloor, uYMax, uHot, uCool;
 float sh3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
 float sn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(sh3(i),sh3(i+vec3(1,0,0)),f.x), mix(sh3(i+vec3(0,1,0)),sh3(i+vec3(1,1,0)),f.x), f.y), mix(mix(sh3(i+vec3(0,0,1)),sh3(i+vec3(1,0,1)),f.x), mix(sh3(i+vec3(0,1,1)),sh3(i+vec3(1,1,1)),f.x), f.y), f.z); }`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
   if (uCool > 0.) { float l = dot(gl_FragColor.rgb, vec3(.299,.587,.114)); gl_FragColor.rgb = mix(gl_FragColor.rgb, l * vec3(.9,.97,1.08), uCool * smoothstep(.05, .6, l)); }
   if (uHot > 0.) { float m = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b); if (m > uHot) gl_FragColor.rgb *= (uHot + (m - uHot) * .18) / m; }
+  if (uHeroSpot > .001) {
+    float hn = sn3(vSWP * .05) * .6 + sn3(vSWP * .14) * .4;
+    float hy = vSWP.y + (hn - .5) * 6.0;
+    float pool = smoothstep(uHeroLo, uHeroHi, hy);
+    float shade = mix(uHeroFloor, 1.08, pow(pool, 1.15));
+    gl_FragColor.rgb *= mix(1.0, shade, uHeroSpot);
+  }
   if (uDim > .001) {
     float n = sn3(vSWP*.07)*.65 + sn3(vSWP*.19)*.35;
     float sy = min(vSWP.y, uYMax);

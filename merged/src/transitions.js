@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218light1';
-import { STATUE_FX } from './statueGLB.js?v=20261218light1';
+import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218light2';
+import { STATUE_FX } from './statueGLB.js?v=20261218light2';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -47,7 +47,7 @@ export class Director {
   syncLighting(instant) {
     const W = this.world;
     if (!W || !W.key || this.historyMode || this.state === 'stone') return;
-    const B = W.lightBase || { hemiHex: 0x3a3440, hemiI: .12, keyHex: 0xffd8aa, keyI: 12.5, keyA: THREE.MathUtils.degToRad(14.5), keyP: .88, keyTY: 92, topKeyI: 2.4, topKeyA: THREE.MathUtils.degToRad(11), topKeyTY: 104, fogHex: 0x040302 };
+    const B = W.lightBase || { hemiHex: 0x3a3440, hemiI: .10, keyHex: 0xffd8aa, keyI: 14.0, keyA: THREE.MathUtils.degToRad(12.0), keyP: .92, keyTY: 96, topKeyI: 3.0, topKeyA: THREE.MathUtils.degToRad(11), topKeyTY: 104, fogHex: 0x040302 };
     const dur = instant ? 0 : 1.4;
     const apply = (obj, vars) => {
       if (!obj) return;
@@ -208,11 +208,20 @@ export class Director {
     // v10: the silver section's raised hand reaches the crown's height; clamp its band so it lights with the silver
     { const ch = this.statue.sections.chest, bd = ch && ch.userData.band; if (bd) { const by = ch.parent.getWorldPosition(this._v || (this._v = new THREE.Vector3())).y, sc = ch.parent.scale.y, top = by + bd[1] * sc - 9 * sc + (ch.position.y - ch.userData.home.y) * sc; ch.userData.mats.forEach(m => { if (m.userData.fxU) m.userData.fxU.uYMax.value = top; }); } }
     { const hw = document.body.classList.contains('history') ? 1 : 0; this._hs = (this._hs || 0) + (hw - (this._hs || 0)) * Math.min(1, dt * 2); } const hs = this._hs; // v11 fb: softer, broader highlights in history mode
-    // Dramatic top-down chiaroscuro envMap falloff on default full-statue Assembled view (blends smoothly to uniform 1.0 when inspecting, exploded, or in History/Prophecy/Presenter)
+    // Dramatic top-down spotlight falloff on default full-statue Assembled view (cuts smoothly across mid-kilt so lower kilt, legs & feet fall into deep moody shadow; smoothly disables to 0 on Focus/Scrub/Exploded/History/Prophecy/Presenter)
     const heroGradWant = (!this.historyMode && !document.body.classList.contains('prophecy') && !window.__presenter && this.state === 'assembled' && !this.focused && dimMax < .02) ? 1 : 0;
     this._hg = (this._hg === undefined ? heroGradWant : this._hg) + (heroGradWant - (this._hg === undefined ? heroGradWant : this._hg)) * Math.min(1, dt * 4);
     const hg = this._hg;
-    const HERO_ENV = { head: 1.08, chest: 1.0, belly: .86, legs: .60, feet: .48 };
+    STATUE_FX.uHeroSpot.value = hg;
+    { const bl = this.statue && this.statue.sections && this.statue.sections.belly;
+      if (bl && bl.parent) {
+        const sc = bl.parent.scale.y || 1, py = bl.parent.getWorldPosition(this._v || (this._v = new THREE.Vector3())).y;
+        const kMin = py + (bl.userData.home.y - bl.userData.size.y * .5) * sc;
+        const kMax = py + (bl.userData.home.y + bl.userData.size.y * .5) * sc;
+        STATUE_FX.uHeroLo.value = kMin + (kMax - kMin) * .28;
+        STATUE_FX.uHeroHi.value = kMax + 5 * sc;
+      } }
+    const HERO_ENV = { head: 1.12, chest: 1.04, belly: .82, legs: .38, feet: .32 };
     this.list.forEach(sec => { const u = sec.userData; u.hv = (u.hv || 0) + ((u.hover || 0) - (u.hv || 0)) * Math.min(1, dt * 6); const e = (u.hl * .32 + u.hv * .3) * (1 - .4 * hs), dm = 1;
       const gMul = 1 + ((HERO_ENV[sec.name] ?? 1) - 1) * hg;
       u.mats.forEach(m => {
