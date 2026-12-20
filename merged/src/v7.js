@@ -119,7 +119,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   // Lines, KJV passages and recordings exist per language (data/narr/<lang>.json, data/voices/manifest10.json).
   const LANG = window.__LANG || 'en'; const NR = window.__NARR || null;
   if (NR) { for (const g in NR.guides) { D.guides[g] = D.guides[g] || { name: g, hint: '' }; D.guides[g].lines = NR.guides[g]; } D.guides.bible = { name: NR.bibleName || 'King James Bible', hint: 'Scripture read aloud', lines: NR.bible.events.map(x => x.text) }; D.guides.kids = Object.assign(D.guides.kids || {}, { name: NR.kidsName || 'Kids', hint: 'For young listeners' }); for (const g in NR.names || {}) if (D.guides[g]) D.guides[g].name = NR.names[g]; }
-  D.guides.interp = { name: 'Interpretation', hint: 'The historical (day-for-year) reading explained', lines: [] };
+  D.guides.interp = { name: (window.__tr ? window.__tr('Interpretation') : 'Interpretation'), hint: 'The historical (day-for-year) reading explained', lines: [] };
   const ORDER_ALL = ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'].filter(g => D.guides[g]), ORDER_PM = ['bible', 'interp', 'kids'].filter(g => D.guides[g] && !(g === 'interp' && !['en', 'ru', 'es', 'pt', 'fr'].includes(LANG))); /* eve34: Interpretation (historical day-for-year reading, Historian's voice) on Prophecy only */ /* eve31: History (and the rest of the site) keep every narrator; only Prophecy offers Bible / Kids / Off */
   /* eve36: the Statue (landing) page offers Off · KJV · Kids · Historian, each with its own recording (Daniel / Nebuchadnezzar stay on History) */
   const ORDER_ST = ['bible', 'kids', 'historian'].filter(g => D.guides[g]);

@@ -33,14 +33,14 @@ export async function createV10({ world, director, history, v7, statue, params }
     const el = $(`<div class="dd ${cls}"><button class="dd-b clayc" title="${esc(title)}" aria-haspopup="listbox">${icon}<span class="dd-v"></span>${ICON.caret}</button><ul class="dd-m clayf" role="listbox"></ul></div>`);
     const b = el.querySelector('.dd-b'), m = el.querySelector('.dd-m');
     const render = () => { const c = cur(), it = items(); el.querySelector('.dd-v').textContent = (it.find(x => x[0] === c) || it[0])[2] || (it.find(x => x[0] === c) || it[0])[1]; m.innerHTML = it.map(([k, n]) => `<li role="option" data-k="${esc(k)}" class="${k === c ? 'on' : ''}">${esc(n)}</li>`).join(''); el.classList.toggle('off', c === 'off'); };
-    b.addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.dd.open').forEach(d => d !== el && d.classList.remove('open')); el.classList.toggle('open'); });
+    b.addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.dd.open').forEach(d => d !== el && d.classList.remove('open')); render(); el.classList.toggle('open'); });
     m.addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; e.stopPropagation(); el.classList.remove('open'); pick(li.dataset.k); render(); });
     render(); el.render = render; return el;
   }
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.dd')) document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
   addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
-  const short = { historian: NR?.names?.historian, daniel: NR?.names?.daniel, nebuchadnezzar: NR?.names?.nebuchadnezzar, bible: { en: 'KJV Bible', ru: 'Библия', es: 'Biblia', pt: 'Bíblia', fr: 'Bible' }[LANG], kids: NR?.names?.kids, interp: 'Interpretation', off: { en: 'Off', ru: 'Выкл.', es: 'Apagado', pt: 'Desligado' }[LANG] };
-  const narrDD = dropdown('dd-narr', ICON.narr, () => { const n = narr.names(); return [['off', n.off, short.off], ...narr.order.map(g => [g, n[g], short[g]])]; }, () => narr.choice, k => { narr.set(k); if (!history.active && k !== 'off') readView(true); }, T('Narration'));
+  const short = { historian: NR?.names?.historian, daniel: NR?.names?.daniel, nebuchadnezzar: NR?.names?.nebuchadnezzar, bible: { en: 'KJV Bible', ru: 'Библия', es: 'Biblia', pt: 'Bíblia', fr: 'Bible' }[LANG], kids: NR?.names?.kids, interp: T('Interpretation'), off: { en: 'Off', ru: 'Выкл.', es: 'Apagado', pt: 'Desligado', fr: 'Arrêté' }[LANG] || T('Off') };
+  const narrDD = dropdown('dd-narr', ICON.narr, () => { const n = narr.names(); return [['off', n.off, short.off], ...narr.order.map(g => [g, n[g], short[g]])]; }, () => narr.choice, k => { narr.set(k); if (!history.active && !document.body.classList.contains('prophecy') && k !== 'off') readView(true); }, T('Narration'));
   narr.onChange(() => narrDD.render());
   const langDD = dropdown('dd-lang', ICON.lang, () => Object.entries(LANGS).map(([k, n]) => [k, n, k.toUpperCase()]), () => LANG, k => {
     if (k === LANG) return; try { localStorage.setItem('dan2-lang', k); } catch (e) { }
@@ -48,14 +48,15 @@ export async function createV10({ world, director, history, v7, statue, params }
   }, 'Language');
   const snd = hctrl.querySelector('.snd');
   const vctrl = $(`<div id="vctrl"></div>`); document.body.appendChild(vctrl);
-  function placeCtrls() { const host = history.active ? hctrl : vctrl; narrDD.style.display = ''; narrDD.classList.toggle('in-hist', !!history.active); if (snd.parentNode !== host || narrDD.parentNode !== host || langDD.parentNode !== host) { host.appendChild(snd); host.appendChild(narrDD); host.appendChild(langDD); } }
+  let lastNarrOrder = narr.order.join(',');
+  function placeCtrls() { const ord = narr.order.join(','); if (ord !== lastNarrOrder) { lastNarrOrder = ord; narrDD.render(); } const host = history.active ? hctrl : vctrl; narrDD.style.display = ''; narrDD.classList.toggle('in-hist', !!history.active); if (snd.parentNode !== host || narrDD.parentNode !== host || langDD.parentNode !== host) { host.appendChild(snd); host.appendChild(narrDD); host.appendChild(langDD); } }
   placeCtrls(); document.documentElement.lang = LANG;
 
   // ---------------------------------------------------------------- Bible reading in Assembled / Exploded / focus / Stone
   let viewKey = null, viewArmed = false; addEventListener('pointerdown', () => (viewArmed = true), { once: true, capture: true });
   const curView = () => director.state === 'focus' && director.focused ? director.focused.name : director.state === 'stone' ? 'stone' : director.base === 'exploded' || director.state === 'exploded' ? 'exploded' : 'assembled';
   let openingRead = false; /* eve37: the opening (Assembled) reading plays once per visit; reassembling or coming back from History / Prophecy does not repeat it (a narrator change or a section click still reads) */
-  function readView(force) { const k = curView(), x = NR && NR.bible.views[k]; if (!x || !narr.on) return; if (k === 'assembled') { if (openingRead && !force) return; openingRead = true; } const who = ['bible', 'kids', 'historian'].includes(narr.guide) ? narr.guide : 'bible'; /* eve36: each Statue-page narrator plays its own track (was KJV for all) */ narr.speak(x.text, 'v-' + k, who); showVerse(x); viewKey = k; }
+  function readView(force) { if (document.body.classList.contains('prophecy')) return; const k = curView(), x = NR && NR.bible.views[k]; if (!x || !narr.on) return; if (k === 'assembled') { if (openingRead && !force) return; openingRead = true; } const who = ['bible', 'kids', 'historian'].includes(narr.guide) ? narr.guide : 'bible'; /* eve36: each Statue-page narrator plays its own track (was KJV for all) */ narr.speak(x.text, 'v-' + k, who); showVerse(x); viewKey = k; }
   const verseEl = $(`<div id="vverse" class="clayf"><div class="vv-ref"></div><div class="vv-t"></div></div>`); document.body.appendChild(verseEl);
   function showVerse(x) { return; /* v11 fb: no Bible text overlay in assembled/exploded, voiceover only */ if (director.state === 'stone') return; verseEl.querySelector('.vv-ref').textContent = x.ref; verseEl.querySelector('.vv-t').textContent = x.text; verseEl.classList.add('on'); clearTimeout(showVerse._t); showVerse._t = setTimeout(() => verseEl.classList.remove('on'), 9000 + x.text.length * 45); }
 
