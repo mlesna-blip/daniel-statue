@@ -59,6 +59,15 @@ const css = document.createElement('style'); css.textContent = `
 #pm-card .c-relw{overflow:hidden;margin:-20px -22px 16px;border-radius:5px 8px 0 0;border-bottom:1px solid rgba(232,194,122,.25)} /* eve37: the relief's build-in scale is clipped here, so it never grows the card's scroll height (no flash scrollbar on open) */
 #pm-card .c-rel{width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}
 #pm-card.norel{padding-top:54px}
+#pm-card .rev-cta{margin:14px 0 0;text-align:center}
+#pm-card .rev-cta-div{height:1px;margin:0 0 12px;background:linear-gradient(90deg,rgba(196,48,24,0) 0%,rgba(196,48,24,.55) 28%,rgba(240,110,60,.95) 50%,rgba(196,48,24,.55) 72%,rgba(196,48,24,0) 100%);box-shadow:0 0 8px rgba(217,62,30,.45)}
+#pm-card p.rev-cta-t{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:16.5px;line-height:1.35;margin:0 0 11px;color:rgba(246,214,190,.9)}
+#pm-card .rev-cta-b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:100%;padding:10px 22px 11px;border-radius:4px;cursor:pointer;font-family:Cinzel,'Cormorant SC',serif;font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#fbe3cf;background:linear-gradient(180deg,#8e2214 0%,#6a170d 48%,#47100a 100%);border:1px solid rgba(232,120,78,.75);box-shadow:inset 0 1px 0 rgba(255,190,150,.28),inset 0 -2px 6px rgba(30,4,2,.6),0 0 10px rgba(196,48,24,.45),0 0 26px rgba(160,30,16,.28),0 3px 10px rgba(0,0,0,.55);text-shadow:0 1px 2px rgba(20,2,0,.8);transition:box-shadow .35s ease,border-color .35s ease,background .35s ease,transform .12s ease,color .35s ease}
+#pm-card .rev-cta-b i{font-style:normal;font-family:'Cormorant Garamond',Georgia,serif;font-size:17px;line-height:1;color:#ffb28a;transition:transform .3s ease}
+#pm-card .rev-cta-b:hover,#pm-card .rev-cta-b:focus-visible{color:#fff3e8;border-color:#ff9a6a;background:linear-gradient(180deg,#a82a18 0%,#7c1b0f 48%,#52130b 100%);box-shadow:inset 0 1px 0 rgba(255,205,170,.38),inset 0 -2px 6px rgba(30,4,2,.6),0 0 16px rgba(230,70,36,.75),0 0 40px rgba(196,48,24,.5),0 3px 12px rgba(0,0,0,.55);outline:none}
+#pm-card .rev-cta-b:hover i{transform:translateX(3px)}
+#pm-card .rev-cta-b:active{transform:translateY(1px) scale(.985);box-shadow:inset 0 2px 6px rgba(20,2,0,.7),0 0 12px rgba(217,62,30,.6)}
+
 #pm-card .c-era{font-size:12px}
 #pm-card .c-date{font-size:13px;letter-spacing:.2em;margin-top:10px}
 #pm-card .c-title{font-size:23px;letter-spacing:.05em;margin:4px 0 0}
@@ -170,11 +179,16 @@ function kidsOf(info) { const n = window.v7 && window.v7.narr; if (!n || n.choic
 function ringKey(info) { if (CARDS.RINGS) for (const k in CARDS.RINGS) if (CARDS.RINGS[k] && CARDS.RINGS[k] === info.card) return k; return null; }
 function ringVO(info) { const n = window.v7 && window.v7.narr; const rk = ringKey(info); if (!rk || !n || !n.on || muted) return; if (n.choice === 'interp') return n.speak('', 'pr-' + rk, 'interp'); /* eve34 */ if (n.choice !== 'kids' || !kidsOf(info)) return; n.speak('', 'pr-' + rk, 'kids'); }
 { let hooked = false; const hk = () => { if (hooked) return; const n = window.v7 && window.v7.narr; if (n && n.onChange) { hooked = true; n.onChange(() => { if (pinned && card.classList.contains('on')) openCard(pinned); }); } else setTimeout(hk, 500); }; hk(); }
+/* SPGT-20: dedicated dive-deeper section on every Revelation ring card (ring title and each Revelation cell). Placeholder button: no navigation yet. */
+const REV_CTA = { en: ['Go deeper into the seven churches, seals, and trumpets.', 'Explore the Revelation Timeline'], ru: ['Углубитесь в историю семи церквей, печатей и труб.', 'Открыть хронологию Откровения'], es: ['Profundiza en las siete iglesias, los sellos y las trompetas.', 'Explorar la cronología de Apocalipsis'], pt: ['Aprofunde-se nas sete igrejas, nos selos e nas trombetas.', 'Explorar a cronologia do Apocalipse'], fr: ['Allez plus loin : les sept Églises, les sceaux et les trompettes.', 'Explorer la chronologie de l’Apocalypse'] };
+function revCTA(info) { if (!info || !info.rg || !info.rg.userData || info.rg.userData.rid !== 'rev') return ''; const [line, btn] = REV_CTA[window.__LANG] || REV_CTA.en;
+  return `<div class="rev-cta"><div class="rev-cta-div" aria-hidden="true"></div><p class="rev-cta-t">${esc(line)}</p><button type="button" class="rev-cta-b"><span>${esc(btn)}</span><i aria-hidden="true">→</i></button></div>`; }
+card.addEventListener('click', e => { const b = e.target.closest('.rev-cta-b'); if (b) { e.preventDefault(); e.stopPropagation(); } });
 function openCard(info) { let c = info.card; if (!c) return; pinned = info; const kd = kidsOf(info); if (kd) c = { ...c, title: kd.title, text: kd.text, note: null, hist: null };
   /* eve36: same template as History's event card: relief on top (full width), then era, date, title; History's round ✕ on the relief */
   const rel = reliefOf(info); card.classList.toggle('norel', rel == null);
   card.innerHTML = `<button class="x" type="button" title="Close" aria-label="Close">✕</button>${rel != null ? `<div class="c-relw"><img class="c-rel" alt="" loading="lazy" src="data/reliefs/relief_${String(rel).padStart(2, '0')}.jpg?v=${V}"></div>` : ''}<div class="c-era">${esc(info.eyebrow || c.era || '')}</div>${c.date && !String(info.eyebrow || c.era || '').startsWith(c.date) ? `<div class="c-date">${esc(c.date)}</div>` : ''}<div class="c-title">${esc(c.title)}</div><div class="rule"></div>
-  ${c.refs ? `<div class="refs">${esc(c.refs)}${window.__LANG === 'ru' && /[“«]/.test(c.text || '') ? ' · Синодальный перевод' : ''}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}`;
+  ${c.refs ? `<div class="refs">${esc(c.refs)}${window.__LANG === 'ru' && /[“«]/.test(c.text || '') ? ' · Синодальный перевод' : ''}</div>` : ''}<p>${esc(c.text)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.hist ? `<p class="hist"><b>HISTORIANS</b> · ${esc(c.hist)}</p>` : ''}${revCTA(info)}`;
   card.querySelector('.x').addEventListener('click', closeCard); card.classList.add('on'); ab.setHL(info.rg, info.a0, info.a1); window.__pmSel = selSpan(info); }
 /* eve29: a selected ring cell / kingdom shows its span as a thin colour-coded line above the bottom timeline (window.__pmSel = { y0, y1, col }) */
 const ERA_TONE = { babylon: '#a08245', persia: '#857f72', greece: '#7c6248', rome: '#5e5a52', divided: '#6e5a48', stone: '#9a937f' };
@@ -652,3 +666,4 @@ body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
       lay.style.setProperty('--rlo', Math.round(75 * H / 1080) + 'px');
       if (vis) el.style.transform = `translate(${Math.round((v.x + 1) / 2 * W + 8)}px, ${Math.round((1 - v.y) / 2 * H)}px) translate(0,-50%)`; } })();
   window.__ringLabels = { get on() { return on; }, set(x) { if (!!x !== on) btn.click(); } }; }
+import('./rev-glow.js?v=20261220rev1').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));
