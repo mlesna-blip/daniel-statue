@@ -29,12 +29,17 @@ export function createLoader() {
   const T = s => (window.__tr ? window.__tr(s) : s);
   let mini = false; try { mini = !!sessionStorage.getItem('dan2-resume'); } catch (e) { }
   const el = document.createElement('div'); el.id = 'loadscr'; if (mini) el.className = 'mini';
-  el.innerHTML = `  <div class="ls-in">${COUNTER}<div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-a">${T('Daniel foretold it. History confirmed it.')}</div><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo-gold.png?v=20261221launch2" alt="DayStar Media Labs" draggable="false"></div>`;
+  el.innerHTML = `  <div class="ls-in">${mini ? '' : `<div class="ls-by-a ls-tag">${T('Daniel foretold it. History confirmed it.')}</div>`}${COUNTER}<div class="ls-p">0%</div><div class="ls-s">${T('Daniel 2 · The Great Image')}</div></div><div class="ls-by"><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo-gold.png?v=20261221launch3" alt="DayStar Media Labs" draggable="false"></div>`;
   document.body.appendChild(el);
   const cun = el.querySelector('.ls-cun-g'), pct = el.querySelector('.ls-p'); let shown = 0, goal = 0, raf = 0, lastN = -1;
-  // launch2: the cuneiform count (1..60) follows the smoothed load progress; 100% = 60.
-  const drawCun = () => { const f = shown; const n = Math.max(1, Math.min(60, Math.ceil(f * 60 - 1e-6))); if (n !== lastN) { lastN = n; cun.innerHTML = cuneiform(n); cun.parentNode.parentNode.dataset.n = n; } };
-  const tick = () => { shown += (goal - shown) * .18; if (Math.abs(goal - shown) < .002) shown = goal; pct.textContent = Math.round(shown * 100) + '%'; drawCun(); raf = shown < goal ? requestAnimationFrame(tick) : 0; };
+  // launch3: the cuneiform count no longer follows load progress (it flickered through numerals too fast on quick loads). It advances calmly,
+  // one numeral every 360 ms, 1 -> 60 and gently loops, and keeps cycling after the % reaches 100% and Enter appears. It stops when the visitor
+  // clicks Enter (or when the loading screen leaves the page). Only the small % readout below tracks the real load progress.
+  let cyc = 1, cycT = 0;
+  const drawCun = () => { if (cyc !== lastN) { lastN = cyc; cun.innerHTML = cuneiform(cyc); cun.parentNode.parentNode.dataset.n = cyc; } };
+  const stopCyc = () => { if (cycT) { clearInterval(cycT); cycT = 0; } };
+  if (!mini) cycT = setInterval(() => { if (!el.isConnected) return stopCyc(); cyc = cyc >= 60 ? 1 : cyc + 1; drawCun(); }, 360);
+  const tick = () => { shown += (goal - shown) * .18; if (Math.abs(goal - shown) < .002) shown = goal; pct.textContent = Math.round(shown * 100) + '%'; if (mini) { const n = Math.max(1, Math.min(60, Math.ceil(shown * 60 - 1e-6))); if (n !== lastN) { lastN = n; cun.innerHTML = cuneiform(n); } } raf = shown < goal ? requestAnimationFrame(tick) : 0; };
   drawCun();
   const set = f => { goal = Math.max(goal, Math.min(1, f)); if (!raf) raf = requestAnimationFrame(tick); };
   const hold = new URLSearchParams(location.search).get('holdload'); // test hook: ?holdload=0.6 freezes the screen at 60%
@@ -49,7 +54,7 @@ export function createLoader() {
       try { window.__v9unlock && window.__v9unlock({ type: 'click' }); } catch (e) { }
       window.__entered = true;
       try { window.__enterIntro && window.__enterIntro(); } catch (e) { }
-      b.disabled = true; res(); };
+      stopCyc(); /* launch3 */ b.disabled = true; res(); };
     b.addEventListener('click', enter, { once: true }); });
   function done() { set(1); return new Promise(r => setTimeout(async () => {
     await gate();

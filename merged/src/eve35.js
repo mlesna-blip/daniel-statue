@@ -1,11 +1,11 @@
-import { CAMS } from './transitions.js?v=20261221launch2';
+import { CAMS } from './transitions.js?v=20261221launch3';
 // eve35: secondary landing-page pills (Separate / Assemble, Stone, Reset statue), fade-through-black reset from The Stone,
 // and a dynamic bottom scroll fade on overflowing cards.
 export function installEve35({ director, ui }) {
   const cl = document.body.classList;
   const st = document.createElement('style');
   st.textContent = `
-#statue-pills{position:fixed;left:30px;bottom:87px;z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;opacity:1;transition:opacity .3s}
+#statue-pills{position:fixed;left:30px;bottom:121px;/* launch3: gap to the audio/narrator controls below tripled (was 87px) */z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;opacity:1;transition:opacity .3s}
 #statue-pills.hidden{opacity:0;pointer-events:none!important}
 #statue-pills.hidden button{pointer-events:none!important}
 #statue-pills button{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;min-width:112px;height:32px;padding:0 16px;font:400 11px Cinzel,'Cormorant SC',serif;letter-spacing:.14em;text-transform:uppercase;
@@ -19,14 +19,14 @@ export function installEve35({ director, ui }) {
 .sf-wrap{position:relative}
 .sf-fade{position:fixed;left:0;top:0;width:0;height:52px;pointer-events:none;opacity:0;border-radius:0 0 6px 6px;background:linear-gradient(180deg,rgba(22,14,9,0),rgba(22,14,9,.92) 78%)}
 .sf-wrap.sf-on>.sf-fade{opacity:1}
-@media (max-width:820px){#statue-pills{left:12px;bottom:76px}}
-@media (max-width:600px),(max-height:450px) and (orientation:landscape){#statue-pills{left:10px;bottom:64px;gap:6px}#statue-pills button{min-width:0;height:28px;padding:0 12px;font-size:11.5px}}
+@media (max-width:820px){#statue-pills{left:12px;bottom:116px}}
+@media (max-width:600px),(max-height:450px) and (orientation:landscape){#statue-pills{left:10px;bottom:98px;gap:6px}#statue-pills button{min-width:0;height:28px;padding:0 12px;font-size:11.5px}}
 `;
   document.head.appendChild(st);
 
   // ---------- secondary pills
   const box = document.createElement('div'); box.id = 'statue-pills';
-  box.innerHTML = '<button type="button" class="sp-sep">Separate</button><button type="button" class="sp-stone">Stone</button><button type="button" class="sp-reset" hidden>Reset statue</button>';
+  box.innerHTML = '<button type="button" class="sp-sep">Separate</button><button type="button" class="sp-stone">The Stone</button><button type="button" class="sp-reset" hidden>Reset statue</button>';
   document.body.appendChild(box);
   const bSep = box.querySelector('.sp-sep'), bStone = box.querySelector('.sp-stone'), bReset = box.querySelector('.sp-reset');
   const fade = document.createElement('div'); fade.id = 'fade-black'; document.body.appendChild(fade);
