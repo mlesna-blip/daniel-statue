@@ -1,4 +1,4 @@
-import { CAMS } from './transitions.js?v=20261218zig1';
+import { CAMS } from './transitions.js?v=20261221launch1';
 // eve35: secondary landing-page pills (Separate / Assemble, Stone, Reset statue), fade-through-black reset from The Stone,
 // and a dynamic bottom scroll fade on overflowing cards.
 export function installEve35({ director, ui }) {
@@ -78,13 +78,28 @@ export function installEve35({ director, ui }) {
   const fades = new Map();
   const zOf = el => { let z = 0; for (let p = el; p && p !== document.body; p = p.parentElement) { const v = parseInt(getComputedStyle(p).zIndex, 10); if (!isNaN(v)) z = v; } return z; };
   const opOf = el => { let o = 1; for (let p = el; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; o *= +cs.opacity; } return o; };
-  function frame() {
-    requestAnimationFrame(frame);
+  // launch: event-driven instead of a forced-layout pass every frame. The fades are recomputed (once per animation frame at most) only when
+  // something that can change them happens: scrolling, resizing, DOM/class/style changes, transitions/animations, pointer & key input.
+  let queued = false, followUntil = 0, followRAF = 0;
+  function frame() { queued = false; update(); }
+  function schedule() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+  function follow() { // keep in sync while CSS transitions / animations run (they change opacity/position without DOM mutations)
+    followUntil = performance.now() + 1400;
+    if (followRAF) return;
+    const step = () => { update(); followRAF = performance.now() < followUntil ? requestAnimationFrame(step) : 0; }; followRAF = requestAnimationFrame(step);
+  }
+  function update() {
     document.querySelectorAll(SEL).forEach(el => { let f = fades.get(el); if (!f) { f = document.createElement('div'); f.className = 'sf-fade'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); fades.set(el, f); f._z = -1; }
       const over = el.scrollHeight > el.clientHeight + 2, notBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
       const op = over && notBottom ? opOf(el) : 0; f.style.opacity = op > .02 ? String(op) : '0'; if (!(op > .02)) return;
       const r = el.getBoundingClientRect(); f.style.left = (r.left + el.clientLeft + 1) + 'px'; f.style.width = Math.max(0, el.clientWidth - 2) + 'px'; f.style.top = (r.top + el.clientTop + el.clientHeight - 52) + 'px';
       if (f._z < 0 || (performance.now() - (f._zt || 0)) > 1000) { f._zt = performance.now(); f._z = zOf(el); f.style.zIndex = String(f._z); } });
   }
-  frame();
+  const evs = ['scroll', 'resize', 'transitionrun', 'transitionend', 'transitioncancel', 'animationstart', 'animationend', 'animationcancel', 'pointerdown', 'pointerup', 'click', 'keydown', 'keyup', 'wheel', 'load'];
+  for (const ev of evs) addEventListener(ev, /^(transition|animation)/.test(ev) && !/end|cancel/.test(ev) ? follow : schedule, { capture: true, passive: true });
+  new MutationObserver(ms => { if (ms.some(m => !(m.target.nodeType === 1 && m.target.classList.contains('sf-fade')) && !(m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList.contains('sf-fade'))))) schedule(); }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+  if (window.ResizeObserver) { const ro = new ResizeObserver(schedule); ro.observe(document.body); document.querySelectorAll(SEL).forEach(el => ro.observe(el)); }
+  // safety net: a cheap re-check twice a second catches anything the events miss (no layout reads unless a card exists)
+  setInterval(schedule, 500);
+  schedule();
 }

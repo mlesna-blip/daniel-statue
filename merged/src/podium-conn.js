@@ -175,7 +175,7 @@ body.pm-intro-on #pm-sch{opacity:0!important;pointer-events:none!important}
 #pm-sch button:hover,#pm-sch button.on{color:#e8c27a}
 #pm-sch button::before{content:'';flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1.5px solid #c9a565;background:transparent;transition:background .18s,box-shadow .18s,border-color .18s}
 #pm-sch button.on::before{background:#e8c27a;border-color:#f3d48e;box-shadow:inset 0 0 0 2.5px #1a1209,0 0 6px rgba(232,194,122,.45)}
-#pm-schcard{position:fixed;top:96px;right:22px;width:min(390px,calc(100vw - 44px));max-height:calc(100vh - 130px);overflow:auto;z-index:61;padding:20px 22px 18px;color:#f3e6cc;font-family:'Cormorant Garamond',Georgia,serif;
+#pm-schcard{position:fixed;top:96px;right:22px;width:min(390px,calc(100vw - 44px));max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px);overflow:auto;z-index:61;padding:20px 22px 18px;color:#f3e6cc;font-family:'Cormorant Garamond',Georgia,serif;
  background:linear-gradient(180deg,rgba(52,34,22,.95),rgba(22,14,9,.94));border:1px solid rgba(232,194,122,.28);border-radius:6px;box-shadow:0 18px 40px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .45s;pointer-events:none}
 #pm-schcard.on{opacity:1;transform:none;pointer-events:auto}
 #pm-schcard .x{position:absolute;top:8px;right:10px;background:none;border:0;color:#d6b676;font:400 26px Georgia,serif;cursor:pointer;line-height:1}

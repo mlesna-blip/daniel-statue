@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { makeTex } from './glyphs.js?v=20261218zig1';
-import { grantUnlock } from './statueGLB.js?v=20261220classic7';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -32,7 +31,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const dBtn = $(`<button id="dtab-btn" class="clay-btn" title="The hidden tablet">${DINGIR_SVG}<b>Tablet</b><span></span></button>`); document.body.appendChild(dBtn);
   const dPan = $(`<aside id="dtab"><div class="dt-h">The Hidden Tablet</div><div class="dt-sub">Ten wedge-signs are hidden around the vision. Find them all.</div><div class="dt-grid">${SPOTS.map(([id, n, d]) => `<div class="dt-slot" data-id="${id}">${DINGIR_SVG}<b>${esc(n)}</b><i>${esc(d)}</i></div>`).join('')}</div><div class="dt-done">“The God of heaven shall set up a kingdom, which shall never be destroyed.” · Daniel 2:44</div><button class="ghost dt-x">Close</button></aside>`); document.body.appendChild(dPan);
   function renderTablet() { dBtn.querySelector('span').innerHTML = `<em>${found.size}</em> / ${SPOTS.length}`; dPan.querySelectorAll('.dt-slot').forEach(s => s.classList.toggle('on', found.has(s.dataset.id))); dPan.classList.toggle('complete', found.size === SPOTS.length); }
-  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); if (found.size === SPOTS.length) setTimeout(() => grantUnlock('new'), 2900); /* v23: all ten wedge-signs open the Great Image */ dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); return true; }
+  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); return true; }
   dBtn.onclick = e => { e.stopPropagation(); dPan.classList.toggle('on'); };
   dPan.querySelector('.dt-x').onclick = () => dPan.classList.remove('on');
   document.addEventListener('pointerdown', e => {
@@ -40,7 +39,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
     if (e.target.closest('#dtab, #dtab-btn')) return;
     dPan.classList.remove('on');
   }, true);
-  renderTablet(); if (found.size === SPOTS.length) grantUnlock('new', true); // v23: progress from before the locks counts (silently)
+  renderTablet();
   const toastEl = $(`<div id="v7toast"></div>`); document.body.appendChild(toastEl);
   function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('on'), 2600); }
   // 3D hidden signs: platform corner, Ur on the map, above the head (exploded only)
@@ -93,7 +92,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const cxBtn = $(`<button id="codex-btn" class="clay-btn" title="Number codex: catch the drifting numbers"><i>𒐕</i><b>Codex</b><span></span></button>`); document.body.appendChild(cxBtn);
   const texCache = {};
   function openCodex(n) {
-    n = String(n); const c = D.codex[n]; if (!c) return; const qa = c.kind === 'qa'; if (!qa) { caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } if (Object.keys(D.codex).every(k => D.codex[k].kind === 'qa' || caught.has(k))) grantUnlock('v11d'); /* v23: a full codex opens the Griffin Image */ } renderCodexBtn();
+    n = String(n); const c = D.codex[n]; if (!c) return; const qa = c.kind === 'qa'; if (!qa) { caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } } renderCodexBtn();
     const ill = cx.querySelector('.cx-ill'); ill.innerHTML = ''; if (qa) ill.innerHTML = '<div class="cx-q">?</div>'; else { const t = texCache[n] || (texCache[n] = makeTex([[+n]], n)); const im = t.image; im.className = 'cx-num'; ill.appendChild(im); } cx.classList.toggle('qa', qa);
     cx.querySelector('.cx-title').textContent = c.title; cx.querySelector('.cx-refs').textContent = c.refs; cx.querySelector('.cx-lead').textContent = c.lead; 
     cx.querySelector('.cx-h').textContent = qa ? c.head : 'Readings';
@@ -106,7 +105,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   function closeCodex() { cx.classList.remove('on'); paused = false; }
   cx.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && (caught.has(b.dataset.n) || (D.codex[b.dataset.n] && D.codex[b.dataset.n].kind === 'qa'))) openCodex(b.dataset.n); if (e.target.closest('.cx-x') || e.target === cx) closeCodex(); });
   function renderCodexBtn() { cxBtn.querySelector('span').innerHTML = `<em>${caught.size}</em> / 7`; }
-  cxBtn.onclick = e => { e.stopPropagation(); if (cx.classList.contains('on')) closeCodex(); else openCodex([...caught][0] || '7'); }; renderCodexBtn(); if (Object.keys(D.codex).every(k => D.codex[k].kind === 'qa' || caught.has(k))) grantUnlock('v11d', true);
+  cxBtn.onclick = e => { e.stopPropagation(); if (cx.classList.contains('on')) closeCodex(); else openCodex([...caught][0] || '7'); }; renderCodexBtn();
   // tap outside closes codex
   document.addEventListener('pointerdown', e => {
     if (!cx.classList.contains('on')) return;

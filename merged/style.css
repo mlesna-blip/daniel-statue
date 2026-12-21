@@ -332,7 +332,7 @@ body.history #share, body.history #dtab-btn, body.history #codex-btn { bottom: a
 #hist .snd svg { width: 100%; height: 100%; fill: none; stroke: #e8c27a; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 #hist .snd .wv { display: none; } #hist .snd.on .wv { display: block; } #hist .snd.on .x { display: none; }
 /* the event card moves up under the title */
-#hist .card { top: 132px; bottom: auto; width: 360px; max-height: calc(100vh - 330px); overflow-y: auto; }
+#hist .card { top: 132px; bottom: auto; width: 360px; max-height: calc(100vh - 330px);max-height: calc(100dvh - 330px); overflow-y: auto; }
 #hist .c-relief { height: 118px; }
 #hist .h-year { bottom: 164px; }
 /* timeline: beast icon sits above each empire name; the current empire grows and glows */
@@ -380,7 +380,7 @@ body:has(#ui[data-mode=exploded]) #callouts .co-name { font-size: 20px; }
 #hist { --tlw: min(880px, calc(100vw - 560px)); }
 #hist .h-timeline { left: 50%; transform: translateX(-50%); }
 /* event card lower: below the title with room to breathe, over the map's mid-left */
-#hist .card { top: calc(150px + 11vh); max-height: calc(100vh - 150px - 11vh - 150px); }
+#hist .card { top: calc(150px + 11vh); max-height: calc(100vh - 150px - 11vh - 150px);max-height: calc(100dvh - 150px - 11vh - 150px); }
 /* icons take their empire's colour; the glow follows it */
 #callouts .co-icon img, #hist .band-ic img { filter: drop-shadow(0 0 4px rgba(0,0,0,.6)) drop-shadow(0 0 5px color-mix(in srgb, var(--icc, #e8c27a) 45%, transparent)); }
 .co-head, .band.b-head { --icc: #e8c27a; } .co-chest, .band.b-chest { --icc: #c9d6ee; } .co-belly, .band.b-belly { --icc: #d08a52; } .co-legs, .band.b-legs { --icc: #8e9db3; } .co-feet, .band.b-feet { --icc: #b8735a; }
@@ -517,13 +517,13 @@ body.history #vctrl { display: none; }
 body:has(#ui .panel.open) #vverse { display: none; }
 @media (max-width: 820px) { #tools.v10 { right: 12px; bottom: 12px; } #tools .clay-btn { min-width: 104px; height: 34px; } #vctrl { left: 12px; bottom: 12px; } .dd-b .dd-v { display: none; } #talelist { right: 124px; } }
 /* v10: tale overlay sits above the tools column, scrolls if the text is long */
-#tale { top: 84px; transform: translate(24px, 0); max-height: calc(100vh - 84px - 262px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(232,194,122,.3) transparent; }
+#tale { top: 84px; transform: translate(24px, 0); max-height: calc(100vh - 84px - 262px);max-height: calc(100dvh - 84px - 262px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(232,194,122,.3) transparent; }
 #tale.on { transform: translate(0, 0); }
 #tale .tl-img { height: 150px; }
 /* history: narration + language stack above the play button so they never sit on the timeline */
 #hist .h-ctrl.v9 { flex-wrap: wrap; width: 300px; align-items: center; row-gap: 10px; }
 #hist .h-ctrl.v9 .dd { order: -1; }
-#srcpan, #quiz .qz-tab { max-height: calc(100vh - 120px); overflow-y: auto; }
+#srcpan, #quiz .qz-tab { max-height: calc(100vh - 120px);max-height: calc(100dvh - 120px); overflow-y: auto; }
 #hist .h-timeline .band:not(.cur) span em { color: color-mix(in srgb, var(--m, #e8c27a) 62%, #f3e6cf) !important; text-shadow: 0 1px 3px #000, 0 0 10px rgba(0,0,0,.8); }
 #hist .h-timeline .band:not(.cur) .band-ic img { opacity: 1; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px color-mix(in srgb, var(--icc, #e8c27a) 40%, transparent)) brightness(1.45) !important; }
 #hist .h-ctrl.v9 { width: 262px !important; }
@@ -589,9 +589,9 @@ body:has(#ui .panel.open) #vverse { display: none; }
 /* 10: no dark turbulence stains on the clay buttons */
 :root { --clay-pits: linear-gradient(transparent, transparent); }
 /* 6: event card grows upward to fit its content; no inner scroll */
-#hist .card { top: auto !important; bottom: 150px; width: 410px; max-height: calc(100vh - 270px) !important; overflow-y: auto !important; overscroll-behavior: contain; pointer-events: auto; }
+#hist .card { top: auto !important; bottom: 150px; width: 410px; max-height: calc(100vh - 270px) !important;max-height: calc(100dvh - 270px) !important; overflow-y: auto !important; overscroll-behavior: contain; pointer-events: auto; }
 /* 9: evidence panel sizes to its content */
-#hist .evidence { bottom: auto !important; height: auto !important; max-height: calc(100vh - 240px); overflow-y: auto; overscroll-behavior: contain; }
+#hist .evidence { bottom: auto !important; height: auto !important; max-height: calc(100vh - 240px);max-height: calc(100dvh - 240px); overflow-y: auto; overscroll-behavior: contain; }
 /* 8: prominent play/pause state, as before: gold lit disc while playing, breathing clay while paused, label underneath */
 #hist .h-ctrl.v9 .pp { position: relative; transition: background .35s, box-shadow .35s; }
 #hist .h-ctrl.v9 .pp.on { background: radial-gradient(circle at 35% 30%, #ffe6ad, #e8c27a 55%, #b88a45) !important; box-shadow: 0 0 0 2px #ffe2a6, 0 0 22px rgba(255,170,70,.75), 0 5px 16px rgba(0,0,0,.7) !important; }
@@ -646,16 +646,16 @@ body.presenting #coGlow, body.presenting #btGlow, body.presenting #ltc, body.pre
   /* history: the card becomes a bottom sheet above the controls */
   #hist .card { left: 8px !important; right: 8px !important; width: auto !important; bottom: 168px !important; max-height: 44vh !important; overflow-y: auto !important; }
   #hist .card .c-relief { height: 74px !important; } #hist .card .c-title { font-size: 19px !important; } #hist .card .c-body { font-size: 14.5px !important; }
-  #hist .evidence { left: 8px !important; right: 8px !important; width: auto !important; top: 104px !important; max-height: calc(100vh - 290px) !important; }
+  #hist .evidence { left: 8px !important; right: 8px !important; width: auto !important; top: 104px !important; max-height: calc(100vh - 290px) !important;max-height: calc(100dvh - 290px) !important; }
   #hist .h-timeline { left: 8px !important; right: 8px !important; width: auto !important; bottom: 74px !important; }
   #hist .h-timeline .lbl, #hist .h-timeline .y { display: none; } #hist .h-timeline .mark.on .y { display: block; }
   #hist .h-ctrl.v9 { left: 10px !important; bottom: 12px !important; width: auto !important; flex-wrap: nowrap !important; gap: 6px !important; }
   #hist .h-ctrl.v9 .pp { width: 46px !important; height: 46px !important; } #hist .h-ctrl.v9 .pp-state { display: none !important; }
   #hist .h-ctrl.v9 .dd { order: 0 !important; }
   #hist .h-year { font-size: 26px !important; bottom: 128px !important; }
-  #tale, #srcpan { right: 8px !important; left: 8px !important; width: auto !important; top: 104px !important; transform: none !important; max-height: calc(100vh - 170px); overflow-y: auto; }
+  #tale, #srcpan { right: 8px !important; left: 8px !important; width: auto !important; top: 104px !important; transform: none !important; max-height: calc(100vh - 170px);max-height: calc(100dvh - 170px); overflow-y: auto; }
   #quiz .qz-tab { width: calc(100vw - 20px) !important; padding: 18px 16px 16px !important; } .qz-q { font-size: 16px !important; } .qz-ill { height: 96px !important; } .qz-ill img { max-height: 96px !important; }
-  #codex, #dtab, #btab { left: 8px !important; right: 8px !important; width: auto !important; max-height: calc(100vh - 120px); overflow-y: auto; }
+  #codex, #dtab, #btab { left: 8px !important; right: 8px !important; width: auto !important; max-height: calc(100vh - 120px);max-height: calc(100dvh - 120px); overflow-y: auto; }
   #presenter .pr-text { bottom: 20px; width: calc(100vw - 20px); padding: 14px 16px 16px; } #presenter .pr-title { font-size: 24px; } #presenter .pr-verse { font-size: 18px; } #presenter .pr-line { font-size: 15px; } #presenter .pr-ref { font-size: 11px; }
   #presenter .pr-bar { right: 8px; top: 8px; gap: 6px; } #presenter .pr-bar button { font-size: 11px; padding: 6px 8px; }
   #statue-btn { transform: scale(.85); transform-origin: top left; }
@@ -681,7 +681,7 @@ body.presenting #coGlow, body.presenting #btGlow, body.presenting #ltc, body.pre
   #hist .h-year { font-size: 24px !important; bottom: 40px !important; }
   #tale, #srcpan { top: 10px !important; bottom: 10px !important; transform: none !important; max-height: none; overflow-y: auto; width: 380px !important; }
   #tale .tl-ill, #tale [class*="ill"] { max-height: 70px; }
-  #quiz .qz-tab { max-height: calc(100vh - 50px) !important; overflow-y: auto !important; padding: 12px 18px !important; } .qz-ill { display: none !important; } .qz-q { font-size: 15px !important; margin: 4px 0 8px !important; } .qz-a { grid-template-columns: 1fr 1fr; } .qz-a button { padding: 6px 10px !important; font-size: 14px !important; }
+  #quiz .qz-tab { max-height: calc(100vh - 50px) !important;max-height: calc(100dvh - 50px) !important; overflow-y: auto !important; padding: 12px 18px !important; } .qz-ill { display: none !important; } .qz-q { font-size: 15px !important; margin: 4px 0 8px !important; } .qz-a { grid-template-columns: 1fr 1fr; } .qz-a button { padding: 6px 10px !important; font-size: 14px !important; }
   #quiz .qz-x { bottom: auto !important; top: 10px !important; right: 12px !important; transform: none !important; }
   #codex, #dtab, #btab { top: 10px !important; bottom: 10px !important; max-height: none; overflow-y: auto; }
   #presenter .pr-text { bottom: 10px; width: 80vw; padding: 10px 20px 12px; } #presenter .pr-title { font-size: 20px; margin: 2px 0 4px; } #presenter .pr-verse { font-size: 16px; } #presenter .pr-line { font-size: 14px; margin-top: 4px; }
@@ -701,7 +701,7 @@ body.presenting #coGlow, body.presenting #btGlow, body.presenting #ltc, body.pre
 /* ================= v13 feedback ================= */
 /* 1: event cards vertically centered / higher on desktop */
 @media (min-width: 901px) {
-  #hist .card { top: 112px !important; bottom: auto !important; max-height: calc(100vh - 112px - 200px) !important; } /* eve34: top-aligned under the title and clear of the bottom-left controls (the full-height relief made it reach them) */
+  #hist .card { top: 112px !important; bottom: auto !important; max-height: calc(100vh - 112px - 200px) !important;max-height: calc(100dvh - 112px - 200px) !important; } /* eve34: top-aligned under the title and clear of the bottom-left controls (the full-height relief made it reach them) */
 }
 /* 3: sound — no light outline, dark icon over clay fill */
 .snd, #hist .h-ctrl.v9 .snd {
@@ -1022,7 +1022,7 @@ body:not(.history) #ev-sheet-btn, body:not(.history) #hist .ev-strip { display: 
 
 @media (max-width: 600px), (max-height: 450px) and (orientation: landscape) {
   #talelist { right: 56px !important; top: 104px !important; bottom: auto !important; }
-  #dtab { right: 56px !important; top: 104px !important; bottom: auto !important; max-height: calc(100vh - 110px); }
+  #dtab { right: 56px !important; top: 104px !important; bottom: auto !important; max-height: calc(100vh - 110px);max-height: calc(100dvh - 110px); }
   #codex { /* full screen overlay already */ }
 }
 
@@ -1321,14 +1321,14 @@ body.presenting #stonev, body.presenting #cleave, body.presenting #prologue { di
 #presenter .pr-cl b, #presenter .pr-beats b { font-family: Cinzel, 'Cormorant SC', serif; font-weight: 600; font-size: 11px; letter-spacing: .08em; color: #e8c27a; margin-right: 8px; }
 #presenter .pr-beats span { font-size: 13px; color: var(--dim); }
 @media (max-width: 600px) {
-  #cleave { right: 8px !important; left: 8px !important; width: auto !important; top: 104px !important; transform: none !important; max-height: calc(100vh - 170px); padding: 18px 16px; }
+  #cleave { right: 8px !important; left: 8px !important; width: auto !important; top: 104px !important; transform: none !important; max-height: calc(100vh - 170px);max-height: calc(100dvh - 170px); padding: 18px 16px; }
   .cl-title { font-size: 20px; } .cl-list li { grid-template-columns: 58px 1fr; gap: 12px; } .cl-list::before { left: 60px; } .cl-list li::before { left: 50px; } .cl-y { font-size: 12px; }
   #stonev { right: 8px; left: 8px; width: auto; top: 96px; transform: none; padding: 12px 14px; } #stonev.on { transform: none; }
   .sv-it blockquote { font-size: 15px; } .sv-it p { display: none; } .sv-it { padding: 6px 0 2px; }
   .cx-q { font-size: 90px; }
 }
 @media (max-height: 450px) and (orientation: landscape) {
-  #cleave { top: 8px !important; transform: none !important; max-height: calc(100vh - 16px); }
+  #cleave { top: 8px !important; transform: none !important; max-height: calc(100vh - 16px);max-height: calc(100dvh - 16px); }
   #stonev { top: 56px; transform: none; } #stonev .sv-it p { display: none; }
 }
 /* v16 fixes */
@@ -1683,7 +1683,7 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 
 /* v24: phones — statue menu opens as a sheet under the top bar (it used to open off the top of the screen); evidence clears the icon column */
 @media (max-width: 600px) {
-  #statue-menu { left: 8px !important; right: 8px !important; width: auto !important; top: 58px !important; bottom: auto !important; max-height: calc(100vh - 150px); overflow-y: auto; }
+  #statue-menu { left: 8px !important; right: 8px !important; width: auto !important; top: 58px !important; bottom: auto !important; max-height: calc(100vh - 150px);max-height: calc(100dvh - 150px); overflow-y: auto; }
   #hist .evidence { right: 58px !important; }
 }
 /* v24: loading — on wide screens the tall relief window can reach the bottom credit block; keep them apart */
@@ -1815,3 +1815,7 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 body:not(.prophecy) #pm-intro { display: none !important; }
 #pm-intro:not(.on), #pm-intro:not(.on) * { visibility: hidden !important; }
 body.prophecy #prologue { display: none !important; }
+
+
+/* launch: the bottom-right icon stack lives on Landing / The Statue only */
+body.history #tools, body.history #tools.v10 { display: none !important; }

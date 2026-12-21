@@ -333,12 +333,15 @@ function plaqueTexture(yr, king, note) {
 }
 
 // v7: floating year text only (no plate), with a soft dark shadow for legibility
+// launch: one persistent canvas + texture for the floating year label (was a new canvas + GPU texture on every year tick)
+let FL_C = null, FL_T = null;
 function floatLabelTexture(yr, king, note) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const c = FL_C || (FL_C = document.createElement('canvas')); c.width = 1024; c.height = 300; const x = c.getContext('2d'); x.clearRect(0, 0, 1024, 300); x.textAlign = 'center'; x.textBaseline = 'middle';
   x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 18;
   const draw = (t, y, size, w, col, st = '') => { x.fillStyle = col; fitText(x, t, 960, size, w, st); for (let i = 0; i < 3; i++) x.fillText(t, 512, y); };
   draw(yr, note ? 80 : 98, note ? 128 : 140, 700, '#f6dc9a'); draw(king, note ? 168 : 204, 50, 600, '#ecd9ad'); if (note) draw(note, 243, 58, 500, '#e8c27a', 'italic'); /* eve21: same beige as the card's verse reference */ // eve9: third line 36 -> 58 px (+60%), brighter
-  const t = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+  if (FL_T) { FL_T.needsUpdate = true; return FL_T; }
+  const t = FL_T = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
@@ -710,7 +713,9 @@ function apply(s, year, phiShown, offs) {
   b.mk.visible = on || lv; b.mkGlow.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = lv; if (b.rimL) b.rimL.visible = lv;
   b.key.intensity = 16 * lks; if (b.rimL) b.rimL.intensity = 1.3 * lks; b.beamL.intensity = (b.beamI || 170) * lks; b.glow.intensity = (b.glowI || 14) * lks; b.mkGlow.material.opacity = .9 * lks; b.lblMat.opacity = lks;
   b.hair.children.forEach(m => { if (m.userData.op0 !== undefined) m.material.opacity = Math.min(1, (m.userData.opT !== undefined ? m.userData.opT : m.userData.op0) * lks); });
-  if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = L(year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''); if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = year < -605 ? floatLabelTexture(L('DANIEL 2'), L('THE DREAM'), L('Nebuchadnezzar dreams · Dan 2:1')) : floatLabelTexture(year >= 2050 ? L('THE STONE') : L(yrTxt(year)), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
+  // launch: redraw at most ~20 Hz while the year is scrubbing fast; once the year has settled (~90 ms unchanged) the final year is always drawn
+  if (on && b._lk !== year) { const nowL = performance.now(); if (b._lkPend !== year) { b._lkPend = year; b._lkPendT = nowL; }
+    if (b._lk === undefined || nowL - (b._lkT || 0) >= 50 || nowL - b._lkPendT >= 90) { b._lk = year; b._lkT = nowL; clearTimeout(b._lkTimer); b._lkTimer = 0; const k = kingAt(year); const note = L(year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''); b.lblMat.map = year < -605 ? floatLabelTexture(L('DANIEL 2'), L('THE DREAM'), L('Nebuchadnezzar dreams · Dan 2:1')) : floatLabelTexture(year >= 2050 ? L('THE STONE') : L(yrTxt(year)), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; } else if (!b._lkTimer) b._lkTimer = setTimeout(() => { b._lkTimer = 0; const pp = b._lkPend; b._lkPend = undefined; if (on && b._lk !== pp) { b._lkPend = pp; apply(s, pp, phiShown, offs); } }, 95); /* launch: if the year settles inside the throttle window, draw the final year once apply() stops being called */ }
   if (b._lkSeen !== b.lblMat.map) { b._lkSeen = b.lblMat.map; b._lkF = 3; } else if (b._lkF > 0) b._lkF--;
   b.lbl.visible = lv && on && !document.body.classList.contains('presenting') /* eve32: Presenter shows the year at the top, not on the beam */ && !!b.lblMat.map && !(b._lkF > 0) && !!(b.lblMat.map.image && b.lblMat.map.image.width); /* eve16: the plaque only shows once the podium is up and its new texture has had a few frames to upload (no white flash during the raise) */ /* eve15: never draw the label plane before its texture exists (an untextured MeshBasicMaterial is a plain white rectangle over the belly) */
   // v12: entering Prophecy (s: 0 -> 1) the outer dais (with its braziers) turns with the L ring and the four beasts slide from their old spots to the dais angle of their kingdom's name,

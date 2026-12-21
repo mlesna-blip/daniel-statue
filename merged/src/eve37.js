@@ -16,7 +16,7 @@ ${X} button.x24, ${X} .ghost.x24 { left: auto !important; right: 10px !important
 
 /* 2: the Stone card in the shared card treatment */
 #stonev { padding: 20px 22px 18px !important; color: #f3e6cc; border: 1px solid rgba(232,194,122,.28); border-radius: 6px 9px 5px 8px/8px 5px 9px 6px;
-  box-shadow: inset 0 0 0 1px rgba(232,194,122,.16), inset 0 0 26px rgba(0,0,0,.55), 0 18px 40px rgba(0,0,0,.6) !important; max-height: calc(100vh - 140px); overflow-y: auto; overflow-x: hidden; }
+  box-shadow: inset 0 0 0 1px rgba(232,194,122,.16), inset 0 0 26px rgba(0,0,0,.55), 0 18px 40px rgba(0,0,0,.6) !important; max-height: calc(100vh - 140px);max-height: calc(100dvh - 140px); overflow-y: auto; overflow-x: hidden; }
 #stonev .sv-h { font-family: Cinzel, 'Cormorant SC', serif; font-size: 12.5px; letter-spacing: .24em; text-transform: uppercase; color: #e8c27a; line-height: 1.5; min-height: 34px; display: flex; align-items: center;
   margin: 0 0 8px; padding-bottom: 10px; border-bottom: 1px solid rgba(232,194,122,.25); }
 #stonev .sv-it { padding: 12px 0 6px; }
@@ -80,7 +80,7 @@ body #hist .h-ctrl.v9 .snd .x { opacity: 1; } body #hist .h-ctrl.v9 .snd .wv { o
 
 /* eve41: Stone mountain card — top edge aligned with the Statue info panel (top 92px) instead of vertically centred */
 @media (min-width: 601px) and (min-height: 451px) {
-  #stonev { top: 92px !important; transform: translateX(16px) !important; max-height: calc(100vh - 92px - 130px) !important; }
+  #stonev { top: 92px !important; transform: translateX(16px) !important; max-height: calc(100vh - 92px - 130px) !important;max-height: calc(100dvh - 92px - 130px) !important; }
   #stonev.on { transform: none !important; }
 }
 /* eve41: Schools card ✕ — same ring/size/offset as the other cards' ✕, overriding #pm-ui button (later Prophecy stylesheets) */

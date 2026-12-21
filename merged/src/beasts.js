@@ -44,7 +44,7 @@ export async function createBeasts({ world, statue, history }) {
       let mn = 1e9, mx = -1e9; for (let i = 0; i < P.count; i++) { Vt.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); ys[i] = Vt.y; mn = Math.min(mn, Vt.y); mx = Math.max(mx, Vt.y); }
       const cut = mn + (mx - mn) * .022; let n = 0; for (let i = 0; i < P.count; i++) if (ys[i] < cut) n++; if (n < 800) return;
       const keep = []; for (let k = 0; k < I.count; k += 3) { const a = I.getX(k), b2 = I.getX(k + 1), c2 = I.getX(k + 2); if (ys[a] < cut && ys[b2] < cut && ys[c2] < cut) continue; keep.push(a, b2, c2); }
-      o.geometry.setIndex(keep); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); console.log('[v26] base sheet removed from', b.id, n, 'verts'); });
+      o.geometry.setIndex(keep); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); });
     tmpBox.setFromObject(m); const sz = tmpBox.getSize(V); const s = b.len / Math.max(sz.x, sz.z);
     m.scale.setScalar(s); tmpBox.setFromObject(m); const c = tmpBox.getCenter(new THREE.Vector3());
     const pivot = new THREE.Group(); m.position.set(-c.x, -tmpBox.min.y, -c.z); pivot.add(m); pivot.position.y = 0; pivot.rotation.y = b.face; it.holder.add(pivot);

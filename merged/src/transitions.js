@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218zig1';
-import { STATUE_FX } from './statueGLB.js?v=20261220classic7';
+import { STATUE_FX } from './statueGLB.js?v=20261221launch1';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -232,6 +232,31 @@ export class Director {
         STATUE_FX.uHeroLo.value = kMin + (kMax - kMin) * .28;
         STATUE_FX.uHeroHi.value = kMax + 5 * sc;
       } }
+    // launch: landing hover spotlight - on the assembled Statue page, hovering a metal section steers the key spotlight onto it
+    // (and eases the hero shadow off the lower sections) so the hovered section reads clearly; eases back to the default on mouse-out.
+    {
+      const W = this.world, cl = document.body.classList;
+      const landingOK = W && W.key && !this.historyMode && !cl.contains('prophecy') && !cl.contains('presenting') && !window.__presenter && this.state === 'assembled' && this.base === 'assembled' && !this.focused && this.hlIdx < 0 && dimMax < .02;
+      const hovSec = landingOK ? this.list.find(sec => sec && (sec.userData.hover || 0) > 0) : null;
+      const k = Math.min(1, dt * 3.5);
+      if (hovSec) {
+        const B = W.lightBase || { keyI: 14.0, keyA: THREE.MathUtils.degToRad(12.0), keyP: .92, keyTY: 96 };
+        if (!this._hovSpot) { this._hovSpot = { ty: W.key.target.position.y, I: W.key.intensity, A: W.key.angle, P: W.key.penumbra }; gsap.killTweensOf(W.key.target.position); gsap.killTweensOf(W.key); }
+        const H = this._hovSpot; H.sec = hovSec;
+        const sc = hovSec.parent ? hovSec.parent.scale.y : 1, py = hovSec.parent ? hovSec.parent.getWorldPosition(this._hv || (this._hv = new THREE.Vector3())).y : 0;
+        const cy = py + this.homeOf(hovSec, 'assembled').y * sc;
+        const lower = hovSec.name === 'legs' || hovSec.name === 'feet' || hovSec.name === 'belly';
+        H.ty += (cy - H.ty) * k; H.I += ((lower ? B.keyI * 1.02 : B.keyI * .92) - H.I) * k;
+        H.A += (THREE.MathUtils.degToRad(lower ? 10.5 : 10) - H.A) * k; H.P += (.8 - H.P) * k;
+        W.key.target.position.y = H.ty; W.key.intensity = H.I; W.key.angle = H.A; W.key.penumbra = H.P; W.key.target.updateMatrixWorld();
+        this._hovLower = (this._hovLower || 0) + (((hovSec.name === 'legs' || hovSec.name === 'feet') ? 1 : hovSec.name === 'belly' ? .45 : 0) - (this._hovLower || 0)) * k;
+      } else if (this._hovSpot) {
+        const H = this._hovSpot; this._hovSpot = null;
+        if (landingOK) this.syncLighting(false); else { W.key.target.position.y = H.ty; }
+        this._hovLower = 0;
+      }
+      if (this._hovLower) STATUE_FX.uHeroSpot.value = hg * (1 - .8 * this._hovLower);
+    }
     const HERO_ENV = { head: 1.12, chest: 1.04, belly: .82, legs: .38, feet: .32 };
     this.list.forEach(sec => { const u = sec.userData; u.hv = (u.hv || 0) + ((u.hover || 0) - (u.hv || 0)) * Math.min(1, dt * 6); const e = (u.hl * .32 + u.hv * .3) * (1 - .4 * hs), dm = 1;
       const gMul = 1 + ((HERO_ENV[sec.name] ?? 1) - 1) * hg;

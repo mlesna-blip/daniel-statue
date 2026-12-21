@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261218zig1';
+const V = '20261221launch1';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -37,7 +37,7 @@ const css = document.createElement('style'); css.textContent = `
 #pm-ui .pm-hint{position:absolute;right:20px;bottom:20px;text-align:right;font:500 15px 'Cormorant Garamond',serif;color:rgba(230,207,154,.75);max-width:260px;line-height:1.35}
 #pm-ui .pm-ttl{position:absolute;top:20px;left:20px;font:600 15px 'Cormorant SC',serif;letter-spacing:.18em;color:rgba(230,207,154,.8)}
 #pm-ui .pm-snd{position:absolute;top:18px;right:20px;pointer-events:auto;font:600 14px 'Cormorant SC',serif;letter-spacing:.1em;background:rgba(14,10,7,.72);color:#e6cf9a;border:1px solid rgba(214,182,118,.45);border-radius:4px;padding:7px 12px;cursor:pointer}
-#pm-card{position:fixed;top:72px;right:22px;width:min(390px,calc(100vw - 44px));max-height:calc(100vh - 110px);overflow:auto;z-index:60;padding:20px 22px 18px;color:#f3e6cc;font-family:'Cormorant Garamond',Georgia,serif;
+#pm-card{position:fixed;top:72px;right:22px;width:min(390px,calc(100vw - 44px));max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);overflow:auto;z-index:60;padding:20px 22px 18px;color:#f3e6cc;font-family:'Cormorant Garamond',Georgia,serif;
  background-image:var(--clay-noise),linear-gradient(180deg,rgba(52,34,22,.93),rgba(22,14,9,.92));background-size:160px 160px,100% 100%;border:1px solid rgba(232,194,122,.28);border-radius:6px 9px 5px 8px/8px 5px 9px 6px;
  box-shadow:inset 0 0 0 1px rgba(232,194,122,.16),inset 0 0 26px rgba(0,0,0,.55),0 18px 40px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
 #pm-card.on{opacity:1;transform:none;pointer-events:auto}
@@ -284,7 +284,7 @@ function tick(now) {
     if (PM.wantEnter) { if (hist && hist.active) PM.wantEnter = false; else if (hRise <= 0) { enter(); } }
     if (!on && D.state !== 'assembled') { hRise = 0; ab.histEnd(); }
     if (PM.active) { hRise = 0; ab.histEnd(); } else if (hRise > 0 || ab.hist.on) { const m = hist && hist.metal; if (m) hMid = HMAP[m] || hMid; ab.histApply(ease(hRise), hMid, dt); } }
-  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; try { eraHeld = null; litFade = false; const otherOwns = !!(window.history3d && window.history3d.active) || !!window.__presenter || (D.hasActiveHighlight && D.hasActiveHighlight()); if (!otherOwns && D.clearHighlight) D.clearHighlight(true); darkBase = null; darkK = 0; darkT = 0; duckMul = 1; world.mood.level = 1; world.renderer.toneMappingExposure = 1.0; } catch (e) { } ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); if (D.syncLighting && !(window.history3d && window.history3d.active)) D.syncLighting(false); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
+  if (!PM.active && state.s === 0 && state.target === 0) { if (PM.leaving) { const f = PM.leaving; PM.leaving = null; try { eraHeld = null; litFade = false; const otherOwns = !!(window.history3d && window.history3d.active) || !!window.__presenter; if (!otherOwns) { if (D.clearHighlight) D.clearHighlight(true); (D.list || []).forEach(sec => { sec.userData.hl = 0; sec.userData.dim = 0; }); if (D.assemble && D.state !== 'stone') { try { D.assemble(); } catch (e) { } } } /* launch: back to default landing lighting, no sticky empire highlight */ darkBase = null; darkK = 0; darkT = 0; duckMul = 1; world.mood.level = 1; world.renderer.toneMappingExposure = 1.0; } catch (e) { } ab.suspend(); ab.apply(0, state.year, rot.shown, offs); lastKey = ''; showChrome(); ui.style.display = 'none'; document.body.classList.remove('prophecy'); if (D.syncLighting && !(window.history3d && window.history3d.active)) D.syncLighting(false); RISE.total = 5.2; f(); } requestAnimationFrame(tick); return; }
   if (PM.active) hideChrome();
   // v11 History: the beast of the empire that comes to power rises on the map -> roar (only after the first user input, and only when the shown beast changes)
   if (hist && hist.active) { const m = hist.metal, b = m ? HIST_BEAST[m] : null; if (m !== histMetal) { const pb = histMetal ? HIST_BEAST[histMetal] : null; histMetal = m; } } else histMetal = null; // eve9: the History roar now fires from the 'beast:rise' event (below), exactly when each beast starts to come up
@@ -426,7 +426,7 @@ body.prophecy #vctrl{width:300px}
 @media (max-width:600px),(max-height:450px) and (orientation:landscape){#pm-ui .bar{bottom:78px} #vctrl .pm-pv{width:30px!important;height:30px!important} #pm-ui .chips{width:auto}}
 `; document.head.appendChild(st);
   // the intro reuses the History crawl's own CSS: copy every #prologue rule to #pm-intro
-  const copy = (rules, sink) => { for (const r of rules) { try { if (r.cssRules && r.media) { const inner = []; copy(r.cssRules, inner); if (inner.length) sink.push(`@media ${r.media.mediaText}{${inner.join('')}}`); } else if (r.selectorText && /#prologue|body\.prologue/.test(r.selectorText)) sink.push(r.cssText.replace(/#prologue/g, '#pm-intro').replace(/body\.prologue/g, 'body.pm-intro-on')); } catch (e) { } } };
+  const copy = (rules, sink) => { for (const r of rules) { try { if (r.cssRules && r.media) { const inner = []; copy(r.cssRules, inner); if (inner.length) sink.push(`@media ${r.media.mediaText}{${inner.join('')}}`); } else if (r.selectorText && /#prologue|body\.prologue/.test(r.selectorText) && !/body\.prophecy/.test(r.selectorText)) sink.push(r.cssText.replace(/#prologue/g, '#pm-intro').replace(/body\.prologue/g, 'body.pm-intro-on')); } catch (e) { } } };
   const out = []; for (const sh of document.styleSheets) { try { copy(sh.cssRules, out); } catch (e) { } } const s2 = document.createElement('style'); s2.textContent = out.join('\n'); document.head.appendChild(s2); }
 
 // ---- intro (History-crawl style, plays once after the podium has risen; "Intro" replays it; Skip / Esc close)
@@ -513,7 +513,7 @@ const _lit = () => { requestAnimationFrame(_lit); darkTick();
   if (!PM.active) {
     // Only ease out Prophecy's own highlight right after leave(); NEVER fight History, Presenter, or The Statue's timeline highlight!
     if (!litFade) return;
-    if ((window.history3d && window.history3d.active) || window.__presenter || (D.hasActiveHighlight && D.hasActiveHighlight())) { litFade = false; eraHeld = null; return; }
+    if ((window.history3d && window.history3d.active) || window.__presenter) { litFade = false; eraHeld = null; return; } // launch: always fade Prophecy's own empire highlight out after leaving
   }
   { const kw = PM.active && state.s > .5 && state.year >= -605 && state.year < 2050 ? ab.kingAt(state.year).id : null; if (!kw) eraHeld = null; else if (!rot.tw || !eraHeld) eraHeld = kw; }
   const want = PM.active && eraHeld ? SECMAP[eraHeld] || null : null; let busy = false;
@@ -531,6 +531,7 @@ function enter() { if (PM.active) return; const H3 = window.history3d;
   // Guarantee clean full exposure/mood and Historicism school on Prophecy entry (never inherit stale AD 31 / Preterism / Futurism darkness)
   darkT = 0; darkK = 0; darkBase = null; duckMul = 1; world.mood.level = 1; world.renderer.toneMappingExposure = 1.0;
   try { if (window.__sch && window.__sch.sel !== 'hist') window.__sch.close(); else window.__pmSchool = 'hist'; } catch (e) {}
+  try { if (D.clearHighlight) D.clearHighlight(true); } catch (e) { } // launch: Prophecy starts from a clean statue highlight state
   PM.active = true; PM.leaving = null; mountPP(); markStop(); ab.resume(); ui.style.display = ''; document.body.classList.add('prophecy'); hideChrome(); D.ui.setMode('prophecy'); lastKey = '';
   if (D.syncLighting) D.syncLighting(false);
   RISE.total = 5.2; arrived = null; wantIntro = true; setMode(true); }
@@ -666,4 +667,4 @@ body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
       lay.style.setProperty('--rlo', Math.round(75 * H / 1080) + 'px');
       if (vis) el.style.transform = `translate(${Math.round((v.x + 1) / 2 * W + 8)}px, ${Math.round((1 - v.y) / 2 * H)}px) translate(0,-50%)`; } })();
   window.__ringLabels = { get on() { return on; }, set(x) { if (!!x !== on) btn.click(); } }; }
-import('./rev-glow.js?v=20261220rev1').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));
+import('./rev-glow.js?v=20261221launch1').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));

@@ -89,10 +89,13 @@ function babylonWalls() {
 }
 
 export function createWorld(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); // launch: no preserveDrawingBuffer (same-frame snapshot read still works); prefer the discrete GPU
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // launch: the 4096x4096 shadow map is only re-rendered when something that casts or shapes a shadow changed (checked once per frame below),
+  // instead of every frame while the scene is idle. Same shadows, far less GPU work on every browser.
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x040302, .0027); scene.background = new THREE.Color(0x030202);
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .5, 6000);
@@ -250,7 +253,32 @@ export function createWorld(container) {
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); controls.update(); });
 
   const world = { renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, sun, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 }, lightBase };
+  // shadow dirty check: hash of every shadow caster's world matrix + visibility, geometry, shadow-casting lights and their targets
+  let shSig = NaN, shBuf = [];
+  const markShadowsDirty = () => { renderer.shadowMap.needsUpdate = true; }; world.markShadowsDirty = markShadowsDirty;
+  function shadowSignature() {
+    scene.updateMatrixWorld();
+    let h = 2166136261 | 0, n = 0;
+    const mix = v => { h = Math.imul(h ^ (Math.round(v * 1000) | 0), 16777619); };
+    scene.traverseVisible(o => {
+      if (o.isMesh || o.isInstancedMesh) {
+        if (!o.castShadow && !o.receiveShadow) return;
+        const e = o.matrixWorld.elements; for (let i = 0; i < 16; i++) mix(e[i]);
+        mix(o.castShadow ? 1 : 0); mix(o.geometry ? o.geometry.id : 0);
+        if (o.isInstancedMesh) { mix(o.count); const a = o.instanceMatrix.array; for (let i = 0; i < a.length; i += 4) mix(a[i] + a[i + 1] * 3 + a[i + 2] * 7); mix(o.instanceMatrix.version); }
+        if (o.morphTargetInfluences) for (const v of o.morphTargetInfluences) mix(v);
+        n++;
+      } else if (o.isLight && o.castShadow) {
+        mix(o.position.x); mix(o.position.y); mix(o.position.z); mix(o.intensity > 0 ? 1 : 0);
+        if (o.target) { o.target.updateWorldMatrix(true, false); const e = o.target.matrixWorld.elements; mix(e[12]); mix(e[13]); mix(e[14]); }
+        if (o.shadow && o.shadow.camera) { mix(o.angle || 0); mix(o.shadow.camera.near); mix(o.shadow.camera.far); }
+      }
+    });
+    mix(n); return h;
+  }
+  world.updateShadowMap = function () { const sig = shadowSignature(); if (sig !== shSig) { shSig = sig; renderer.shadowMap.needsUpdate = true; } };
   world.update = function (t, dt) {
+    world.updateShadowMap();
     skyMat.uniforms.uTime.value = t; torchMat.uniforms.uTime.value = t; torchMat.uniforms.uPx.value = innerHeight;
     const gy = world.groundAt ? world.groundAt(camera.position.x, camera.position.z) : 0;
     if (camera.position.y < gy + 1.6) camera.position.y = gy + 1.6; // never below the ground or the map relief

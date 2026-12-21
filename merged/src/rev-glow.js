@@ -1,41 +1,25 @@
-// SPGT-20: Revelation ring backlight. A recessed ember-crimson seam glow sits in the narrow gap directly under the
-// Revelation ring (between Daniel 11-12 and Revelation), and a subtler matching glow sits in the recessed gap above it
-// (its top lip). Both are procedural, soft-edged (no polygon edges), additive, and live inside the drum's spin group so they
-// turn with the rings. Prophecy only; quiet smolder at rest, brighter when Revelation is hovered / selected or its
-// Revelation -> Daniel connection group is on.
+// Launch: Revelation ring top-down ember/crimson glow. The old bottom seam cylinder (the thin red line under the ring) is gone.
+// Instead the Revelation ring's own materials carry a top-down ember gradient: brightest warm ember-crimson along the upper lip / rim,
+// smoothly fading to zero well before the bottom edge (no red at the bottom), plus a grazing-angle fresnel so the carved reliefs and the
+// bevelled upper rim catch warm ember light. A very soft halo above the upper bevel stays. Lives inside the drum's spin group.
+// Prophecy only; quiet smolder at rest, brighter when Revelation is hovered / selected or its Revelation -> Daniel connection group is on.
 import * as THREE from 'three';
 
 const D2R = Math.PI / 180, A0 = -12 * D2R, A1 = 338 * D2R; // same arc as the rings (start cap -12..0, slot 338..348)
-const SEAM_R = 44.6;   // inside the recess: the gap's back wall ends at R_S - 2.2 = 43.8, the ring faces are at 46
 const LIP_R = 44.9;
+const REV = { uRevI: { value: 0 }, uRevY0: { value: 0 }, uRevH: { value: 4.4 } };
 
 function arcBand(r, h, yBottom) { // open cylinder arc, uv.y 0 at the bottom .. 1 at the top
   const g = new THREE.CylinderGeometry(r, r, h, 220, 1, true, A0, A1 - A0); g.translate(0, yBottom + h / 2, 0); return g;
 }
 
-function seamTexture() { // vertical profile: hot molten core in the gap, soft spill fading onto the lips above and below
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), im = x.createImageData(4, 256);
-  for (let j = 0; j < 256; j++) {
-    const v = 1 - j / 255;                      // 0 bottom .. 1 top
-    const d = (v - .5) / .5;                    // -1 .. 1 across the band
-    const core = Math.exp(-Math.pow(d / .34, 2));
-    const halo = Math.exp(-Math.pow(d / .78, 2)) * .55;
-    const edge = Math.pow(Math.max(0, 1 - Math.abs(d)), 1.6); // exactly 0 at both band edges
-    const a = Math.min(1, (core + halo) * edge);
-    const hot = Math.pow(core, 1.4);
-    const R = 138 + (232 - 138) * hot, G = 24 + (78 - 24) * hot, B = 12 + (34 - 12) * hot; // #8a180c -> #e84e22 core
-    for (let i = 0; i < 4; i++) { const k = (j * 4 + i) * 4; im.data[k] = R; im.data[k + 1] = G; im.data[k + 2] = B; im.data[k + 3] = Math.round(a * 255); }
-  }
-  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-function lipTexture() { // glow rising out of the top gap: brightest at the bottom (against Revelation's top edge), fading upward
+function lipTexture() { // soft halo above the top bevel: brightest just against Revelation's top edge, fading upward, zero at both ends
   const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), im = x.createImageData(4, 128);
   for (let j = 0; j < 128; j++) {
     const v = 1 - j / 127;
-    const a = Math.exp(-Math.pow(v / .42, 1.7)) * Math.pow(1 - v, 1.2) * Math.min(1, v / .06 + .35);
-    const hot = Math.exp(-Math.pow(v / .25, 2));
-    const R = 138 + (222 - 138) * hot, G = 24 + (66 - 24) * hot, B = 12 + (30 - 12) * hot;
+    const a = Math.exp(-Math.pow(v / .5, 1.6)) * Math.pow(1 - v, 1.4) * Math.min(1, v / .08);
+    const hot = Math.exp(-Math.pow(v / .28, 2));
+    const R = 150 + (226 - 150) * hot, G = 26 + (70 - 26) * hot, B = 12 + (30 - 12) * hot;
     for (let i = 0; i < 4; i++) { const k = (j * 4 + i) * 4; im.data[k] = R; im.data[k + 1] = G; im.data[k + 2] = B; im.data[k + 3] = Math.round(Math.min(1, a) * 255); }
   }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -43,8 +27,41 @@ function lipTexture() { // glow rising out of the top gap: brightest at the bott
 
 const mat = map => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
 
+const SHADER_BODY = [
+  '{',
+  '  float revT = clamp((vRevY - uRevY0) / max(uRevH, .001), 0., 1.);',
+  '  float revG = smoothstep(.30, 1.0, revT); revG = revG * revG * (3. - 2. * revG);',
+  '  float revTop = smoothstep(.80, 1.0, revT);',
+  '  float revNdV = abs(dot(normalize(normal), normalize(vViewPosition)));',
+  '  float revFr = pow(1. - revNdV, 2.2);',
+  '  vec3 revDeep = vec3(.42, .035, .012), revHot = vec3(1.0, .30, .07);',
+  '  vec3 revCol = mix(revDeep, revHot, clamp(revG * .7 + revTop * .5, 0., 1.));',
+  '  float revK = revG * (.62 + .85 * revFr) + revTop * .55;',
+  '  totalEmissiveRadiance += revCol * revK * uRevI;',
+  '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, .62, .42) + vec3(.05, .004, .0), revG * .55 * min(1., uRevI));',
+  '}',
+].join('\n');
+
+// top-down ember gradient on the ring's own surface. vRevY = vertex height inside the drum (spin-group space).
+function patchRevMaterial(m, base) { // base = mesh origin height inside the drum (spin-group space)
+  if (!m || !m.isMeshStandardMaterial) return;
+  if (m.userData.revGlow) { m.userData.revGlow.uRevB.value = base; return; }
+  const U = { uRevB: { value: base } }; m.userData.revGlow = U; const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    Object.assign(sh.uniforms, REV, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vRevY; uniform float uRevB;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRevY = transformed.y + uRevB;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vRevY; uniform float uRevI, uRevY0, uRevH;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SHADER_BODY);
+  };
+  const ck = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => ''; m.customProgramCacheKey = () => ck() + '|revglow'; m.needsUpdate = true;
+}
+
 export function installRevGlow({ ab, PM, state }) {
-  let G = null, builtFor = null, hlRid = null, selRid = null, lvl = 0, boost = 0, last = performance.now();
+  let G = null, builtFor = null, hlRid = null, selRid = null, lvl = 0, boost = 0, last = performance.now(), patched = null;
   const origHL = ab.setHL;
   if (origHL) ab.setHL = function (rg, a0, a1) { hlRid = rg && rg.userData ? rg.userData.rid : null; return origHL.call(this, rg, a0, a1); };
 
@@ -53,10 +70,22 @@ export function installRevGlow({ ab, PM, state }) {
     const rev = b.rings.find(r => r.userData.rid === 'rev'); if (!rev) return;
     if (G) G.parent && G.parent.remove(G);
     const y0 = rev.userData.y0, h = rev.userData.h;
+    REV.uRevY0.value = y0; REV.uRevH.value = h;
+    if (patched !== rev) {
+      const own = new Set(); rev.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => own.add(m)); });
+      // materials shared with other rings (e.g. the cap material) must not be patched, or every ring would glow
+      b.spin.traverse(o => { if (!o.isMesh) return; let p = o, inRev = false; while (p) { if (p === rev) inRev = true; p = p.parent; } if (inRev) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => own.delete(m)); });
+      b.spin.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(b.spin.matrixWorld).invert(); const sp = new THREE.Vector3();
+      rev.traverse(o => {
+        if (!o.isMesh) return;
+        o.getWorldPosition(sp).applyMatrix4(inv);
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (own.has(m)) patchRevMaterial(m, sp.y); });
+      });
+      patched = rev; window.__revGlowMats = own.size;
+    }
     G = new THREE.Group(); G.name = 'revGlow';
-    const seam = new THREE.Mesh(arcBand(SEAM_R, 2.4, y0 - 1.2), mat(seamTexture())); seam.renderOrder = 42; seam.name = 'revSeam';
-    const lip = new THREE.Mesh(arcBand(LIP_R, 1.5, y0 + h - .12), mat(lipTexture())); lip.renderOrder = 42; lip.name = 'revLip';
-    G.add(seam, lip); b.spin.add(G); G.userData = { seam, lip }; builtFor = b;
+    const lip = new THREE.Mesh(arcBand(LIP_R, 1.8, y0 + h - .1), mat(lipTexture())); lip.renderOrder = 42; lip.name = 'revLip';
+    G.add(lip); b.spin.add(G); G.userData = { lip }; builtFor = b;
   }
 
   function frame() {
@@ -76,10 +105,12 @@ export function installRevGlow({ ab, PM, state }) {
     lvl += (want - lvl) * Math.min(1, dt * 2.4);
     const t = now / 1000, breath = 1 + .07 * Math.sin(t * 1.15) + .03 * Math.sin(t * 2.7 + 1.3);
     const base = .42, seamI = lvl * (base + (1.25 - base) * boost) * (breath * (1 - boost) + boost);
-    const { seam, lip } = G.userData;
-    seam.material.opacity = seamI; lip.material.opacity = seamI * (.42 + .18 * boost);
-    G.visible = seamI > .004 && !(ab.hist && ab.hist.on);
-    window.__revGlow = { lvl, boost, seamI, revSel, conn, visible: G.visible };
+    const vis = seamI > .004 && !(ab.hist && ab.hist.on);
+    REV.uRevI.value = vis ? seamI * 1.15 : 0;
+    const { lip } = G.userData;
+    lip.material.opacity = seamI * (.30 + .16 * boost);
+    G.visible = vis;
+    window.__revGlow = { lvl, boost, seamI, revSel, conn, visible: G.visible, ringGlow: REV.uRevI.value };
   }
   requestAnimationFrame(frame);
 }

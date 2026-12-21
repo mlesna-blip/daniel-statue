@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LANGS } from './i18n.js?v=20261218zig1';
-import { grantUnlock } from './statueGLB.js?v=20261220classic7';
+import { grantUnlock } from './statueGLB.js?v=20261221launch1';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -24,7 +24,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261218zig1').then(r => r.json()), fetch('data/quiz.json?v=20261218zig1').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
-  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v11f', true); } catch (e) { } // v23: an earlier pass counts (silently)
+  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v12', true); } catch (e) { } // v23: an earlier pass counts (silently)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -155,7 +155,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   function finish() {
     qz.classList.add('done'); qz.classList.remove('answered');
     const pass = score >= (curLv.pass || 6);
-    if (pass) grantUnlock('v11f'); // v23: passing any quiz level opens the Lamassu Image
+    if (pass) grantUnlock('v12'); // launch: passing any quiz level opens The Royal Lamassu
     try { const k = bestKey(curLv.id); if (score > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, String(score)); } catch (e) { }
     renderBest();
     qz.querySelector('.qz-n').textContent = pass ? T('Passed') : T('Try again');
@@ -339,10 +339,13 @@ export async function createV10({ world, director, history, v7, statue, params }
   function pickTale(e) { const pmWall = document.body.classList.contains('prophecy'); /* eve33: on Prophecy only the writing on the wall can be clicked (eve28 had disabled all four) */ /* eve28: on Prophecy the tree / furnace / lions' den / writing on the wall can't be hovered or clicked (like the statue slices, eve23a) */ ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera); const h = ray.intersectObjects(pmWall ? pickables.filter(o => o.userData.tale === 'wall') : pickables, false)[0]; return h ? h.object.userData.tale : null; }
   const tip = $(`<div id="taletip"></div>`); document.body.appendChild(tip);
   let hoverTale = null;
-  world.renderer.domElement.addEventListener('pointermove', e => {
+  // launch: tale hover raycast at most once per animation frame
+  let tlPend = null, tlRAF = 0;
+  world.renderer.domElement.addEventListener('pointermove', ev => { tlPend = { clientX: ev.clientX, clientY: ev.clientY }; if (!tlRAF) tlRAF = requestAnimationFrame(() => { tlRAF = 0; const p = tlPend; tlPend = null; if (p) onTaleMove(p); }); });
+  function onTaleMove(e) {
     if (history.active || director.state === 'stone') { hoverTale = null; tip.classList.remove('on'); return; }
     hoverTale = pickTale(e); if (hoverTale) { world.renderer.domElement.style.cursor = 'pointer'; tip.textContent = NR.tales[hoverTale].title; tip.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 10}px)`; tip.classList.add('on'); } else tip.classList.remove('on');
-  });
+  }
 
   // overlay tablet
   const tale = $(`<aside id="tale" class="clayf"><img class="tl-img" alt=""><div class="tl-in"><div class="tl-ref"></div><h3 class="tl-title"></h3><blockquote class="tl-kjv"></blockquote><p class="tl-text"></p></div><button class="hsign tl-sign" title=""><svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg></button><button class="ghost tl-x">Close <kbd>Esc</kbd></button></aside>`); document.body.appendChild(tale);
