@@ -44,7 +44,7 @@ export function createMountain(envMap) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const strata = .5 + .5 * Math.sin(y * 55 + fbm(x * 4, y * 4, z * 4) * 5) * (.45 + .55 * fbm(x * 7 + 2, y * 3, z * 7 - 3)) + .25 * (fbm(x * 9, y * 9, z * 9) - .5), cav = Math.pow(n3(x * 22, y * 22, z * 22), 1.5), slope = 1 - nrm.getY(i);
     const k = .5 + .16 * strata + .24 * cav - .22 * slope + .12 * Math.min(1, y * 1.6);
-    const low = .86 + .14 * Math.min(1, y * 2.4); /* launch4: lower slopes less darkened so they match the lit summit (middle ground) */ col.set([(.62 * k + .05) * low, (.55 * k + .04) * low, (.47 * k + .03) * low], i * 3); }
+    const low = .70 + .30 * Math.min(1, y * 2.2); /* launch6: lower slopes dark and moody again; only the summit is lit */ col.set([(.62 * k + .05) * low, (.55 * k + .04) * low, (.47 * k + .03) * low], i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.MeshStandardMaterial({ color: 0xb3a490, vertexColors: true, roughness: .9, flatShading: true, envMap, envMapIntensity: 2.0, emissive: 0x2a170c, emissiveIntensity: 1 });
   const uGrow = { value: 0 };

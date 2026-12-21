@@ -1886,3 +1886,17 @@ body.history #statue-guide, body.prophecy #statue-guide, body.presenting #statue
 .rule::before, #pm-card .rev-cta-div::before { left: 0; }
 .rule::after, #pm-card .rev-cta-div::after { right: 0; }
 #pm-card .rev-cta-div::before, #pm-card .rev-cta-div::after { background: rgba(214,150,120,.46); }
+
+
+/* ===== launch6 ===== */
+/* Prophecy cards: the same thin dim divider with tiny dots at both ends as History cards */
+#pm-card .rule { position: relative; height: 1px; background: rgba(218,188,130,.22) !important; box-shadow: none !important; overflow: visible; }
+#pm-card .rule::before, #pm-card .rule::after { content: ''; position: absolute; top: 50%; width: 3.5px; height: 3.5px; margin-top: -1.75px; border-radius: 50%; background: rgba(218,188,130,.42); pointer-events: none; }
+#pm-card .rule::before { left: 0; }
+#pm-card .rule::after { right: 0; }
+/* Credits: the plain border under the DayStar block becomes the thin dim divider with tiny dots at both ends */
+#credits .cr-by { border-bottom: 0; padding-bottom: 13px;
+  background-image: radial-gradient(circle, rgba(218,188,130,.42) 1.6px, transparent 1.9px), radial-gradient(circle, rgba(218,188,130,.42) 1.6px, transparent 1.9px), linear-gradient(rgba(218,188,130,.22), rgba(218,188,130,.22));
+  background-size: 3.5px 3.5px, 3.5px 3.5px, 100% 1px; background-position: left bottom, right bottom, left bottom; background-repeat: no-repeat; }
+/* History cards: drop the light sweep (flare) over the relief illustration */
+#hist .card.on .c-relief::before { display: none !important; content: none !important; animation: none !important; }

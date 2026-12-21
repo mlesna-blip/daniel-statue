@@ -19,7 +19,7 @@ function lipTexture() { // soft halo above the top bevel: brightest just against
     const v = 1 - j / 127;
     const a = Math.exp(-Math.pow(v / .5, 1.6)) * Math.pow(1 - v, 1.4) * Math.min(1, v / .08);
     const hot = Math.exp(-Math.pow(v / .28, 2));
-    const R = 160 + (226 - 160) * hot, G = 16 + (40 - 16) * hot, B = 20 + (38 - 20) * hot; /* launch4: crimson */
+    const R = 156 + (226 - 156) * hot, G = 26 + (64 - 26) * hot, B = 8 + (22 - 8) * hot; /* launch6: warm deep red / ember-garnet */
     for (let i = 0; i < 4; i++) { const k = (j * 4 + i) * 4; im.data[k] = R; im.data[k + 1] = G; im.data[k + 2] = B; im.data[k + 3] = Math.round(Math.min(1, a) * 255); }
   }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -34,11 +34,11 @@ const SHADER_BODY = [
   '  float revTop = smoothstep(.80, 1.0, revT);',
   '  float revNdV = abs(dot(normalize(normal), normalize(vViewPosition)));',
   '  float revFr = pow(1. - revNdV, 2.2);',
-  '  vec3 revDeep = vec3(.46, .022, .035), revHot = vec3(.96, .13, .15); /* launch4: deeper crimson red, less orange */',
+  '  vec3 revDeep = vec3(.42, .050, .014), revHot = vec3(.88, .18, .05); /* launch6: warm deep red / ember-garnet (G above B, no cool crimson/pink) */',
   '  vec3 revCol = mix(revDeep, revHot, clamp(revG * .7 + revTop * .5, 0., 1.));',
   '  float revK = revG * (.62 + .85 * revFr) + revTop * .55;',
   '  totalEmissiveRadiance += revCol * revK * uRevI;',
-  '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, .46, .46) + vec3(.06, .004, .006), revG * .6 * min(1., uRevI));',
+  '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, .58, .36) + vec3(.05, .005, .0), revG * .6 * min(1., uRevI));',
   '}',
 ].join('\n');
 

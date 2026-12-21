@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261221launch4';
+const V = '20261221launch6';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -45,7 +45,7 @@ const css = document.createElement('style'); css.textContent = `
 #pm-card .c-era{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.24em;text-transform:uppercase;color:#e8c27a}
 #pm-card .c-title{font-family:Cinzel,'Cormorant SC',serif;font-weight:700;font-size:24px;letter-spacing:.04em;margin:6px 0 0;line-height:1.15}
 #pm-card .c-date{font-family:Cinzel,'Cormorant SC',serif;font-size:12.5px;letter-spacing:.18em;margin-top:6px;color:rgba(243,230,204,.6)}
-#pm-card .rule{height:0;margin:10px 0 0} /* eve34: no divider under the date (as on History cards) */
+#pm-card .rule{margin:12px 0} /* launch6: thin dim divider with end dots, as on History cards */
 #pm-card.on .c-rel{animation:pmRelIn 1.1s cubic-bezier(.2,.7,.2,1) both} @keyframes pmRelIn{from{opacity:0;transform:scale(1.06);filter:sepia(.25) brightness(1.8)}to{opacity:1;transform:none}} /* eve34: History's relief build-in */
 #pm-card .c-rel{display:block;width:100%;height:auto;aspect-ratio:760/428;object-fit:contain; /* eve33c: whole relief, no crop */filter:sepia(.25) contrast(1.05) brightness(.9);margin:0 0 10px;border-radius:3px;box-shadow:0 0 0 1px rgba(232,194,122,.22),0 6px 16px rgba(0,0,0,.45)}
 #pm-card .refs{font-style:italic;font-size:15.5px;color:#e8c27a;margin-bottom:8px}
@@ -667,4 +667,4 @@ body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
       lay.style.setProperty('--rlo', Math.round(75 * H / 1080) + 'px');
       if (vis) el.style.transform = `translate(${Math.round((v.x + 1) / 2 * W + 8)}px, ${Math.round((1 - v.y) / 2 * H)}px) translate(0,-50%)`; } })();
   window.__ringLabels = { get on() { return on; }, set(x) { if (!!x !== on) btn.click(); } }; }
-import('./rev-glow.js?v=20261221launch4').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));
+import('./rev-glow.js?v=20261221launch6').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));

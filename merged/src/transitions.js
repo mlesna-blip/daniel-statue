@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218zig1';
-import { STATUE_FX } from './statueGLB.js?v=20261221launch4';
+import { STATUE_FX } from './statueGLB.js?v=20261221launch6';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -178,14 +178,10 @@ export class Director {
     const top = new THREE.SpotLight(0xffe2b8, 0, 0, THREE.MathUtils.degToRad(33), .7, 0); top.position.set(20, 640, 170);
     top.target.position.set(61, 290, -55); /* the massif's summit (local peak ~ (0.08, -0.09), world ~ (61, 306, -55) when fully risen) */
     sc.add(top, top.target);
-    /* launch4: a warm fill spot, high in front, with a wide soft cone that lights the lower slopes and foothills in the same warm golden tone,
-       so the lower mountain sits between its old dark look and the bright summit. Stone state only (intensity driven by setKingdomLight). */
-    const fill = new THREE.SpotLight(0xffdcb4, 0, 0, THREE.MathUtils.degToRad(62), 1, 0); fill.position.set(60, 520, 640);
-    fill.target.position.set(0, 60, 0);
-    sc.add(fill, fill.target);
-    return (this._kl = { top, fill });
+    return (this._kl = { top }); /* launch6: lower fill light removed; only the summit spot */
+
   }
-  setKingdomLight(k) { const L = this.kingdomLight(); L.top.intensity = 40 * k; L.fill.intensity = 26 * k; /* launch4: summit a touch softer, lower slopes lifted */ }
+  setKingdomLight(k) { this.kingdomLight().top.intensity = 46 * k; /* launch6: single tight warm summit spot; lower mountain stays dark */ }
 
   playStone(seek = null) {
     this.reset(true, true);

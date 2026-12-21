@@ -73,7 +73,7 @@ if (window.__latGlyphs) Object.assign(GLYPHS, window.__latGlyphs); // eve38: acc
 let SEED = 7; const rnd = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647; const rr = (a, b) => a + (b - a) * rnd();
 // muted metal tints (albedo of a metal = its specular colour); eras differ by tone/patina, not hue
 const T = { base: '#4a3826', dark: '#2a2017', gold: '#a08245', silver: '#857f72', bronze: '#7c6248', iron: '#5e5a52', clay: '#6e5a48', stone: '#9a937f',
-  brass: '#9c8248', copper: '#7a5a44', verd: '#6b5340', verd2: '#755b46', pew: '#7a7466' };
+  brass: '#9c8248', copper: '#7a5a44', verd: '#567060', verd2: '#657564' /* launch6: antique oxidized copper verdigris, distinct from the neighbouring metals */, pew: '#7a7466' };
 const ERA_T = { babylon: T.gold, persia: T.silver, greece: T.bronze, rome: T.iron, divided: T.clay, stone: T.stone };
 const L_H = 22, S_H = 4.4, GAP = .7, R_L = 48, R_S = 46;
 const PXW = 8192;
