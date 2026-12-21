@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LANGS } from './i18n.js?v=20261218zig1';
-import { grantUnlock } from './statueGLB.js?v=20261221launch3';
+import { grantUnlock } from './statueGLB.js?v=20261221launch4';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -23,8 +23,8 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261218zig1').then(r => r.json()), fetch('data/quiz.json?v=20261218zig1').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
-  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v12', true); } catch (e) { } // v23: an earlier pass counts (silently)
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261218zig1').then(r => r.json()), fetch('data/quiz.json?v=20261218zig1').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 7, questions: QUIZ }];
+  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 7))) grantUnlock('v12', true); } catch (e) { } // v23: an earlier pass counts (silently)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -103,7 +103,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   // ---------------------------------------------------------------- quiz
   const qz = $(`<div id="quiz"><div class="qz-tab clayf">
     <div class="qz-pick"><div class="qz-h">${esc(T('Interpret the dream'))}</div>
-      <p class="qz-pick-l">${esc(T('Choose a level · score 6 of 8 to pass'))}</p>
+      <p class="qz-pick-l">${esc(T('Choose a level · score 7 of 8 to pass'))}</p>
       <button data-lv="young" class="clayc qz-lv"><b>${esc(T('Young Explorer'))}</b><span>${esc(T('Clearer questions · a gentle start'))}</span></button>
       <button data-lv="scholar" class="clayc qz-lv"><b>${esc(T('Scholar'))}</b><span>${esc(T('Closer reading · denser details'))}</span></button>
       <button data-lv="prophecy" class="clayc qz-lv"><b>${esc(T('Prophecy'))}</b><span>${esc(T('Daniel 7–9 · times, weeks and kingdoms'))}</span></button>
@@ -157,7 +157,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   });
   function finish() {
     qz.classList.add('done'); qz.classList.remove('answered');
-    const pass = score >= (curLv.pass || 6);
+    const pass = score >= (curLv.pass || 7);
     if (pass) grantUnlock('v12'); // launch: passing any quiz level opens The Royal Lamassu
     try { const k = bestKey(curLv.id); if (score > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, String(score)); } catch (e) { }
     renderBest();
@@ -166,7 +166,7 @@ export async function createV10({ world, director, history, v7, statue, params }
     qz.querySelector('.qz-q').textContent = `${score} / ${order.length}`;
     qz.querySelector('.qz-a').innerHTML = ''; qz.querySelector('.qz-fb').innerHTML = pass
       ? `<b>${T('Well done')}</b> ${esc(T('You passed this level.'))}`
-      : `<b>${T('Keep studying')}</b> ${esc(T('Score 6 of 8 to pass.'))}`;
+      : `<b>${T('Keep studying')}</b> ${esc(T('Score 7 of 8 to pass.'))}`;
     qz.querySelector('.qz-next').disabled = false; qz.querySelector('.qz-next').textContent = T('Choose level');
   }
   qBtn.onclick = e => { e.stopPropagation(); if (qz.classList.contains('on')) qz.classList.remove('on'); else openPick(); }; renderBest();

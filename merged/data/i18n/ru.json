@@ -942,7 +942,6 @@
  "“…another third kingdom of brass, which shall bear rule over all the earth.”": "«…и еще третье царство, медное, которое будет владычествовать над всею землею.»",
  "“The fourth kingdom shall be strong as iron.”": "«А четвертое царство будет крепко, как железо.»",
  "“…the kingdom shall be divided … partly strong, and partly broken.”": "«…будет царство разделенное… частью крепкое, частью хрупкое.»",
- "Choose a level · score 6 of 8 to pass": "Выберите уровень · для зачёта нужно 6 из 8",
  "Clearer questions · a gentle start": "Вопросы проще · мягкий старт",
  "Closer reading · denser details": "Более внимательное чтение · больше деталей",
  "Try again": "Попробовать снова",
@@ -1371,5 +1370,11 @@
  "Scroll to zoom": "Прокрутите для увеличения",
  "Pinch to zoom": "Сведите пальцы для масштаба",
  "Click any metal": "Нажмите на любой металл",
- "Explore History & Prophecy": "Откройте Историю и Пророчество"
+ "Explore History & Prophecy": "Откройте Историю и Пророчество",
+ "Choose a level · score 7 of 8 to pass": "Выберите уровень · для зачёта нужно 7 из 8",
+ "Score 7 of 8 to pass.": "Для зачёта нужно 7 из 8.",
+ "New Statue Unlocked": "Открыта новая статуя",
+ "You unlocked The Royal Lamassu — Babylonian winged guardian. You can switch statue designs anytime from the statue button in the bottom-right corner.": "Вы открыли «Царский ламассу» — крылатого вавилонского стража. Сменить облик статуи можно в любой момент кнопкой статуи в правом нижнем углу.",
+ "Switch to Royal Lamassu": "Перейти к Царскому ламассу",
+ "Keep current": "Оставить текущую"
 }

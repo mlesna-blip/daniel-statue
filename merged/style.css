@@ -1852,3 +1852,37 @@ body.history #statue-guide, body.prophecy #statue-guide, body.presenting #statue
 #statue-guide { display: flex; flex-direction: column; align-items: center; line-height: 1.3; text-align: center; }
 #statue-guide span { display: block; }
 
+
+
+/* ===== launch4 ===== */
+/* beige "new design" dot, top-left corner of the statue and quiz buttons */
+#tools #statue-btn, #tools #quiz-btn { position: relative !important; overflow: visible !important; clip-path: none !important; -webkit-clip-path: none !important; } /* the rough-edge clip-path would cut off the dot and pulse ring */
+#tools .clay-btn > .ndot { position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: #e6d2aa; border: 1px solid rgba(60,38,18,.55); box-shadow: 0 1px 3px rgba(0,0,0,.55), 0 0 5px rgba(230,210,170,.35); opacity: 0; transform: scale(.4); transition: opacity .35s ease, transform .35s ease; pointer-events: none; z-index: 2; }
+#tools .clay-btn.ndot-on > .ndot { opacity: 1; transform: none; }
+/* after the quiz unlock: the same growing ring pulse as the paused Play button */
+#tools #statue-btn.unlock-pulse::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; border: 2.5px solid rgba(240,206,140,0); animation: ppbreath3 2s ease-out infinite; }
+
+/* unlock celebration dialog: obsidian + warm gold serif */
+#unlock-dlg { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse, rgba(10,6,3,.55), rgba(0,0,0,.86)); opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+#unlock-dlg.on { opacity: 1; pointer-events: auto; }
+#unlock-dlg .ud-tab { position: relative; width: min(440px, 90vw); padding: 28px 30px 24px; text-align: center; border: 1px solid rgba(214,170,96,.5); border-radius: 6px; box-shadow: 0 18px 60px rgba(0,0,0,.7), 0 0 30px rgba(214,160,80,.1); color: #e6d2ad; transform: translateY(10px) scale(.98); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+#unlock-dlg.on .ud-tab { transform: none; }
+#unlock-dlg .ud-ey { font: 600 12px Cinzel, 'Cormorant SC', serif; letter-spacing: .32em; text-transform: uppercase; color: #e8c27a; }
+#unlock-dlg .ud-orn { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 10px; }
+#unlock-dlg .ud-orn i { display: block; width: 54px; height: 1px; background: rgba(218,188,130,.28); }
+#unlock-dlg .ud-orn b { display: block; width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid rgba(232,194,122,.8); }
+#unlock-dlg h2 { margin: 0 0 10px; font: 700 28px Cinzel, 'Cormorant SC', serif; letter-spacing: .06em; color: #f3e6cc; line-height: 1.15; }
+#unlock-dlg .ud-p { margin: 0 0 20px; font: italic 17px/1.45 'Cormorant Garamond', Georgia, serif; color: rgba(243,230,204,.86); }
+#unlock-dlg .ud-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#unlock-dlg .ud-btns button { cursor: pointer; padding: 10px 18px; border-radius: 4px; font: 600 12px Cinzel, 'Cormorant SC', serif; letter-spacing: .14em; text-transform: uppercase; transition: filter .25s, background .25s; }
+#unlock-dlg .ud-go { color: #2a180d; border: 1px solid rgba(255,226,170,.7); background: linear-gradient(180deg, #e8c27a, #b98a45); box-shadow: 0 0 14px rgba(232,180,90,.25); }
+#unlock-dlg .ud-keep { color: #e6d2ad; border: 1px solid rgba(214,170,96,.45); background: rgba(230,190,130,.06); }
+#unlock-dlg .ud-btns button:hover { filter: brightness(1.1); }
+
+/* card divider lines: thin dim solid line with tiny dots at both ends (replaces the gradient fades) */
+.rule, .card .rule, #pm-schcard .rule, #pm-card .rev-cta-div { position: relative; height: 1px; background: rgba(218,188,130,.22) !important; box-shadow: none !important; overflow: visible; }
+#pm-card .rev-cta-div { background: rgba(214,150,120,.26) !important; }
+.rule::before, .rule::after, #pm-card .rev-cta-div::before, #pm-card .rev-cta-div::after { content: ''; position: absolute; top: 50%; width: 3.5px; height: 3.5px; margin-top: -1.75px; border-radius: 50%; background: rgba(218,188,130,.42); pointer-events: none; }
+.rule::before, #pm-card .rev-cta-div::before { left: 0; }
+.rule::after, #pm-card .rev-cta-div::after { right: 0; }
+#pm-card .rev-cta-div::before, #pm-card .rev-cta-div::after { background: rgba(214,150,120,.46); }

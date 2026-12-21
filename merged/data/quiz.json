@@ -3,7 +3,7 @@
   {
    "id": "young",
    "name": "Young Explorer",
-   "pass": 6,
+   "pass": 7,
    "questions": [
     {
      "q": "What was the head of the great image made of?",
@@ -107,7 +107,7 @@
   {
    "id": "scholar",
    "name": "Scholar",
-   "pass": 6,
+   "pass": 7,
    "questions": [
     {
      "q": "What struck the image on its feet?",
@@ -259,7 +259,7 @@
   {
    "id": "prophecy",
    "name": "Prophecy",
-   "pass": 6,
+   "pass": 7,
    "draw": 8,
    "questions": [
     {
@@ -361,5 +361,5 @@
    ]
   }
  ],
- "passScore": 6
+ "passScore": 7
 }

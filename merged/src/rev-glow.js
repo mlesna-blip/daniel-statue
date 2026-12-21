@@ -19,7 +19,7 @@ function lipTexture() { // soft halo above the top bevel: brightest just against
     const v = 1 - j / 127;
     const a = Math.exp(-Math.pow(v / .5, 1.6)) * Math.pow(1 - v, 1.4) * Math.min(1, v / .08);
     const hot = Math.exp(-Math.pow(v / .28, 2));
-    const R = 150 + (226 - 150) * hot, G = 26 + (70 - 26) * hot, B = 12 + (30 - 12) * hot;
+    const R = 160 + (226 - 160) * hot, G = 16 + (40 - 16) * hot, B = 20 + (38 - 20) * hot; /* launch4: crimson */
     for (let i = 0; i < 4; i++) { const k = (j * 4 + i) * 4; im.data[k] = R; im.data[k + 1] = G; im.data[k + 2] = B; im.data[k + 3] = Math.round(Math.min(1, a) * 255); }
   }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -30,15 +30,15 @@ const mat = map => new THREE.MeshBasicMaterial({ map, transparent: true, opacity
 const SHADER_BODY = [
   '{',
   '  float revT = clamp((vRevY - uRevY0) / max(uRevH, .001), 0., 1.);',
-  '  float revG = smoothstep(.30, 1.0, revT); revG = revG * revG * (3. - 2. * revG);',
+  '  float revG = .14 + .86 * pow(revT, 1.35); /* launch4: top-down crimson reaches almost the whole ring height; soft wash even near the bottom */',
   '  float revTop = smoothstep(.80, 1.0, revT);',
   '  float revNdV = abs(dot(normalize(normal), normalize(vViewPosition)));',
   '  float revFr = pow(1. - revNdV, 2.2);',
-  '  vec3 revDeep = vec3(.42, .035, .012), revHot = vec3(1.0, .30, .07);',
+  '  vec3 revDeep = vec3(.46, .022, .035), revHot = vec3(.96, .13, .15); /* launch4: deeper crimson red, less orange */',
   '  vec3 revCol = mix(revDeep, revHot, clamp(revG * .7 + revTop * .5, 0., 1.));',
   '  float revK = revG * (.62 + .85 * revFr) + revTop * .55;',
   '  totalEmissiveRadiance += revCol * revK * uRevI;',
-  '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, .62, .42) + vec3(.05, .004, .0), revG * .55 * min(1., uRevI));',
+  '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, .46, .46) + vec3(.06, .004, .006), revG * .6 * min(1., uRevI));',
   '}',
 ].join('\n');
 
