@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { SECTIONS, STONE, CAPTIONS } from './data.js?v=20261218zig1';
-import { STATUE_FX } from './statueGLB.js?v=20261221launch1';
+import { STATUE_FX } from './statueGLB.js?v=20261221launch2';
 
 // Camera presets (position, orbit target). Tune the framing here.
 export const CAMS = {
@@ -169,8 +169,31 @@ export class Director {
     if (idx < 6) this.ui.showPanel(idx < 5 ? this.list[idx].userData : STONE, { focus: false, stone: idx === 5 });
   }
 
+  /* launch2: the rising mountain (Kingdom of God) — warm golden-white summit light from above/front, a golden backlight from behind,
+     and a soft golden halo sprite behind the peak. All are created once, start at 0, and are driven only by fx.mountain while state === 'stone',
+     so Landing / History / Prophecy lighting is untouched. */
+  kingdomLight() {
+    if (this._kl) return this._kl;
+    const sc = this.world.scene;
+    const top = new THREE.DirectionalLight(0xffe6b8, 0); top.position.set(-90, 420, 260); top.target.position.set(0, 120, 0); sc.add(top, top.target);
+    const back = new THREE.DirectionalLight(0xffc46a, 0); back.position.set(60, 230, -420); back.target.position.set(0, 110, 0); sc.add(back, back.target);
+    const fill = new THREE.HemisphereLight(0xffe2b0, 0x2a1a0c, 0); sc.add(fill);
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,232,180,1)'); gr.addColorStop(.28, 'rgba(255,200,120,.55)'); gr.addColorStop(.62, 'rgba(240,160,70,.16)'); gr.addColorStop(1, 'rgba(220,140,50,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }));
+    halo.scale.set(900, 640, 1); halo.position.set(0, 150, -160); halo.renderOrder = -1; halo.visible = false; sc.add(halo);
+    return (this._kl = { top, back, fill, halo });
+  }
+  setKingdomLight(k) {
+    const L = this.kingdomLight(); L.top.intensity = 3.4 * k; L.back.intensity = 5.2 * k; L.fill.intensity = .55 * k;
+    L.halo.material.opacity = .85 * k; L.halo.visible = k > .001;
+    const mm = this.mountain && this.mountain.material; if (mm) { if (mm.userData.em0 === undefined) mm.userData.em0 = mm.emissiveIntensity; mm.emissiveIntensity = mm.userData.em0 * (1 - .35 * k) + .25 * k; }
+  }
+
   playStone(seek = null) {
     this.reset(true, true);
+    this.kingdomLight(); /* launch2 */
     this.state = 'stone'; this.ui.setMode('stone'); this.ui.hidePanel(); this.controls.enabled = false; this.controls.autoRotate = false;
     const { stone, fx, camera, controls } = this; const sky = this.world.skyMat.uniforms.uStorm;
     stone.visible = true; stone.position.set(-80, 340, 150); stone.rotation.set(0, 0, 0); stone.scale.setScalar(1);
@@ -271,12 +294,13 @@ export class Director {
       if (this.mountain.userData.grow) { this.mountain.userData.grow.value = m; const w = 760 * (.62 + .38 * THREE.MathUtils.smoothstep(m, 0, .7)); this.mountain.scale.set(w, 250, w); } /* eve31: wider (760) so its outer edge stays out of frame */ /* eve30: the rock massif rises out of the ground (shader uGrow); footprint widens a little as it grows */
       else this.mountain.scale.set(460 * m + .001, 260 * THREE.MathUtils.smoothstep(m, 0, .85) + .001, 460 * m + .001);
       { const k = THREE.MathUtils.smoothstep(m, 0, .32); this.stone.visible = m < .32; if (m > 0) { this.stone.scale.setScalar(1 + k * 5); this.stone.position.y = 7.4 - k * 46; } } /* eve31: the stone swells and sinks into the rising peak instead of vanishing */
-      { const key = this.world.key; if (key) { const i0 = (this.world.lightBase && this.world.lightBase.keyI) || 12.5; key.intensity = i0 * (1 - THREE.MathUtils.smoothstep(m, 0, .25)); } } /* eve31: the statue's key spot would paint a round pool on the mountain - it fades out as the mountain rises */ this.debris && this.debris.update(fx.shatter);
+      { const key = this.world.key; if (key) { const i0 = (this.world.lightBase && this.world.lightBase.keyI) || 12.5; key.intensity = i0 * (1 - THREE.MathUtils.smoothstep(m, 0, .25)); } }
+      this.setKingdomLight(THREE.MathUtils.smoothstep(m, .04, .8)); /* launch2: summit light + golden backlight rise with the mountain */ /* eve31: the statue's key spot would paint a round pool on the mountain - it fades out as the mountain rises */ this.debris && this.debris.update(fx.shatter);
       this.world.impact.intensity = fx.flash * 900; this.world.bloom.strength = .55 + fx.flash * 1.6 + m * .2;
       this.ui.setFlash(fx.flash);
       const time = this.tl ? this.tl.time() : 0; let cap = null; for (const c of CAPTIONS) if (time >= c[0]) cap = c;
       this.ui.setCaption(cap ? cap[1] : '', cap ? cap[2] : ''); this.ui.setScrub(5, true);
-    } else { this.shards.update(0); this.debris && this.debris.update(0); this.world.bloom.strength = .55; this.ui.setFlash(0); }
+    } else { if (this._kl && (this._kl.top.intensity || this._kl.halo.visible)) this.setKingdomLight(0); /* launch2 */ this.shards.update(0); this.debris && this.debris.update(0); this.world.bloom.strength = .55; this.ui.setFlash(0); }
   }
   preRender() { this._shake = null; if (this.fx.shake > 0) { this._shake = new THREE.Vector3((Math.random() - .5), (Math.random() - .5) * 1.4, (Math.random() - .5) * .5).multiplyScalar(this.fx.shake * 2.2); this.camera.position.add(this._shake); } if (this.fx.punch > 0) { this._fov = this.camera.fov; this.camera.fov -= this.fx.punch * 4; this.camera.updateProjectionMatrix(); } }
   postRender() { if (this._shake) this.camera.position.sub(this._shake); if (this._fov) { this.camera.fov = this._fov; this._fov = null; this.camera.updateProjectionMatrix(); } }

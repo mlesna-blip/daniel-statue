@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LANGS } from './i18n.js?v=20261218zig1';
-import { grantUnlock } from './statueGLB.js?v=20261221launch1';
+import { grantUnlock } from './statueGLB.js?v=20261221launch2';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -53,7 +53,10 @@ export async function createV10({ world, director, history, v7, statue, params }
   placeCtrls(); document.documentElement.lang = LANG;
 
   // ---------------------------------------------------------------- Bible reading in Assembled / Exploded / focus / Stone
-  let viewKey = null, viewArmed = false; addEventListener('pointerdown', () => (viewArmed = true), { once: true, capture: true });
+  let viewKey = null, viewArmed = false; const armView = () => (viewArmed = true); addEventListener('pointerdown', armView, { once: true, capture: true }); addEventListener('keydown', armView, { once: true, capture: true }); /* launch2: keyboard activation of Enter counts too */
+  /* launch2: called synchronously from the loading screen's Enter click, so the landing intro voiceover starts inside the user gesture
+     (browsers block audio started later from a frame/timer). Only on the landing Statue view, only if narration + sound are on. */
+  window.__enterIntro = () => { viewArmed = true; if (history.active || document.body.classList.contains('prophecy') || window.__presenter) return; if (curView() !== 'assembled') return; if (!narr.on || (window.__v9 && !window.__v9.on)) return; readView(); lastMode = 'assembled'; };
   const curView = () => director.state === 'focus' && director.focused ? director.focused.name : director.state === 'stone' ? 'stone' : director.base === 'exploded' || director.state === 'exploded' ? 'exploded' : 'assembled';
   let openingRead = false; /* eve37: the opening (Assembled) reading plays once per visit; reassembling or coming back from History / Prophecy does not repeat it (a narrator change or a section click still reads) */
   function readView(force) { if (document.body.classList.contains('prophecy')) return; const k = curView(), x = NR && NR.bible.views[k]; if (!x || !narr.on) return; if (k === 'assembled') { if (openingRead && !force) return; openingRead = true; } const who = ['bible', 'kids', 'historian'].includes(narr.guide) ? narr.guide : 'bible'; /* eve36: each Statue-page narrator plays its own track (was KJV for all) */ narr.speak(x.text, 'v-' + k, who); showVerse(x); viewKey = k; }
