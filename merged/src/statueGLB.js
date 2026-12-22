@@ -10,7 +10,7 @@ const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xff
 const COLOR_V12 = { ...COLOR_NEW, belly: 0xffd6c0 }; // warm antique bronze with a subtle touch of red on Lamassu belly_bronze
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
 // launch: statue switcher. classic = The Four Beasts (default), v11o = The Ziggurat, v12 = The Royal Lamassu (quiz unlock)
-export const ASSET_V = '20261221launch10';
+export const ASSET_V = '20261222mono1';
 const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
 export const STATUES = { classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
   // v11o slot: the Tripo H3.5 polished ziggurat statue (5 metal sections + separated 'backer_stone', native brushed/stone caps)
@@ -18,7 +18,9 @@ export const STATUES = { classic: { hd: 'models/statue_classic_hd.glb', lod: 'mo
   // v12: Tripo H3.5 Lamassu statue (smooth 3D contoured Boolean per-metal slicing, native 4K WebP PBR + brushed cast-metal cross-section caps)
   v12: { hd: 'models/statue_v12_hd.glb', lod: 'models/statue_v12_lod.glb', color: COLOR_V12, fx: true, nativeCaps: true },
   // astral: Tripo flat-halo Babylonian king ("The Astral King", unlocked by finding all 10 hidden star signs on The Hidden Tablet)
-  astral: { hd: 'models/statue_astral_hd.glb', lod: 'models/statue_astral_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true } };
+  astral: { hd: 'models/statue_astral_hd.glb', lod: 'models/statue_astral_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
+  // monolith: hidden preview slot for the unsliced Tripo H3.5 Monolith Stele (only via ?statue=monolith, not in the statue drawer)
+  monolith: { hd: 'models/statue_monolith_preview.glb', lod: 'models/statue_monolith_preview.glb', color: COLOR_NEW, fx: true, nativeCaps: true, unsliced: true } };
 // launch: three shipping statues. The Four Beasts (classic, default landing statue) and The Ziggurat (v11o) are open;
 // The Royal Lamassu (v12) unlocks by passing a quiz level. DEFAULT_STATUE is the one-line switch for the landing statue.
 // localStorage 'dan2-unlock-<id>' = earned; 'dan2-unlock-all' = Shift+U override (toggle, for Victor). A locked saved choice falls back to the default.
@@ -190,6 +192,32 @@ export async function loadStatue(envMap, mats, onProgress) {
   const box = new THREE.Box3(); Object.values(NODE).forEach(n => { const o = src.getObjectByName(n); if (o) box.expandByObject(o); }); if (box.isEmpty()) box.setFromObject(src);
   const s = STATUE_HEIGHT / (box.max.y - box.min.y);
   const root = new THREE.Group(); root.name = 'statue'; const sections = {};
+  // monolith preview: an unsliced single-mesh GLB has none of the five section nodes. Show it whole in one
+  // section group (feet) and give the other four empty groups valid userData so Separate / History / picking never crash.
+  if (!Object.values(NODE).some(n => src.getObjectByName(n))) {
+    const BAND = { feet: [0, .131], legs: [.131, .335], belly: [.335, .55], chest: [.55, .78], head: [.78, 1] };
+    SECTIONS.forEach((meta, i) => {
+      const g = new THREE.Group(); g.name = meta.id; const pivot = new THREE.Group(); g.add(pivot);
+      g.userData = { ...meta, index: i, pivot, mats: new Set(), hl: 0, dim: 0, hover: 0, toes: [] };
+      if (meta.id === 'feet') {
+        src.traverse(o => {
+          if (!o.isMesh) return;
+          const m = new THREE.Mesh(o.geometry, o.material.clone()); m.applyMatrix4(o.matrixWorld); m.position.multiplyScalar(s); m.scale.multiplyScalar(s); m.position.y -= box.min.y * s;
+          const mat = m.material; mat.envMap = envMap; mat.envMapIntensity = 1.35; mat.side = THREE.FrontSide; mat.color = new THREE.Color(COLOR[meta.id]);
+          mat.emissive = new THREE.Color(TINT[meta.id]); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0;
+          softSpot(mat, { hot: 1.05, cool: .3 }); m.castShadow = m.receiveShadow = true; pivot.add(m); g.userData.mats.add(mat);
+        });
+      } else { g.userData.noPick = true; }
+      root.add(g); g.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(pivot);
+      if (b.isEmpty()) { const [lo, hi] = BAND[meta.id]; b.min.set(-8, lo * STATUE_HEIGHT, -8); b.max.set(8, hi * STATUE_HEIGHT, 8); }
+      const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+      g.position.copy(c); pivot.position.copy(c).negate();
+      g.userData.home = c.clone(); g.userData.size = sz; g.userData.radius = sz.length() / 2; g.userData.bottom = b.min.y;
+      sections[meta.id] = g;
+    });
+    return { root, sections, lite, id: sid, backer: null };
+  }
   SECTIONS.forEach((meta, i) => {
     const node = src.getObjectByName(NODE[meta.id]);
     const g = new THREE.Group(); g.name = meta.id; const pivot = new THREE.Group(); g.add(pivot);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeTex } from './glyphs.js?v=20261218zig1';
-import { grantUnlock } from './statueGLB.js?v=20261221launch10';
+import { grantUnlock } from './statueGLB.js?v=20261222mono1';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

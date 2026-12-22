@@ -29,7 +29,7 @@ export function createLoader() {
   const T = s => (window.__tr ? window.__tr(s) : s);
   let mini = false; try { mini = !!sessionStorage.getItem('dan2-resume'); } catch (e) { }
   const el = document.createElement('div'); el.id = 'loadscr'; if (mini) el.className = 'mini';
-  el.innerHTML = `  <div class="ls-in">${mini ? '' : `<div class="ls-by-a ls-tag">${T('Daniel foretold it. History confirmed it.')}</div>`}${COUNTER}<div class="ls-p">0%</div></div><div class="ls-by"><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo-gold.png?v=20261221launch10" alt="DayStar Media Labs" draggable="false"></div>`;
+  el.innerHTML = `  <div class="ls-in">${mini ? '' : `<div class="ls-by-a ls-tag">${T('Daniel foretold it. History confirmed it.')}</div>`}${COUNTER}<div class="ls-p">0%</div></div><div class="ls-by"><div class="ls-by-b">${T('Crafted by')}</div><img src="img/daystar-logo-gold.png?v=20261222mono1" alt="DayStar Media Labs" draggable="false"></div>`;
   document.body.appendChild(el);
   const cun = el.querySelector('.ls-cun-g'), pct = el.querySelector('.ls-p'); let shown = 0, goal = 0, raf = 0, lastN = -1;
   // launch3: the cuneiform count no longer follows load progress (it flickered through numerals too fast on quick loads). It advances calmly,
