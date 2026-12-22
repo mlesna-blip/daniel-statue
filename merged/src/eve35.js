@@ -1,4 +1,4 @@
-import { CAMS } from './transitions.js?v=20261221launch9';
+import { CAMS } from './transitions.js?v=20261221launch10';
 // eve35: secondary landing-page pills (Separate / Assemble, Stone, Reset statue), fade-through-black reset from The Stone,
 // and a dynamic bottom scroll fade on overflowing cards.
 export function installEve35({ director, ui }) {
