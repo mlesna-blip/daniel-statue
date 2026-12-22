@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeTex } from './glyphs.js?v=20261218zig1';
+import { grantUnlock } from './statueGLB.js?v=20261221launch7';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,7 +32,8 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const dBtn = $(`<button id="dtab-btn" class="clay-btn" title="The hidden tablet">${DINGIR_SVG}<b>Tablet</b><span></span></button>`); document.body.appendChild(dBtn);
   const dPan = $(`<aside id="dtab"><div class="dt-h">The Hidden Tablet</div><div class="dt-sub">Ten wedge-signs are hidden around the vision. Find them all.</div><div class="dt-grid">${SPOTS.map(([id, n, d]) => `<div class="dt-slot" data-id="${id}">${DINGIR_SVG}<b>${esc(n)}</b><i>${esc(d)}</i></div>`).join('')}</div><div class="dt-done">“The God of heaven shall set up a kingdom, which shall never be destroyed.” · Daniel 2:44</div><button class="ghost dt-x">Close</button></aside>`); document.body.appendChild(dPan);
   function renderTablet() { dBtn.querySelector('span').innerHTML = `<em>${found.size}</em> / ${SPOTS.length}`; dPan.querySelectorAll('.dt-slot').forEach(s => s.classList.toggle('on', found.has(s.dataset.id))); dPan.classList.toggle('complete', found.size === SPOTS.length); }
-  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); return true; }
+  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); if (found.size >= SPOTS.length) grantUnlock('astral'); return true; }
+  if (found.size >= SPOTS.length) grantUnlock('astral', true);
   dBtn.onclick = e => { e.stopPropagation(); dPan.classList.toggle('on'); };
   dPan.querySelector('.dt-x').onclick = () => dPan.classList.remove('on');
   document.addEventListener('pointerdown', e => {

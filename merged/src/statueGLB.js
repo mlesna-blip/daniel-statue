@@ -10,22 +10,31 @@ const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xff
 const COLOR_V12 = { ...COLOR_NEW, belly: 0xffd6c0 }; // warm antique bronze with a subtle touch of red on Lamassu belly_bronze
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
 // launch: statue switcher. classic = The Four Beasts (default), v11o = The Ziggurat, v12 = The Royal Lamassu (quiz unlock)
-export const ASSET_V = '20261221launch6';
+export const ASSET_V = '20261221launch7';
 const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
 export const STATUES = { classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
   // v11o slot: the Tripo H3.5 polished ziggurat statue (5 metal sections + separated 'backer_stone', native brushed/stone caps)
   v11o: { hd: 'models/statue_zigh35_hd.glb', lod: 'models/statue_zigh35_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
   // v12: Tripo H3.5 Lamassu statue (smooth 3D contoured Boolean per-metal slicing, native 4K WebP PBR + brushed cast-metal cross-section caps)
-  v12: { hd: 'models/statue_v12_hd.glb', lod: 'models/statue_v12_lod.glb', color: COLOR_V12, fx: true, nativeCaps: true } };
+  v12: { hd: 'models/statue_v12_hd.glb', lod: 'models/statue_v12_lod.glb', color: COLOR_V12, fx: true, nativeCaps: true },
+  // astral: Tripo flat-halo Babylonian king ("The Astral King", unlocked by finding all 10 hidden star signs on The Hidden Tablet)
+  astral: { hd: 'models/statue_astral_hd.glb', lod: 'models/statue_astral_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true } };
 // launch: three shipping statues. The Four Beasts (classic, default landing statue) and The Ziggurat (v11o) are open;
 // The Royal Lamassu (v12) unlocks by passing a quiz level. DEFAULT_STATUE is the one-line switch for the landing statue.
 // localStorage 'dan2-unlock-<id>' = earned; 'dan2-unlock-all' = Shift+U override (toggle, for Victor). A locked saved choice falls back to the default.
 export const DEFAULT_STATUE = 'classic';
-export const UNLOCK_REQ = { v12: 'quiz' };
+export const UNLOCK_REQ = { v12: 'quiz', astral: 'tablet' };
+function hasAllTabletSigns() {
+  try { const arr = JSON.parse(localStorage.getItem('dan2-tablet-v1') || '[]'); return Array.isArray(arr) && new Set(arr).size >= 10; } catch (e) { return false; }
+}
 export function isUnlocked(id) {
   if (!(id in STATUES)) return false;
   if (!(id in UNLOCK_REQ)) return true;
-  try { return localStorage.getItem('dan2-unlock-all') === '1' || localStorage.getItem('dan2-unlock-' + id) === '1'; } catch (e) { return false; }
+  try {
+    if (localStorage.getItem('dan2-unlock-all') === '1' || localStorage.getItem('dan2-unlock-' + id) === '1') return true;
+    if (id === 'astral' && hasAllTabletSigns()) { localStorage.setItem('dan2-unlock-astral', '1'); return true; }
+    return false;
+  } catch (e) { return false; }
 }
 // earned: store it; announce (toast) only when it wasn't open before, unless quiet (progress that was already complete on load)
 export function grantUnlock(id, quiet) {
