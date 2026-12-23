@@ -191,6 +191,7 @@ export async function createHistory({ world, statue, director, params }) {
   const hex = h => { const c = new THREE.Color(h); return { r: c.r, g: c.g, b: c.b }; };
   function showEvent(idx) {
     if (idx === curEv) return; const prevMetal = curEv >= 0 ? events[curEv].metal : null; curEv = idx; const e = events[idx];
+    if (st.active) { try { window.__noteHistoryEmpire && window.__noteHistoryEmpire(e.metal); } catch (er) { } } /* mono2: track unique empires explored (5 = History activity complete) */
     const roarLead = st.active && prevMetal !== e.metal && !!(window.__histRoarWill && window.__histRoarWill(e.metal)); api._evAt = performance.now(); if (roarLead) api._roarUntil = performance.now() + 350 + ROAR_VOICE;
     card.classList.remove('on'); card.classList.add('swap'); if (ev.classList.contains('on')) openEvidence(idx);
     setTimeout(() => {

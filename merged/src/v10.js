@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LANGS } from './i18n.js?v=20261218zig1';
-import { grantUnlock } from './statueGLB.js?v=20261222mono1';
+import { completeActivity } from './statueGLB.js?v=20261222mono2';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -24,7 +24,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261218zig1').then(r => r.json()), fetch('data/quiz.json?v=20261218zig1').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 7, questions: QUIZ }];
-  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 7))) grantUnlock('v12', true); } catch (e) { } // v23: an earlier pass counts (silently)
+  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 7))) completeActivity('quiz', true); } catch (e) { } // v23/mono2: an earlier pass counts as the quiz activity (silently; migration keeps its old Royal Lamassu reward)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -158,7 +158,7 @@ export async function createV10({ world, director, history, v7, statue, params }
   function finish() {
     qz.classList.add('done'); qz.classList.remove('answered');
     const pass = score >= (curLv.pass || 7);
-    if (pass) grantUnlock('v12'); // launch: passing any quiz level opens The Royal Lamassu
+    if (pass) completeActivity('quiz'); // mono2: passing any quiz level (first time) unlocks a random hidden statue
     try { const k = bestKey(curLv.id); if (score > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, String(score)); } catch (e) { }
     renderBest();
     qz.querySelector('.qz-n').textContent = pass ? T('Passed') : T('Try again');

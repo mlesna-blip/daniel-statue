@@ -1,22 +1,32 @@
 // v11: statue switcher. A small clay statue icon in the tools row opens a dropdown of statue designs.
+// mono2: slot V = The Monolith. The 3 hidden statues share one random unlock pool: completing any activity (quiz pass, all 10 star signs, all 5 History empires, all Prophecy stops) unlocks a random hidden statue.
 // Launch: three shipping statues. I = The Four Beasts (classic, default, open), II = The Ziggurat (v11o, open), III = The Royal Lamassu (v12, locked until a quiz level is passed).
 // Launch4: whisper pill removed; a light beige dot (and, after the quiz unlock, the paused-Play pulse ring) on the statue button marks a design not yet looked at.
 // Swapping fades to black, stores the choice and the current view, reloads, and fades back in on the same view.
-import { isUnlocked } from './statueGLB.js?v=20261222mono1';
+import { isUnlocked, poolRemaining, doneActivities, noteHistoryEmpire, noteProphecyStop, HIDDEN_POOL } from './statueGLB.js?v=20261222mono2';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const ICON = '<svg viewBox="0 0 24 24" class="qi"><circle cx="12" cy="4.2" r="2.1"/><path d="M9.2 7.6h5.6l.6 5.2h-6.8z"/><path d="M9.6 12.8h4.8l-.3 5.4h-4.2z"/><path d="M8 20.6h8"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" class="lk"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 export function createV11({ statue, director, history }) {
   const T = s => (window.__tr ? window.__tr(s) : s);
+  const LOCK_HINT = 'Complete any activity to unlock';
   const SLOTS = [
     { id: 'classic', name: 'The Four Beasts', sub: 'Daniel 7 beasts in armor' },
     { id: 'v11o', name: 'The Ziggurat', sub: 'Temple relief' },
-    { id: 'v12', name: 'The Royal Lamassu', sub: 'Babylonian winged guardian', lock: 'Pass a quiz level to unlock' },
-    { id: 'astral', name: 'The Astral King', sub: 'Sun-disc sovereign', lock: 'Find all 10 hidden star signs to unlock' },
+    { id: 'v12', name: 'The Royal Lamassu', sub: 'Babylonian winged guardian', lock: LOCK_HINT },
+    { id: 'astral', name: 'The Astral King', sub: 'Sun-disc sovereign', lock: LOCK_HINT },
+    { id: 'monolith', name: 'The Monolith', sub: 'Babylonian temple stele', lock: LOCK_HINT },
   ];
   const tools = document.getElementById('tools');
+  window.__noteHistoryEmpire = noteHistoryEmpire; window.__noteProphecyStop = noteProphecyStop;
+  // mono2: catch-up poll for History (covers an event shown before this module ran); the tracker ignores repeats
+  setInterval(() => {
+    try { if (history && history.active && history.map && history.map.events) { const e = history.map.events[Math.round(history.st.s)]; if (e) noteHistoryEmpire(e.metal); } } catch (er) { }
+  }, 700);
+  // mono2: Prophecy timeline - every settled arrival at a stop (step, chip, slider or the Play tour) counts; all 20 stops = Prophecy activity complete
+  addEventListener('prophecy:arrive', ev => { try { const y = ev.detail && ev.detail.year; const NOWY = window.__pmNow || Math.max(new Date().getFullYear(), 2027); noteProphecyStop(y, y === NOWY); } catch (er) { } });
   const btn = $(`<button id="statue-btn" class="clay-btn" title="Choose a statue" aria-label="Choose a statue">${ICON}</button>`);
-  const menu = $(`<div id="statue-menu" class="clayf" role="menu"><div class="sm-h">Statue</div>${SLOTS.map((s, i) => `<button class="sm-it" data-i="${i}" role="menuitem"><i class="sm-n">${['I', 'II', 'III', 'IV'][i]}</i><span><b class="sm-nm">${s.name}</b><em class="sm-sub">${s.sub}</em>${s.lock ? `<em class="sm-lock">${s.lock}</em>` : ''}</span><i class="sm-st"></i></button>`).join('')}</div>`);
+  const menu = $(`<div id="statue-menu" class="clayf" role="menu"><div class="sm-h">Statue</div>${SLOTS.map((s, i) => `<button class="sm-it" data-i="${i}" role="menuitem"><i class="sm-n">${['I', 'II', 'III', 'IV', 'V'][i]}</i><span><b class="sm-nm">${s.name}</b><em class="sm-sub">${s.sub}</em>${s.lock ? `<em class="sm-lock">${s.lock}</em>` : ''}</span><i class="sm-st"></i></button>`).join('')}</div>`);
   (tools || document.body).prepend(btn); document.body.appendChild(menu);
   function render() {
     menu.querySelectorAll('.sm-it').forEach(el => {
@@ -51,16 +61,15 @@ export function createV11({ statue, director, history }) {
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   btn.insertAdjacentHTML('beforeend', '<i class="ndot" aria-hidden="true"></i>');
   const qBtn = document.getElementById('quiz-btn'); if (qBtn) qBtn.insertAdjacentHTML('beforeend', '<i class="ndot" aria-hidden="true"></i>');
-  const UNLOCK_IDS = ['v12', 'astral'];
+  const UNLOCK_IDS = HIDDEN_POOL;
   function hasNewUnlock() {
-    return (isUnlocked('v12') && (ls('dan2-unlock-new-v12') === '1' || ls('dan2-unlock-new') === '1') && statue.id !== 'v12')
-      || (isUnlocked('astral') && ls('dan2-unlock-new-astral') === '1' && statue.id !== 'astral');
+    return UNLOCK_IDS.some(id => isUnlocked(id) && (ls('dan2-unlock-new-' + id) === '1' || (id === 'v12' && ls('dan2-unlock-new') === '1')) && statue.id !== id);
   }
   function syncDots() {
     const isNew = hasNewUnlock();
     btn.classList.toggle('ndot-on', ls('dan2-statue-seen') !== '1' || isNew);
     btn.classList.toggle('unlock-pulse', isNew);
-    if (qBtn) qBtn.classList.toggle('ndot-on', !isUnlocked('v12'));
+    if (qBtn) qBtn.classList.toggle('ndot-on', !doneActivities().includes('quiz') && poolRemaining() > 0); // mono2: dotted until the quiz activity is done (or every hidden statue is open)
   }
   function seenAll() { ls('dan2-statue-seen', '1'); ls('dan2-unlock-new', '0'); for (const id of UNLOCK_IDS) ls('dan2-unlock-new-' + id, '0'); syncDots(); }
   function swapTo(id) {
@@ -81,6 +90,10 @@ export function createV11({ statue, director, history }) {
       desc: 'You unlocked The Astral King — Sun-disc sovereign. You can switch statue designs anytime from the statue button in the bottom-right corner.',
       cta: 'Switch to The Astral King',
     },
+    monolith: {
+      desc: 'You unlocked The Monolith — Babylonian temple stele. You can switch statue designs anytime from the statue button in the bottom-right corner.',
+      cta: 'Switch to The Monolith',
+    },
   };
   function openUnlockDlg(id) {
     const s = SLOTS.find(x => x.id === id) || SLOTS[2];
@@ -96,6 +109,7 @@ export function createV11({ statue, director, history }) {
   dlg.querySelector('.ud-keep').onclick = e => { e.stopPropagation(); closeDlg(); syncDots(); };
   dlg.addEventListener('pointerdown', e => { if (e.target === dlg) { closeDlg(); syncDots(); } });
   addEventListener('keydown', e => { if (e.key === 'Escape' && dlg.classList.contains('on')) closeDlg(); });
+  addEventListener('dan2-activity-done', () => { render(); syncDots(); setTimeout(() => toast(`✦ <b>${T('All 5 statues unlocked')}</b>`), 900); });
   addEventListener('dan2-unlock', ev => {
     render();
     const id = (ev.detail && ev.detail.id) || 'v12';

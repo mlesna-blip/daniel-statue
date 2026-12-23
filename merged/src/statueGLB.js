@@ -10,7 +10,7 @@ const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xff
 const COLOR_V12 = { ...COLOR_NEW, belly: 0xffd6c0 }; // warm antique bronze with a subtle touch of red on Lamassu belly_bronze
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
 // launch: statue switcher. classic = The Four Beasts (default), v11o = The Ziggurat, v12 = The Royal Lamassu (quiz unlock)
-export const ASSET_V = '20261222mono1';
+export const ASSET_V = '20261222mono2';
 const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
 export const STATUES = { classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
   // v11o slot: the Tripo H3.5 polished ziggurat statue (5 metal sections + separated 'backer_stone', native brushed/stone caps)
@@ -19,33 +19,78 @@ export const STATUES = { classic: { hd: 'models/statue_classic_hd.glb', lod: 'mo
   v12: { hd: 'models/statue_v12_hd.glb', lod: 'models/statue_v12_lod.glb', color: COLOR_V12, fx: true, nativeCaps: true },
   // astral: Tripo flat-halo Babylonian king ("The Astral King", unlocked by finding all 10 hidden star signs on The Hidden Tablet)
   astral: { hd: 'models/statue_astral_hd.glb', lod: 'models/statue_astral_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
-  // monolith: hidden preview slot for the unsliced Tripo H3.5 Monolith Stele (only via ?statue=monolith, not in the statue drawer)
-  monolith: { hd: 'models/statue_monolith_preview.glb', lod: 'models/statue_monolith_preview.glb', color: COLOR_NEW, fx: true, nativeCaps: true, unsliced: true } };
-// launch: three shipping statues. The Four Beasts (classic, default landing statue) and The Ziggurat (v11o) are open;
-// The Royal Lamassu (v12) unlocks by passing a quiz level. DEFAULT_STATUE is the one-line switch for the landing statue.
+  // monolith: Tripo H3.5 Monolith Stele ("The Monolith", Babylonian temple stele), sliced into the 5 metal sections; hidden-pool statue
+  monolith: { hd: 'models/statue_monolith_hd.glb', lod: 'models/statue_monolith_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true } };
+// launch: The Four Beasts (classic, default landing statue) and The Ziggurat (v11o) are open by default.
+// mono2: the 3 hidden statues (v12 Royal Lamassu, astral Astral King, monolith The Monolith) form one random unlock pool. The first time the
+// visitor completes any eligible activity (quiz = pass a level 7/8+, stars = all 10 hidden star signs, history = all 5 empires, prophecy = every
+// timeline stop) it unlocks ONE random still-locked hidden statue. Completed activities and unlocks persist in localStorage.
 // localStorage 'dan2-unlock-<id>' = earned; 'dan2-unlock-all' = Shift+U override (toggle, for Victor). A locked saved choice falls back to the default.
+// Back-compat: saves from before the pool keep what they earned (dan2-unlock-v12 / dan2-unlock-astral, quiz best scores, tablet signs) and those
+// earlier completions are recorded as done activities, so they never award a second statue.
 export const DEFAULT_STATUE = 'classic';
-export const UNLOCK_REQ = { v12: 'quiz', astral: 'tablet' };
-function hasAllTabletSigns() {
-  try { const arr = JSON.parse(localStorage.getItem('dan2-tablet-v1') || '[]'); return Array.isArray(arr) && new Set(arr).size >= 10; } catch (e) { return false; }
-}
+export const HIDDEN_POOL = ['v12', 'astral', 'monolith'];
+export const ACTIVITIES = ['quiz', 'stars', 'history', 'prophecy'];
+export const UNLOCK_REQ = { v12: 'pool', astral: 'pool', monolith: 'pool' };
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+const lsJSON = (k, d) => { try { const v = JSON.parse(lsGet(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+function hasAllTabletSigns() { const arr = lsJSON('dan2-tablet-v1', []); return Array.isArray(arr) && new Set(arr).size >= 10; }
+function quizPassedBefore() { return ['young', 'scholar', 'prophecy', 'all'].some(l => (+lsGet('dan2-quiz-best-' + l) || 0) >= 7); }
 export function isUnlocked(id) {
   if (!(id in STATUES)) return false;
   if (!(id in UNLOCK_REQ)) return true;
-  try {
-    if (localStorage.getItem('dan2-unlock-all') === '1' || localStorage.getItem('dan2-unlock-' + id) === '1') return true;
-    if (id === 'astral' && hasAllTabletSigns()) { localStorage.setItem('dan2-unlock-astral', '1'); return true; }
-    return false;
-  } catch (e) { return false; }
+  if (lsGet('dan2-unlock-all') === '1' || lsGet('dan2-unlock-' + id) === '1') return true;
+  if (id === 'astral' && hasAllTabletSigns()) { lsSet('dan2-unlock-astral', '1'); return true; }
+  return false;
 }
-// earned: store it; announce (toast) only when it wasn't open before, unless quiet (progress that was already complete on load)
+const lockedPool = () => HIDDEN_POOL.filter(id => lsGet('dan2-unlock-' + id) !== '1' && !(id === 'astral' && hasAllTabletSigns()));
+export function poolRemaining() { return lsGet('dan2-unlock-all') === '1' ? 0 : lockedPool().length; }
+export function doneActivities() { const a = lsJSON('dan2-activities-v1', []); return Array.isArray(a) ? a.filter(x => ACTIVITIES.includes(x)) : []; }
+// one-time migration of pre-pool progress (runs quietly on load)
+function migratePool() {
+  if (lsGet('dan2-pool-v2') === '1') return;
+  const done = new Set(doneActivities());
+  if (lsGet('dan2-unlock-v12') === '1' || quizPassedBefore()) { done.add('quiz'); if (quizPassedBefore()) lsSet('dan2-unlock-v12', '1'); }
+  if (lsGet('dan2-unlock-astral') === '1' || hasAllTabletSigns()) { done.add('stars'); lsSet('dan2-unlock-astral', '1'); }
+  lsSet('dan2-activities-v1', JSON.stringify([...done])); lsSet('dan2-pool-v2', '1');
+}
+migratePool();
+// earned: store it; announce (celebration dialog) only when it wasn't open before, unless quiet
 export function grantUnlock(id, quiet) {
-  if (!(id in UNLOCK_REQ)) return false; let had = false;
-  try { had = localStorage.getItem('dan2-unlock-' + id) === '1'; localStorage.setItem('dan2-unlock-' + id, '1'); } catch (e) { }
+  if (!(id in UNLOCK_REQ)) return false; const had = lsGet('dan2-unlock-' + id) === '1'; lsSet('dan2-unlock-' + id, '1');
   if (!had && !quiet) dispatchEvent(new CustomEvent('dan2-unlock', { detail: { id } }));
   return !had;
 }
-export function pickStatue(q) { const qp = q.get('statue'); if (qp && qp in STATUES) return qp; let id = (() => { try { return localStorage.getItem('dan2-statue'); } catch (e) { return null; } })() || DEFAULT_STATUE; if (!(id in STATUES) || !isUnlocked(id)) id = DEFAULT_STATUE; return id; }
+// first completion of an eligible activity: award one random still-locked hidden statue (or, when all are open, a quiet "All 5 statues unlocked" nod)
+export function completeActivity(act, quiet) {
+  if (!ACTIVITIES.includes(act)) return null;
+  const done = doneActivities(); if (done.includes(act)) return null;
+  done.push(act); lsSet('dan2-activities-v1', JSON.stringify(done));
+  const locked = lsGet('dan2-unlock-all') === '1' ? [] : lockedPool();
+  if (!locked.length) { if (!quiet) dispatchEvent(new CustomEvent('dan2-activity-done', { detail: { act, all: true } })); return { act, id: null }; }
+  const id = locked[Math.floor(Math.random() * locked.length)];
+  lsSet('dan2-unlock-' + id, '1'); lsSet('dan2-unlock-by-' + id, act);
+  if (!quiet) dispatchEvent(new CustomEvent('dan2-unlock', { detail: { id, act } }));
+  return { act, id };
+}
+// progress trackers (unique History empires / Prophecy stops), persisted
+const HIST_EMPIRES = ['head', 'chest', 'belly', 'legs', 'feet'];
+export function noteHistoryEmpire(metal) {
+  if (!HIST_EMPIRES.includes(metal)) return;
+  const seen = new Set(lsJSON('dan2-history-empires-v1', [])); if (seen.has(metal)) return;
+  seen.add(metal); lsSet('dan2-history-empires-v1', JSON.stringify([...seen]));
+  if (HIST_EMPIRES.every(m => seen.has(m))) completeActivity('history');
+}
+export const PROPHECY_STOPS = [-625, -605, -586, -539, -480, -457, -331, -323, -168, 27, 31, 34, 70, 476, 538, 1496, 1798, 1844, 'now', 2120];
+export function noteProphecyStop(y, isNow) {
+  const k = isNow ? 'now' : String(y); if (!PROPHECY_STOPS.map(String).includes(k)) return;
+  const seen = new Set(lsJSON('dan2-prophecy-stops-v1', [])); if (seen.has(k)) return;
+  seen.add(k); lsSet('dan2-prophecy-stops-v1', JSON.stringify([...seen]));
+  if (PROPHECY_STOPS.every(s => seen.has(String(s)))) completeActivity('prophecy');
+}
+// ?statue=<id> opens that statue directly (even when locked), e.g. ?statue=monolith for review on a phone
+export function pickStatue(q) { const qp = q.get('statue'); if (qp && qp in STATUES) return qp; let id = lsGet('dan2-statue') || DEFAULT_STATUE; if (!(id in STATUES) || !isUnlocked(id)) id = DEFAULT_STATUE; return id; }
 const TINT = { head: 0xffb84a, chest: 0xc8d4e6, belly: 0xd08040, legs: 0x8090a8, feet: 0xb06a3a };
 // v6: soft spotlight on one section. Everything outside the world-space band [uLo,uHi] sinks to a dark,
 // half-transparent silhouette; the boundary is warped by 3D noise so it never reads as a straight cut.
@@ -192,32 +237,6 @@ export async function loadStatue(envMap, mats, onProgress) {
   const box = new THREE.Box3(); Object.values(NODE).forEach(n => { const o = src.getObjectByName(n); if (o) box.expandByObject(o); }); if (box.isEmpty()) box.setFromObject(src);
   const s = STATUE_HEIGHT / (box.max.y - box.min.y);
   const root = new THREE.Group(); root.name = 'statue'; const sections = {};
-  // monolith preview: an unsliced single-mesh GLB has none of the five section nodes. Show it whole in one
-  // section group (feet) and give the other four empty groups valid userData so Separate / History / picking never crash.
-  if (!Object.values(NODE).some(n => src.getObjectByName(n))) {
-    const BAND = { feet: [0, .131], legs: [.131, .335], belly: [.335, .55], chest: [.55, .78], head: [.78, 1] };
-    SECTIONS.forEach((meta, i) => {
-      const g = new THREE.Group(); g.name = meta.id; const pivot = new THREE.Group(); g.add(pivot);
-      g.userData = { ...meta, index: i, pivot, mats: new Set(), hl: 0, dim: 0, hover: 0, toes: [] };
-      if (meta.id === 'feet') {
-        src.traverse(o => {
-          if (!o.isMesh) return;
-          const m = new THREE.Mesh(o.geometry, o.material.clone()); m.applyMatrix4(o.matrixWorld); m.position.multiplyScalar(s); m.scale.multiplyScalar(s); m.position.y -= box.min.y * s;
-          const mat = m.material; mat.envMap = envMap; mat.envMapIntensity = 1.35; mat.side = THREE.FrontSide; mat.color = new THREE.Color(COLOR[meta.id]);
-          mat.emissive = new THREE.Color(TINT[meta.id]); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0;
-          softSpot(mat, { hot: 1.05, cool: .3 }); m.castShadow = m.receiveShadow = true; pivot.add(m); g.userData.mats.add(mat);
-        });
-      } else { g.userData.noPick = true; }
-      root.add(g); g.updateMatrixWorld(true);
-      const b = new THREE.Box3().setFromObject(pivot);
-      if (b.isEmpty()) { const [lo, hi] = BAND[meta.id]; b.min.set(-8, lo * STATUE_HEIGHT, -8); b.max.set(8, hi * STATUE_HEIGHT, 8); }
-      const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
-      g.position.copy(c); pivot.position.copy(c).negate();
-      g.userData.home = c.clone(); g.userData.size = sz; g.userData.radius = sz.length() / 2; g.userData.bottom = b.min.y;
-      sections[meta.id] = g;
-    });
-    return { root, sections, lite, id: sid, backer: null };
-  }
   SECTIONS.forEach((meta, i) => {
     const node = src.getObjectByName(NODE[meta.id]);
     const g = new THREE.Group(); g.name = meta.id; const pivot = new THREE.Group(); g.add(pivot);
