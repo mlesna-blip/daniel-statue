@@ -1,0 +1,123 @@
+/* Revelation Timeline — sister site of The Great Image (Daniel 2). Tokens, type and controls mirror merged/style.css. */
+:root { --gold: #e8c27a; --ink: #f3e6cc; --dim: rgba(243, 230, 204, .6); --line: rgba(232, 194, 122, .35); --bg: rgba(18, 12, 8, .62);
+  --daniel: #9fb4d8;
+  --clay: radial-gradient(ellipse at 30% 22%, #ae845c, #84593a 52%, #5c3c25 100%);
+  --clay-pits: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='turbulence' baseFrequency='.045' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .05  0 0 0 0 .03  0 0 0 0 .01  0 0 0 2.6 -1.05'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23p)'/%3E%3C/svg%3E");
+  --clay-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1  0 0 0 0 .06  0 0 0 .03 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #140e0a; color: var(--ink); font-family: 'Cormorant Garamond', Georgia, serif; }
+#app canvas { display: block; touch-action: none; }
+button { -webkit-tap-highlight-color: transparent; }
+
+/* loader (mirrors Daniel 2's dark loading screen) */
+#loader { position: fixed; inset: 0; z-index: 50; background: #050302; display: grid; place-items: center; transition: opacity .9s ease; }
+#loader.done { opacity: 0; pointer-events: none; }
+.ld-in { text-align: center; width: min(320px, 70vw); }
+.ld-tag { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--dim); font-size: 18px; }
+.ld-rule { width: 1px; height: 46px; margin: 18px auto; background: linear-gradient(var(--gold), transparent); opacity: .6; }
+.ld-bar { height: 1px; background: rgba(232,194,122,.2); overflow: hidden; } .ld-bar i { display: block; height: 100%; width: 0; background: var(--gold); box-shadow: 0 0 10px var(--gold); transition: width .3s; }
+.ld-pct { margin-top: 12px; font-family: Cinzel, serif; font-size: 11px; letter-spacing: .3em; color: var(--gold); }
+
+#ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#ui button { pointer-events: auto; font-family: 'Cinzel', 'Cormorant SC', serif; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 9px 14px; cursor: pointer; transition: .25s; backdrop-filter: blur(6px); }
+#ui button:hover, #ui button.on { background: rgba(232, 194, 122, .16); border-color: var(--gold); color: #fff; }
+
+.title { position: absolute; top: calc(28px + var(--sat)); left: 34px; text-shadow: 0 2px 18px rgba(0, 0, 0, .7); }
+.title .eyebrow { font-family: Cinzel, 'Cormorant SC', serif; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
+.title h1 { font-family: Cinzel, 'Cormorant SC', serif; font-weight: 600; font-size: 34px; letter-spacing: .12em; margin: 6px 0 2px; }
+.title .sub { font-style: italic; color: var(--dim); font-size: 17px; }
+.modes { position: absolute; top: calc(30px + var(--sat)); right: 34px; display: flex; gap: 6px; }
+.modes a { pointer-events: auto; font-family: 'Cinzel', 'Cormorant SC', serif; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; color: var(--gold); background: rgba(12,8,6,.35); border: 1px solid var(--line); padding: 9px 14px; text-decoration: none; transition: .25s; backdrop-filter: blur(6px); display: inline-flex; align-items: center; gap: 6px; }
+.modes a:hover { background: rgba(232, 194, 122, .16); border-color: var(--gold); color: #fff; }
+
+/* station card — Daniel 2 glass/clay museum card */
+.card { position: absolute; right: 34px; top: calc(92px + var(--sat)); width: 360px; max-height: calc(100vh - 220px); overflow: auto; padding: 24px 26px 22px; pointer-events: none; opacity: 0; transform: translateX(18px); transition: opacity .35s, transform .35s;
+  background-color: rgba(22,14,9,.86); background-image: var(--clay-noise), linear-gradient(180deg, rgba(52,34,22,.92), rgba(22,14,9,.9)); background-size: 160px 160px, 100% 100%;
+  box-shadow: inset 0 0 0 1px rgba(232,194,122,.16), inset 0 0 26px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,220,170,.07), 0 18px 40px rgba(0,0,0,.6); border-radius: 6px 9px 5px 8px / 8px 5px 9px 6px; scrollbar-width: thin; scrollbar-color: rgba(232,194,122,.35) transparent; }
+.card.on { opacity: 1; transform: none; pointer-events: auto; }
+.card::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(232, 194, 122, .12); pointer-events: none; }
+.card .x { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; padding: 0 !important; border-radius: 50%; display: grid; place-items: center; font-size: 12px !important; z-index: 2; }
+.c-era { font-family: Cinzel, 'Cormorant SC', serif; font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); padding-right: 30px; }
+.c-date { font-family: Cinzel, 'Cormorant SC', serif; font-size: 13px; letter-spacing: .2em; margin-top: 10px; color: var(--dim); }
+.c-title { font-family: Cinzel, 'Cormorant SC', serif; font-weight: 700; font-size: 25px; letter-spacing: .05em; margin: 4px 0 0; line-height: 1.15; }
+.rule { height: 1px; margin: 12px 0; background: linear-gradient(90deg, var(--line), transparent); }
+.refs { font-family: Cinzel, 'Cormorant SC', serif; font-size: 12px; letter-spacing: .16em; color: var(--gold); }
+.card p { font-size: 16.5px; line-height: 1.42; margin: 10px 0 0; color: rgba(243,230,204,.92); }
+.card p.verse { font-style: italic; font-size: 17.5px; color: var(--ink); }
+.card p.note { font-size: 15.5px; color: rgba(243,230,204,.78); }
+.card p.hist { font-size: 14.5px; color: rgba(243,230,204,.7); border-top: 1px solid rgba(232,194,122,.14); padding-top: 10px; margin-top: 12px; }
+.card p.hist b { font-family: Cinzel, serif; font-weight: 600; font-size: 11px; letter-spacing: .2em; color: var(--gold); }
+.dan { margin-top: 14px; padding: 12px 14px; border-left: 2px solid var(--daniel); background: rgba(159,180,216,.06); }
+.dan .dan-h { font-family: Cinzel, serif; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--daniel); }
+.dan p { margin-top: 6px; font-size: 15.5px; }
+.dan a, .sister-cta a { color: var(--daniel); }
+.sister-cta { margin-top: 14px; }
+.sister-cta a { display: inline-flex; gap: 8px; align-items: center; font-family: Cinzel, serif; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; border: 1px solid rgba(159,180,216,.45); padding: 9px 13px; transition: .25s; }
+.sister-cta a:hover { background: rgba(159,180,216,.14); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chips button { font-size: 10px !important; padding: 6px 9px !important; letter-spacing: .12em !important; }
+.card .c-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.card .c-nav button { font-size: 10.5px !important; padding: 8px 11px !important; }
+
+/* hover label */
+.hover { position: absolute; left: 0; top: 0; pointer-events: none; font-family: Cinzel, 'Cormorant SC', serif; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; padding: 7px 11px; background: var(--bg); border: 1px solid var(--line); opacity: 0; transition: opacity .2s; white-space: nowrap; transform: translate(-50%, -130%); z-index: 6; }
+.hover.on { opacity: 1; }
+
+/* corner controls: language, same clay as Daniel 2 */
+#vctrl { position: fixed; left: 30px; bottom: calc(30px + var(--sab)); z-index: 7; display: flex; align-items: center; gap: 10px; }
+.dd { position: relative; }
+.dd-b { height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 11px 0 10px; border: 0; cursor: pointer; color: #22130a; font-family: Cinzel, 'Cormorant SC', serif; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(255,226,180,.4); }
+.clayc { background: var(--clay-pits), var(--clay-noise), var(--clay) !important; background-size: 90px 90px, 160px 160px, 100% 100% !important; border-radius: 6px 9px 5px 8px / 8px 5px 9px 6px; box-shadow: inset 0 1px 0 rgba(255,226,180,.35), inset 0 -2px 4px rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.45); }
+.clayc:hover { filter: brightness(1.12); }
+.dd-b svg { width: 18px; height: 18px; fill: none; stroke: #22130a; stroke-width: 1.9; stroke-linecap: round; flex: none; }
+.dd-b svg.cr { width: 9px; height: 9px; stroke-width: 1.6; transition: transform .25s; } .dd.open .dd-b svg.cr { transform: rotate(180deg); }
+.dd-m { position: absolute; left: 0; bottom: 48px; min-width: 210px; margin: 0; padding: 6px; list-style: none; opacity: 0; transform: translateY(6px); pointer-events: none; transition: .22s; z-index: 9;
+  background-image: var(--clay-noise), linear-gradient(180deg, rgba(52,34,22,.95), rgba(22,14,9,.94)); background-size: 160px 160px, 100% 100%; box-shadow: inset 0 0 0 1px rgba(232,194,122,.16), 0 18px 40px rgba(0,0,0,.6); border-radius: 6px 9px 5px 8px / 8px 5px 9px 6px; }
+.dd.open .dd-m { opacity: 1; transform: none; pointer-events: auto; }
+.dd-m li { font-family: 'Cormorant Garamond', serif; font-size: 16px; color: var(--ink); padding: 6px 12px; cursor: pointer; border-radius: 3px; white-space: nowrap; }
+.dd-m li:hover { background: rgba(232,194,122,.12); color: #fff; } .dd-m li.on { color: #f0cd8a; } .dd-m li.on::before { content: '✦ '; font-size: 11px; }
+
+/* bottom progress: prev · stations · next, with the view toggle */
+.progress { position: absolute; left: 50%; bottom: calc(26px + var(--sab)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(760px, calc(100vw - 420px)); }
+.progress .prow { display: flex; align-items: center; gap: 12px; width: 100%; }
+.progress .nav-b { width: 40px; height: 40px; padding: 0 !important; border-radius: 50%; font-size: 16px !important; flex: none; background: rgba(12,8,6,.45) !important; }
+.progress .nav-b[disabled] { opacity: .3; cursor: default; }
+.track { position: relative; flex: 1; height: 40px; }
+.track::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 1px; background: rgba(232,194,122,.25); }
+.track .fill { position: absolute; left: 0; top: 12px; height: 1px; background: var(--gold); box-shadow: 0 0 8px var(--gold); transition: width .6s; }
+.st { position: absolute !important; top: 0; transform: translateX(-50%); border: 0 !important; padding: 0 !important; background: none !important; backdrop-filter: none !important; width: 60px; }
+.st .dot { display: block; width: 9px; height: 9px; margin: 8px auto 0; transform: rotate(45deg); border: 1px solid var(--gold); background: #1a120c; transition: .3s; }
+.st.on .dot, .st.cur .dot { background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+.st.cur .dot { transform: rotate(45deg) scale(1.35); }
+.st .lbl { display: block; margin-top: 7px; opacity: 0; transition: opacity .3s; } .st.cur .lbl, .st:hover .lbl { opacity: 1; font-size: 10.5px; letter-spacing: .14em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st.cur .lbl { color: var(--ink); }
+.viewtog { display: flex; gap: 6px; }
+.viewtog button { font-size: 10.5px !important; padding: 8px 12px !important; background: rgba(12,8,6,.45) !important; }
+.hint { position: absolute; right: 34px; bottom: calc(36px + var(--sab)); font-family: Cinzel, 'Cormorant SC', serif; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--dim); text-align: right; max-width: 300px; transition: opacity .6s; }
+.bird-legend { position: absolute; left: 34px; top: calc(130px + var(--sat)); display: none; flex-direction: column; gap: 8px; font-family: Cinzel, serif; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+body.bird .bird-legend { display: flex; }
+.bird-legend span::before { content: ''; display: inline-block; width: 22px; height: 2px; margin-right: 9px; vertical-align: middle; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.bird-legend span.d::before { background: var(--daniel); box-shadow: 0 0 8px var(--daniel); }
+.mode-toast { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 8px); font-family: Cinzel, serif; letter-spacing: .3em; text-transform: uppercase; font-size: 13px; color: var(--gold); opacity: 0; transition: .5s; text-shadow: 0 2px 14px #000; }
+.mode-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 820px) {
+  .title { top: calc(62px + var(--sat)); left: 16px; }
+  .title .eyebrow { font-size: 9.5px; letter-spacing: .26em; }
+  .title h1 { font-size: 24px; letter-spacing: .1em; }
+  .title .sub { font-size: 15px; }
+  .modes { top: calc(12px + var(--sat)); left: 12px; right: 12px; justify-content: stretch; }
+  .modes button, .modes a { flex: 1; text-align: center; justify-content: center; font-size: 10px !important; letter-spacing: .08em !important; padding: 9px 6px !important; white-space: nowrap; }
+  #vctrl { left: 12px; bottom: calc(12px + var(--sab)); }
+  .dd-b .dd-v { display: none; }
+  .progress { width: calc(100vw - 24px); bottom: calc(64px + var(--sab)); gap: 8px; }
+  .st .lbl { display: none; } .progress .viewtog { display: none; } .progress { bottom: calc(66px + var(--sab)); }
+  .st { width: 36px; }
+  .hint { display: none; }
+  .card { left: 10px; right: 10px; top: auto; bottom: calc(124px + var(--sab)); width: auto; max-height: 52vh; padding: 20px 20px 18px; transform: translateY(18px); }
+  .card.on { transform: none; }
+  .c-title { font-size: 22px; }
+  .bird-legend { left: 16px; top: calc(118px + var(--sat)); font-size: 10px; }
+  body.card-open .progress { opacity: .25; }
+}
+@media (max-width: 380px) { .title h1 { font-size: 21px; } }
