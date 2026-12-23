@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { SECTIONS } from './data.js?v=20261218zig1';
+import { SECTIONS } from './data.js?v=20261222fix1';
 
 // GLB node name -> section id
 const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', legs: 'legs_iron', feet: 'feet_clay' };
@@ -10,7 +10,7 @@ const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xff
 const COLOR_V12 = { ...COLOR_NEW, belly: 0xffd6c0 }; // warm antique bronze with a subtle touch of red on Lamassu belly_bronze
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
 // launch: statue switcher. classic = The Four Beasts (default), v11o = The Ziggurat, v12 = The Royal Lamassu (quiz unlock)
-export const ASSET_V = '20261222mono2';
+export const ASSET_V = '20261222fix1';
 const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
 export const STATUES = { classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
   // v11o slot: the Tripo H3.5 polished ziggurat statue (5 metal sections + separated 'backer_stone', native brushed/stone caps)
@@ -82,12 +82,13 @@ export function noteHistoryEmpire(metal) {
   seen.add(metal); lsSet('dan2-history-empires-v1', JSON.stringify([...seen]));
   if (HIST_EMPIRES.every(m => seen.has(m))) completeActivity('history');
 }
-export const PROPHECY_STOPS = [-625, -605, -586, -539, -480, -457, -331, -323, -168, 27, 31, 34, 70, 476, 538, 1496, 1798, 1844, 'now', 2120];
+export const PROPHECY_STOPS = [-625, -605, -586, -539, -480, -457, -331, -323, -301, -168, 27, 31, 34, 70, 476, 508, 538, 1496, 1798, 1844, 'now', 2120];
+const prophecyStops = () => (typeof window !== 'undefined' && window.__pmStops) || PROPHECY_STOPS; // fix1: the live timeline's own list, so the count always matches the stops shown
 export function noteProphecyStop(y, isNow) {
-  const k = isNow ? 'now' : String(y); if (!PROPHECY_STOPS.map(String).includes(k)) return;
+  const k = isNow ? 'now' : String(y); if (!prophecyStops().map(String).includes(k)) return;
   const seen = new Set(lsJSON('dan2-prophecy-stops-v1', [])); if (seen.has(k)) return;
   seen.add(k); lsSet('dan2-prophecy-stops-v1', JSON.stringify([...seen]));
-  if (PROPHECY_STOPS.every(s => seen.has(String(s)))) completeActivity('prophecy');
+  if (prophecyStops().every(s => seen.has(String(s)))) completeActivity('prophecy');
 }
 // ?statue=<id> opens that statue directly (even when locked), e.g. ?statue=monolith for review on a phone
 export function pickStatue(q) { const qp = q.get('statue'); if (qp && qp in STATUES) return qp; let id = lsGet('dan2-statue') || DEFAULT_STATUE; if (!(id in STATUES) || !isUnlocked(id)) id = DEFAULT_STATUE; return id; }

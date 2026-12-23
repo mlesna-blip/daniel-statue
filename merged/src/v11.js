@@ -3,7 +3,7 @@
 // Launch: three shipping statues. I = The Four Beasts (classic, default, open), II = The Ziggurat (v11o, open), III = The Royal Lamassu (v12, locked until a quiz level is passed).
 // Launch4: whisper pill removed; a light beige dot (and, after the quiz unlock, the paused-Play pulse ring) on the statue button marks a design not yet looked at.
 // Swapping fades to black, stores the choice and the current view, reloads, and fades back in on the same view.
-import { isUnlocked, poolRemaining, doneActivities, noteHistoryEmpire, noteProphecyStop, HIDDEN_POOL } from './statueGLB.js?v=20261222mono2';
+import { isUnlocked, poolRemaining, doneActivities, noteHistoryEmpire, noteProphecyStop, HIDDEN_POOL } from './statueGLB.js?v=20261222fix1';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const ICON = '<svg viewBox="0 0 24 24" class="qi"><circle cx="12" cy="4.2" r="2.1"/><path d="M9.2 7.6h5.6l.6 5.2h-6.8z"/><path d="M9.6 12.8h4.8l-.3 5.4h-4.2z"/><path d="M8 20.6h8"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" class="lk"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
@@ -23,7 +23,7 @@ export function createV11({ statue, director, history }) {
   setInterval(() => {
     try { if (history && history.active && history.map && history.map.events) { const e = history.map.events[Math.round(history.st.s)]; if (e) noteHistoryEmpire(e.metal); } } catch (er) { }
   }, 700);
-  // mono2: Prophecy timeline - every settled arrival at a stop (step, chip, slider or the Play tour) counts; all 20 stops = Prophecy activity complete
+  // mono2: Prophecy timeline - every settled arrival at a stop (step, chip, slider or the Play tour) counts; all stops (22) = Prophecy activity complete
   addEventListener('prophecy:arrive', ev => { try { const y = ev.detail && ev.detail.year; const NOWY = window.__pmNow || Math.max(new Date().getFullYear(), 2027); noteProphecyStop(y, y === NOWY); } catch (er) { } });
   const btn = $(`<button id="statue-btn" class="clay-btn" title="Choose a statue" aria-label="Choose a statue">${ICON}</button>`);
   const menu = $(`<div id="statue-menu" class="clayf" role="menu"><div class="sm-h">Statue</div>${SLOTS.map((s, i) => `<button class="sm-it" data-i="${i}" role="menuitem"><i class="sm-n">${['I', 'II', 'III', 'IV', 'V'][i]}</i><span><b class="sm-nm">${s.name}</b><em class="sm-sub">${s.sub}</em>${s.lock ? `<em class="sm-lock">${s.lock}</em>` : ''}</span><i class="sm-st"></i></button>`).join('')}</div>`);

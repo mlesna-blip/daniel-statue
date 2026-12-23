@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261222mono2';
+const V = '20261222fix1';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -75,7 +75,7 @@ const css = document.createElement('style'); css.textContent = `
 @media (max-width:700px){#pm-ui .pm-hint{display:none}#pm-ui .yr{min-width:90px;font-size:20px}}
 `; document.head.appendChild(css);
 const ui = document.createElement('div'); ui.id = 'pm-ui';
-const CHIPS = [[-625, 'The Dream'], [-605, '605 BC'], [-586, '586 BC'], [-539, '539 BC'], [-480, '480 BC'], [-457, '457 BC'], [-331, '331 BC'], [-323, '323 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [34, 'AD 34'], [70, 'AD 70'], [476, 'AD 476'], [538, 'AD 538'], [1496, 'AD 1496'], [1798, 'AD 1798'], [1844, 'AD 1844'], [NOW, 'AD ' + NOW], [2120, 'The Stone']];
+const CHIPS = [[-625, 'The Dream'], [-605, '605 BC'], [-586, '586 BC'], [-539, '539 BC'], [-480, '480 BC'], [-457, '457 BC'], [-331, '331 BC'], [-323, '323 BC'], [-301, '301 BC'], [-168, '168 BC'], [27, 'AD 27'], [31, 'AD 31'], [34, 'AD 34'], [70, 'AD 70'], [476, 'AD 476'], [508, 'AD 508'], [538, 'AD 538'], [1496, 'AD 1496'], [1798, 'AD 1798'], [1844, 'AD 1844'], [NOW, 'AD ' + NOW], [2120, 'The Stone']]; window.__pmStops = CHIPS.map(([y]) => y === NOW ? 'now' : y); /* fix1: the unlock pool counts exactly the stops shown here */
 ui.innerHTML = `<div class="bar off"><div class="row"><div class="yr" hidden></div><input type="range" min="0" max="1000" step="1" aria-label="Year"></div></div>
 <div class="chips off" role="group" aria-label="Prophecy stops"><button data-a="intro" class="pm-replay" type="button" title="Replay intro" aria-label="Replay intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/></svg><span>Replay intro</span></button>${CHIPS.map(([y, t]) => `<button data-y="${y}">${t}</button>`).join('')}</div>
 <div class="pm-hint">Click a ring for details · drag a ring to turn it · drag elsewhere to orbit · ← → step · Space plays</div><button class="pm-snd" title="Music on/off" hidden>♪ Sound on</button>`;
@@ -110,7 +110,7 @@ function rotTo(phi, stagger) { const d = phi - rot.shown; if (Math.abs(d) < .05)
   const order = d > 0 ? RING_ORDER.slice().reverse() : RING_ORDER; const delay = {}; let acc = 0; order.forEach((id, i) => { delay[id] = acc; acc += 40 + Math.random() * 40; });
   rot.tw = { a: rot.shown, b: phi, t0: now, dur: durFor(d), stagger: !!stagger, delay, base }; if (stagger) grindStart(2.6); else grindStart(1); }
 let follow = false;
-function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const prevYear = state.year; state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); range.style.setProperty('--p', (range.value / 10) + '%'); yrEl.textContent = state.year >= 2050 ? 'The Stone' : yrTxt(state.year);
+function setYear(y, fromSlider, jump = !fromSlider) { pendingRoar = null; const prevYear = state.year; state.year = Math.max(Y0, Math.min(Y1, y)); if (!fromSlider) range.value = Math.round((fOf(state.year) - F0) / (F1 - F0) * 1000); range.style.setProperty('--p', (range.value / 10) + '%'); yrEl.textContent = state.year >= 2050 ? 'The Stone' : state.year > NOW ? 'Time not revealed' : yrTxt(state.year);
   if (jump) { follow = false; rotTo(ab.phiOf(state.year), wantStagger); } else { follow = true; rot.tw = null; } wantStagger = false; markStop(); }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 let fly = null;
@@ -164,7 +164,7 @@ addEventListener('keydown', e => { if (!PM.active) return; if (e.target && /INPU
 // ---------- event cards
 const card = document.createElement('div'); card.id = 'pm-card'; ui.appendChild(card);
 /* eve29: History-page reliefs reused on Prophecy cards where the event is the same (stop year or Daniel 2 kingdom) */
-const RELIEF_STOP = { '-605': 0, '-586': 1, '-539': 'p539' /* eve32: own relief - Belshazzar's feast, the writing on the wall, Persians at the gate */, '-331': 5, '-323': 6, 70: 11 }, RELIEF_ERA = { babylon: 0, persia: 2, greece: 5, rome: 8, divided: 13 };
+const RELIEF_STOP = { '-605': 0, '-586': 1, '-539': 'p539' /* eve32: own relief - Belshazzar's feast, the writing on the wall, Persians at the gate */, '-331': 5, '-323': 6, '-301': 7, 70: 11 }, RELIEF_ERA = { babylon: 0, persia: 2, greece: 5, rome: 8, divided: 13 };
 function reliefOf(info) { if (info.stopY != null) return RELIEF_STOP[info.stopY]; for (const k in RELIEF_ERA) if (CARDS.ERA && CARDS.ERA[k] === info.card) return RELIEF_ERA[k]; return null; }
 function closeCard() { card.classList.remove('on'); ab.setHL && ab.built && ab.setHL(null); pinned = null; window.__pmSel = null; }
 let pinned = null;
@@ -454,7 +454,7 @@ const BEAM = { color: new THREE.Color(0xffc37a), intensity: 170, hair: 1 }; // c
 // eve12: short KJV voiceovers on arrival at the main stops (EN only; Daniel's voice when Daniel narrates, otherwise the scripture reader)
 const VO = { '-625': 'p-dream-21', '-605': 'p-y605-21', '-586': 'p-y586-21', '-539': 'p-y539-21', '-480': 'p-ram-21', '-457': 'p-y457-21', '-331': 'p-greece', '-323': 'p-y323-21', '-168': 'p-rome-21', 27: 'p-baptism', 31: 'p-cross', 34: 'p-y34-21', 70: 'p-temple70-21', 476: 'p-y476-21', 538: 'p-y538-21', 1496: 'p-divided-21', 1798: 'p-y1798-21', 1844: 'p-y1844-21', [NOW]: 'p-now-21', 2120: 'p-stone-21' }; // eve21: short summary lines (new 605/586/539/323/34/present day), long ones trimmed, drifted voices regenerated (-21 files)
 /* eve29: Prophecy narration = Bible (the passage read in Daniel's voice: KJV / Synodal / Reina-Valera 1909) or Kids, in every language; files pb-<stop> / pk-<stop> */
-const VO_STOPS = new Set(['-625', '-605', '-586', '-539', '-480', '-457', '-331', '-323', '-168', '27', '31', '34', '70', '476', '538', '1496', '1798', '1844', 'now', '2120']);
+const VO_STOPS = new Set(['-625', '-605', '-586', '-539', '-480', '-457', '-331', '-323', '-301', '-168', '27', '31', '34', '70', '476', '508', '538', '1496', '1798', '1844', 'now', '2120']);
 function stopVO(y) { const n = window.v7 && window.v7.narr; const yk = y === NOW ? 'now' : String(y); if (!VO_STOPS.has(yk) || !n || !n.on || muted) return; const who = n.guide === 'kids' ? 'kids' : n.guide === 'interp' ? 'interp' : 'bible', key = (({ kids: 'pk-', interp: 'pi-' })[who] || 'pb-') + yk; /* eve34: Interpretation narrator */
   if (y === -625 && (intro.on || (wantIntro && !introSeen()))) return; /* eve17: the intro voiceover replaces the Dream line on first entry */
   if (y === -625) { if (stopVO.startDone) return; stopVO.startDone = true; } /* eve37: the opening line is not re-read when the timeline comes back to the very beginning (first visit / Replay intro only) */
@@ -667,4 +667,4 @@ body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
       lay.style.setProperty('--rlo', Math.round(75 * H / 1080) + 'px');
       if (vis) el.style.transform = `translate(${Math.round((v.x + 1) / 2 * W + 8)}px, ${Math.round((1 - v.y) / 2 * H)}px) translate(0,-50%)`; } })();
   window.__ringLabels = { get on() { return on; }, set(x) { if (!!x !== on) btn.click(); } }; }
-import('./rev-glow.js?v=20261222mono2').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));
+import('./rev-glow.js?v=20261222fix1').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));
