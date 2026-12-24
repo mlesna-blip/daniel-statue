@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261223rev5';
-import { mountChurchBays } from './churchbays.js?v=20261223rev5';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev6';
+import { mountChurchBays } from './churchbays.js?v=20261224rev6';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -200,8 +200,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
     const pick = { type: 'station', id: st.id };
 
     if (st.centerpiece === 'white') {
-      const p = heroPlinth(5.8, 4.6, .6); grp.add(p);
-      horsemanAnchor = { grp, x: 0, z: 0, top: p.userData.top, pick, stationZ: st.z };
+      // no plinth/platform under the First Horseman: it stands directly on the corridor floor
+      horsemanAnchor = { grp, x: 0, z: 0, top: 0, pick, stationZ: st.z };
     } else if (['red', 'black', 'pale'].includes(st.centerpiece)) {
       const p = heroPlinth(5.4, 4.2, .6); grp.add(p);
       const col = { red: 0xb8412f, black: 0x3a3530, pale: 0x9aa07a }[st.centerpiece];
@@ -371,5 +371,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
   setElevation(0);
 
-  return { churchBays, get horsemanAnchor() { return horsemanAnchor; }, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
+  return { churchBays, get horsemanAnchor() { return horsemanAnchor; }, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
 }

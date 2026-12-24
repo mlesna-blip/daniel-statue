@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-// First Horseman (white horse, Revelation 6:2) dead centre of Era I (Ephesus, AD 31–100), on a monumental low plinth.
+// First Horseman (white horse, Revelation 6:2) dead centre of Era I (Ephesus, AD 31–100), standing directly on the corridor floor.
 // Two seamless idle clips alternate: Idle_Poise x2 -> Idle_Survey x1 -> Idle_Poise x2 ... with 0.6 s cross-fades.
-export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 4.05, fade = 0.6 } = {}) {
+export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 7.691, fade = 0.6 } = {}) {
   const a = world.horsemanAnchor;
   const state = { loaded: false, clip: null, error: null };
   if (!a) { state.error = 'no anchor'; return { state, update() {} }; }
 
   const holder = new THREE.Group(); holder.position.set(a.x, a.top, a.z); a.grp.add(holder);
 
-  // museum lighting for this plinth: warm key from above-front, soft warm rim from behind, gentle front fill
+  // museum lighting for the horseman: warm key from above-front, soft warm rim from behind, gentle front fill
   const sx = a.x, sz = a.stationZ + a.z;
   const key = new THREE.SpotLight(0xffe0b4, 260, 16, .38, .7, 1.6); key.position.set(sx - .6, 8.2, sz + 2.6); key.target = holder; world.scene.add(key);
   const rim = new THREE.SpotLight(0xffa060, 150, 16, .5, .8, 1.6); rim.position.set(sx + 2.4, 6.0, sz - 3.6); rim.target = holder; world.scene.add(rim);
@@ -21,7 +21,7 @@ export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.load(url, gltf => {
     const root = gltf.scene;
-    // fit: scale to target height, ground the base exactly on the plinth top, centre it over the plinth
+    // fit: scale to target height, ground the hooves exactly on the corridor floor, centre it on the era axis
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
     const s = height / size.y; root.scale.setScalar(s);
@@ -29,7 +29,7 @@ export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', 
     // exported facing +Z (toward the visitor); slight turn toward the central aisle
     root.rotation.y = 0.22;
     root.traverse(o => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.pick = a.pick; o.frustumCulled = false; }
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.pick = a.pick; o.frustumCulled = false; if (world.pickables && !world.pickables.includes(o)) world.pickables.push(o); } // the horseman itself is clickable now that its plinth is gone
     });
     holder.add(root);
 
