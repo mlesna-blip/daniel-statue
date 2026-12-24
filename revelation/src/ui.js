@@ -1,5 +1,5 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev11';
-import { LANGS } from './i18n.js?v=20261224rev11';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev12';
+import { LANGS } from './i18n.js?v=20261224rev12';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,8 +15,8 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
   const root = $(`<div id="ui">
     <header class="title"><div class="eyebrow">The Revelation of Jesus Christ</div><h1>The Revelation Timeline</h1><div class="sub">Revelation 1 : 1 – 3</div></header>
     <nav class="modes">
-      <button data-mode="eye" class="on">Eye-Level Explore</button>
-      <button data-mode="bird">Bird’s-Eye Timeline</button>
+      <button data-mode="eye" class="on">Gallery</button>
+      <button data-mode="bird">Timeline</button>
       <a class="sister" href="${DANIEL2}" title="Return to the Daniel 2 site">Daniel 2 ↗</a>
     </nav>
     <div class="bird-legend"><span>Revelation Timeline</span><span class="d">Daniel Timeline</span></div>
@@ -27,7 +27,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
       <div class="prow"><button class="nav-b prev" aria-label="Previous era">‹</button>
         <div class="track"><div class="fill"></div>${STATIONS.map((s, i) => `<button class="st" data-i="${i}" style="left:${(i + .5) / STATIONS.length * 100}%"><span class="dot"></span><span class="lbl">${esc(s.name)}</span></button>`).join('')}</div>
         <button class="nav-b next" aria-label="Next era">›</button></div>
-      <div class="viewtog"><button data-mode="eye" class="on">Eye-Level Explore</button><button data-mode="bird">Bird’s-Eye Timeline</button></div>
+      <div class="viewtog"><button data-mode="eye" class="on">Gallery</button><button data-mode="bird">Timeline</button></div>
     </div>
     <div class="hint">Scroll to rise or lower the view · Click an era or church wall</div>
   </div>`);
@@ -53,11 +53,14 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
   const langDD = dropdown('dd-lang', ICON.lang, () => Object.entries(LANGS).map(([k, n]) => [k, n, k.toUpperCase()]), () => LANG, k => {
     if (k === LANG) return; try { localStorage.setItem('rev-lang', k); } catch (e) { } const u = new URL(location.href); u.searchParams.set('lang', k); location.href = u.toString();
   }, 'Language');
-  // rev9: looping background music On/Off (same clay dropdown as Narration)
+  // rev12: Music is a simple one-click On/Off toggle (Daniel 2 speaker icon: sound waves while On, mute cross while Off; no dropdown).
+  // Music turns On when the visitor clicks Enter on the loading screen (main.js), and this button toggles it after that.
   let musicOn = false;
-  const musicDD = dropdown('dd-music', ICON.music, () => [['off', 'Off'], ['on', 'On']], () => (musicOn ? 'on' : 'off'), k => { musicOn = k === 'on'; musicDD.classList.toggle('muted', !musicOn); onMusic && onMusic(musicOn); }, 'Music');
-  musicDD.classList.add('muted');
-  vctrl.append(prevB, ppWrap, nextB, narrDD, musicDD, langDD);
+  const musicDD = $(`<button type="button" class="dd dd-music clayc dd-b muted" title="Music" aria-label="Music" aria-pressed="false">${ICON.music}</button>`);
+  function renderMusic() { musicDD.classList.toggle('muted', !musicOn); musicDD.setAttribute('aria-pressed', musicOn ? 'true' : 'false'); }
+  musicDD.addEventListener('click', e => { e.stopPropagation(); musicOn = !musicOn; renderMusic(); onMusic && onMusic(musicOn); });
+  // rev12: Daniel 2 layout (merged/style.css eve12): Narrator + Language pills on their own top row, then prev · play/pause · next · Music below
+  vctrl.append(narrDD, langDD, prevB, ppWrap, nextB, musicDD);
   prevB.addEventListener('click', () => onStep(-1));
   nextB.addEventListener('click', () => onStep(1));
   playB.addEventListener('click', () => onPlay && onPlay());
@@ -119,6 +122,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
     root, openStation, openChurch, openRing, close, setHover, toast,
     setPlaying(on) { playB.classList.toggle('on', !!on); playB.title = on ? 'Pause (Space)' : 'Play (Space)'; playB.setAttribute('aria-label', on ? 'Pause' : 'Play'); ppState.textContent = on ? 'Playing' : 'Paused'; },
     get narrOn() { return narrOn; },
+    setMusic(on) { musicOn = !!on; renderMusic(); },
     get openPick() { return openPick; },
     setMode(mode) {
       root.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));

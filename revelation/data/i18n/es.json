@@ -130,8 +130,8 @@
  "The Revelation of Jesus Christ": "El Apocalipsis de Jesucristo",
  "The Revelation Timeline": "La cronología de Apocalipsis",
  "Revelation 1 : 1 – 3": "Apocalipsis 1 : 1 – 3",
- "Eye-Level Explore": "Explorar a nivel de ojos",
- "Bird’s-Eye Timeline": "Cronología a vista de pájaro",
+ "Gallery": "Galería",
+ "Timeline": "Cronología",
  "Daniel 2 ↗": "Daniel 2 ↗",
  "Return to the Daniel 2 site": "Volver al sitio de Daniel 2",
  "Revelation Timeline": "Cronología de Apocalipsis",
@@ -199,5 +199,6 @@
  "Previous era (←/→)": "Era anterior (←/→)",
  "Next era (←/→)": "Era siguiente (←/→)",
  "Music": "Música",
- "On": "Activado"
+ "On": "Activado",
+ "Enter": "Entrar"
 }

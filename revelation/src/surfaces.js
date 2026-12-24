@@ -120,9 +120,19 @@ export function polishedMaps() {
   for (let i = 0; i < 9; i++) { x.strokeStyle = `rgba(190,160,130,${.05 + R() * .07})`; x.lineWidth = 1 + R() * 2.5; crackPath(x, R() * S, R() * S, 200 + R() * 500, R() * 6.3, R); }
   noiseLayer(hx, S, S, 3, .08);
   // slab seams every 4 units (tile covers 8 x 8 units)
+  // rev12: seams a tad wider (3 -> 8 px, ~0.06 units) and deeper (darker bed, lower height) so the recessed joints read clearly
   for (const p of [0, S / 2]) {
-    x.fillStyle = 'rgba(8,5,4,.75)'; x.fillRect(p, 0, 3, S); x.fillRect(0, p, S, 3);
-    hx.fillStyle = g(70); hx.fillRect(p, 0, 3, S); hx.fillRect(0, p, S, 3);
+    const W8 = 8;
+    for (const o of [-S, 0]) {
+      x.fillStyle = 'rgba(4,3,2,.92)'; x.fillRect(p + o - W8 / 2, 0, W8, S); x.fillRect(0, p + o - W8 / 2, S, W8);
+      hx.fillStyle = g(28); hx.fillRect(p + o - W8 / 2, 0, W8, S); hx.fillRect(0, p + o - W8 / 2, S, W8);
+    }
+    // soft shadow lip on the plate edges beside each joint (depth cue)
+    for (const o of [-S, 0]) for (const sd of [-1, 1]) {
+      const q = p + o + sd * (W8 / 2);
+      x.fillStyle = 'rgba(6,4,3,.35)'; if (sd < 0) { x.fillRect(q - 4, 0, 4, S); x.fillRect(0, q - 4, S, 4); } else { x.fillRect(q, 0, 4, S); x.fillRect(0, q, S, 4); }
+      hx.fillStyle = g(110); if (sd < 0) { hx.fillRect(q - 3, 0, 3, S); hx.fillRect(0, q - 3, S, 3); } else { hx.fillRect(q, 0, 3, S); hx.fillRect(0, q, S, 3); }
+    }
   }
   const pr = pbrFromHeight(hc, { strength: 1.2, rBase: .2, rRange: .25 });
   return { map: tex(c, 1, 1, true), normalMap: tex(pr.normalMap), roughnessMap: tex(pr.roughnessMap) };
@@ -139,49 +149,44 @@ float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); 
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x), f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x), f.y), f.z); }
 float fbm3(vec3 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*n3(p); p=p*2.07+vec3(1.7,9.2,3.1); a*=.5; } return v; }
+// rev12: soft, slightly larger, blurred stars — a gentle gaussian disc with a soft halo instead of razor-sharp 1 px dots;
+// per-star size varies subtly with the cell hash
 float stars(vec3 d, float sc, float th){ vec3 p = d*sc; vec3 i = floor(p); vec3 f = fract(p) - .5; float r = h3(i); if (r < th) return 0.;
-  vec3 o = vec3(h3(i+1.3), h3(i+2.7), h3(i+5.1)) - .5; float dd = length(f - o*.6); return smoothstep(.09, 0., dd) * (r - th) / (1. - th); }
-uniform mat3 uRot;
+  vec3 o = vec3(h3(i+1.3), h3(i+2.7), h3(i+5.1)) - .5; float dd = length(f - o*.6); float sz = .15 + .09 * h3(i+7.7);
+  float disc = exp(-dd*dd/(sz*sz)); float halo = exp(-dd*dd/(sz*sz*5.0)) * .22; return (disc + halo) * (.35 + .65 * (r - th) / (1. - th)); }
+// rev12: subtle shooting star — one faint streak glides across the upper sky roughly every 6 s (some passes stay empty)
+float meteor(vec3 dw, float t){
+  float per = 6.0; float id = floor(t / per); float ph = fract(t / per);
+  float on = step(.28, h3(vec3(id, 3.1, 7.7)));
+  float life = smoothstep(0., .12, ph) * (1. - smoothstep(.55, .95, ph)) * step(ph, .95);
+  float a0 = h3(vec3(id, 1.7, 2.3)) * 6.2832; float e0 = .42 + .42 * h3(vec3(id, 5.3, 1.1));
+  vec3 s0 = normalize(vec3(cos(a0) * cos(e0), sin(e0), sin(a0) * cos(e0)));
+  float aa = h3(vec3(id, 9.1, 4.4)) * 6.2832;
+  vec3 t1 = normalize(cross(s0, vec3(0., 1., 0.001))); vec3 t2 = cross(s0, t1);
+  vec3 md = normalize(t1 * cos(aa) + t2 * sin(aa) - s0 * .25);
+  float head = ph * .62; float L = .16;
+  vec3 rel = dw - s0;
+  float u = dot(rel, md);
+  float perp = length(rel - md * u - s0 * (dot(rel, s0)));
+  float behind = head - u;
+  float along = step(0., behind) * step(behind, L) * (1. - behind / L);
+  float w = .0022;
+  float streak = exp(-perp*perp/(w*w)) * along * along;
+  float hd = length(dw - normalize(s0 + md * head));
+  streak += exp(-hd*hd/(w*w*2.2)) * .8;
+  return streak * life * on;
+}
+uniform mat3 uRot; uniform sampler2D uSky;
 void main(){
   vec3 dw = normalize(vDir); float h = dw.y;
-  vec3 d = uRot * dw;
-  vec3 col = mix(vec3(.0015,.0011,.0009), vec3(.004,.0038,.0042), smoothstep(.0,.4,h));
-  float v = fbm3(d*3.2 + vec3(uTime*.004, 0., uTime*.002));
-  col += vec3(.010,.009,.010) * smoothstep(.5,.85,v) * smoothstep(.05,.35,h) * (1. - smoothstep(.75,1.,h)*.5);
-  vec3 bn = normalize(vec3(.10, .30, .95)); float bd = dot(d, bn); // band plane tilted so it spans the forward sky
-  float band = exp(-bd*bd*18.); float dust = fbm3(d*7.) ; float core = exp(-bd*bd*70.);
-  float mw = band * (.55 + .6*fbm3(d*4.3 + 7.)) * (1. - .75*smoothstep(.45,.7,dust)*core);
-  float up = smoothstep(-.04, .2, h); // rev8: stars and the band reach down to the corridor horizon
-  // rev11: richer Milky Way — broader layered dust, a brighter warm luminous core, and dark dust lanes cutting through it
-  float mwWide = exp(-bd*bd*7.) * (.5 + .6*fbm3(d*2.6 + 11.));
-  float lane = smoothstep(.42, .66, fbm3(d*5.5 + vec3(3., 1., 8.)));
-  col += vec3(.030,.027,.026) * mwWide * up;
-  col += vec3(.080,.070,.062) * mw * up * (1. - .55*lane) + vec3(.105,.082,.056) * core * smoothstep(.42,.78,fbm3(d*9.+3.)) * up * (1. - .45*lane);
-  col += vec3(.030,.028,.034) * band * smoothstep(.55,.85,fbm3(d*13. + 5.)) * up; // faint knots of unresolved star clouds along the band
-  // rev11: subtle distant galaxies / nebula wisps in the forward sky down the corridor
-  {
-    vec3 gd[3]; gd[0] = normalize(vec3(-.40, .10, .91)); gd[1] = normalize(vec3(.44, .14, .89)); gd[2] = normalize(vec3(.24, .40, .88));
-    vec3 gc[3]; gc[0] = vec3(.050,.046,.060); gc[1] = vec3(.058,.046,.040); gc[2] = vec3(.040,.046,.058);
-    for (int k = 0; k < 3; k++) {
-      vec3 g = gd[k]; vec3 dv = d - g * dot(d, g);
-      vec3 t1 = normalize(cross(g, vec3(0., 1., .2))), t2 = cross(g, t1);
-      float u = dot(dv, t1), v2 = dot(dv, t2);
-      float ang = float(k) * 1.1 + .4; float ca = cos(ang), sa = sin(ang);
-      float uu = u * ca - v2 * sa, vv = u * sa + v2 * ca;
-      float rr = length(vec2(uu, vv * 2.6));
-      float gal = exp(-rr*rr*900.) * (.65 + .5*fbm3(d*40. + float(k)));
-      float halo = exp(-length(vec2(uu, vv * 1.6)) * length(vec2(uu, vv * 1.6)) * 260.);
-      col += gc[k] * (gal * .55 + halo * .25) * up;
-    }
-    float wis = smoothstep(.58, .86, fbm3(d*3.4 + vec3(5., 2., 1.))) * smoothstep(.35, .8, fbm3(d*6.1 + 9.));
-    col += vec3(.020,.017,.024) * wis * up * (1. - .5*band);
-  }
-  // rev11: pinpoint stars dimmed (were .70 / .9) so they read soft, not harsh
-  float s = stars(d, 260., .955) * (.45 + 1.1*band) + stars(d, 90., .982) * 1.8;
-  float cr = stars(d, 150., .988);
-  col += vec3(.80,.76,.70) * s * .40 * up + vec3(1.,.94,.84) * cr * .48 * up;
-  col *= smoothstep(-.2, .0, h) * .85 + .15;
-  gl_FragColor = vec4(col * uGain, 1.);
+  // rev12: photographic dark-night Milky Way sky baked into a seamless 4096x2048 equirectangular texture (img/sky-night.webp),
+  // sampled with the same rev8 rotation so the band still arcs across the sky straight ahead down the corridor.
+  // The 3 pale elliptical galaxy blobs of rev11 are gone.
+  vec3 d = normalize(uRot * dw);
+  vec2 uv = vec2(atan(d.z, d.x) * .15915494 + .5, asin(clamp(d.y, -1., 1.)) * .31830989 + .5);
+  vec3 col = texture2D(uSky, uv).rgb;
+  col += vec3(.86,.88,.96) * meteor(dw, uTime) * .42 * smoothstep(.05, .25, h); // rev12: subtle occasional shooting stars
+  gl_FragColor = vec4(col, 1.);
 }`;
 
 // ---------- rev8: side-aisle stone plates — rough Surface 1 stone laid as plates that sit tightly together,

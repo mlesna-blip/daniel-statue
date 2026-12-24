@@ -130,8 +130,8 @@
  "The Revelation of Jesus Christ": "Откровение Иисуса Христа",
  "The Revelation Timeline": "Хронология Откровения",
  "Revelation 1 : 1 – 3": "Откровение 1 : 1 – 3",
- "Eye-Level Explore": "Вид от уровня глаз",
- "Bird’s-Eye Timeline": "Хронология с высоты птичьего полёта",
+ "Gallery": "Галерея",
+ "Timeline": "Хронология",
  "Daniel 2 ↗": "Даниил 2 ↗",
  "Return to the Daniel 2 site": "Вернуться на сайт о Данииле 2",
  "Revelation Timeline": "Хронология Откровения",
@@ -199,5 +199,6 @@
  "Previous era (←/→)": "Предыдущий период (←/→)",
  "Next era (←/→)": "Следующий период (←/→)",
  "Music": "Музыка",
- "On": "Вкл."
+ "On": "Вкл.",
+ "Enter": "Войти"
 }

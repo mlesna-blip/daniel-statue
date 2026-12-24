@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev11';
+import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev12';
 
 // Continuous elevation rig: one parameter elev (0 = eye level in the hallway, 1 = bird's-eye all-up timeline).
 // The camera pose is a pure function of (elev, anchorZ), so rising and lowering never cuts, snaps or jumps.
@@ -65,14 +65,19 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
 
   // rev11: eye-level <-> bird's-eye glides are slower and gentler (was 1.6-1.7 s power2/power3) so rising and lowering feel calm
   const EASE_DUR = 3.0, EASE = 'sine.inOut';
+  // rev12: wheel / trackpad scrolling feeds a target elevation that the camera follows with frame-rate independent
+  // exponential damping, so scroll steps glide with silky inertia instead of jumping
+  let elevGoal = null, lastT = performance.now();
   function tweenElev(to, dur = EASE_DUR) {
     if (tween) tween.kill();
+    elevGoal = null;
     // anchor glides run independently of elevation tweens (both animate E, on different properties)
     tween = gsap.to(E, { elev: to, duration: dur, ease: EASE, onUpdate: apply, onComplete: () => { tween = null; } });
   }
-  function glideAnchor(z, dur = 1.35) {
+  function glideAnchor(z, dur = 2.0) {
     if (glide) glide.kill();
-    glide = gsap.to(E, { anchor: z, duration: dur, ease: 'power3.inOut', onUpdate: () => { apply(); syncCur(); }, onComplete: () => { glide = null; syncCur(); } });
+    // rev12: station-to-station glides eased with a gentle sine and a little more time (was 1.35 s power3)
+    glide = gsap.to(E, { anchor: z, duration: dur, ease: 'sine.inOut', onUpdate: () => { apply(); syncCur(); }, onComplete: () => { glide = null; syncCur(); } });
   }
 
   function setMode(m, opts = {}) {
@@ -122,15 +127,15 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   renderer.domElement.addEventListener('wheel', e => {
     e.preventDefault();
     if (tween) { tween.kill(); tween = null; }
-    const d = e.deltaMode === 1 ? e.deltaY * 24 : e.deltaY;
-    E.elev = Math.min(1, Math.max(0, E.elev - d * 0.0011));
-    apply();
+    const d = e.deltaMode === 1 ? e.deltaY * 24 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+    if (elevGoal == null) elevGoal = E.elev;
+    elevGoal = Math.min(1, Math.max(0, elevGoal - d * 0.0011));
   }, { passive: false });
 
   // touch: two-finger vertical drag changes elevation; two-finger pinch also raises/lowers
   let tch = null;
   renderer.domElement.addEventListener('touchstart', e => {
-    if (e.touches.length === 2) { const [a, b] = e.touches; tch = { y: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) }; if (tween) { tween.kill(); tween = null; } }
+    if (e.touches.length === 2) { const [a, b] = e.touches; tch = { y: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) }; if (tween) { tween.kill(); tween = null; } elevGoal = null; }
   }, { passive: true });
   renderer.domElement.addEventListener('touchmove', e => {
     if (e.touches.length === 2 && tch) {
@@ -145,7 +150,8 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     // side walls: glide along the corridor to that z and drop to eye level
     if (glide) glide.kill();
     if (tween) tween.kill();
-    glide = gsap.to(E, { anchor: z, elev: 0, duration: E.elev > .05 ? EASE_DUR : 1.2, ease: E.elev > .05 ? EASE : 'power3.inOut', onUpdate: () => { apply(); syncCur(); }, onComplete: () => { glide = null; } });
+    elevGoal = null;
+    glide = gsap.to(E, { anchor: z, elev: 0, duration: E.elev > .05 ? EASE_DUR : 1.8, ease: 'sine.inOut', onUpdate: () => { apply(); syncCur(); }, onComplete: () => { glide = null; } });
   }
 
   apply();
@@ -160,8 +166,15 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
       if (E.elev > .5) tweenElev(0, EASE_DUR);
     },
     step(d) { this.goStation(cur + d); },
-    setElev(v) { E.elev = v; apply(); },
+    setElev(v) { elevGoal = null; E.elev = v; apply(); },
     update() {
+      const now = performance.now(), dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
+      if (elevGoal != null && !tween) {
+        const k = 1 - Math.exp(-dt * 4.2); // smooth follow (~0.6 s settle), independent of frame rate
+        E.elev += (elevGoal - E.elev) * k;
+        if (Math.abs(elevGoal - E.elev) < 1e-4) { E.elev = elevGoal; elevGoal = null; }
+        apply();
+      }
       // keep orbit disabled from drifting the continuous pose: re-apply if controls changed the camera while settled
       controls.update();
       boundEye();

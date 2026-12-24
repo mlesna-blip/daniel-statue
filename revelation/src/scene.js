@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev11';
-import { mountChurchBays } from './churchbays.js?v=20261224rev11';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev12';
+import { mountChurchBays } from './churchbays.js?v=20261224rev12';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev11';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev12';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -42,13 +42,15 @@ export function createScene({ canvas, T, onPick, onHover }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030202); scene.fog = new THREE.FogExp2(0x050302, 0.0115);
-  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uGain: { value: 9.5 }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSky: { value: (() => { const t = new THREE.TextureLoader().load('img/sky-night.webp?v=20261224rev12'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })() }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(820, 64, 48), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900);
 
-  scene.add(new THREE.HemisphereLight(0x4a3c55, 0x120b07, 0.55));
-  const sun = new THREE.DirectionalLight(0x8070a0, 0.35); sun.position.set(-40, 80, 60); scene.add(sun);
-  const rim = new THREE.DirectionalLight(0xff8a40, 0.5); rim.position.set(60, 30, -200); scene.add(rim);
+  // rev12: emerging-from-darkness lighting like Daniel 2 (merged/src/scene.js lightBase: hemi .10, sun .10) — low ambient/fill so the
+  // surroundings drop into deep shadow while the horsemen and church facades emerge under their sculpted overhead spotlights
+  scene.add(new THREE.HemisphereLight(0x3a3440, 0x0a0706, 0.20));
+  const sun = new THREE.DirectionalLight(0x8070a0, 0.12); sun.position.set(-40, 80, 60); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xff8a40, 0.30); rim.position.set(60, 30, -200); scene.add(rim);
 
   const stone = stoneTexture('#1b1612', '#2e261e', 5); stone.repeat.set(10, 50);
   const wallStone = stoneTexture('#1d1712', '#332920', 9);
@@ -89,6 +91,10 @@ export function createScene({ canvas, T, onPick, onHover }) {
   reflector.rotation.x = -Math.PI / 2; reflector.position.set(0, 0.005 + RUNNER_Y, ZMID - 8); scene.add(reflector);
   const s3 = polishedMaps();
   [s3.map, s3.normalMap, s3.roughnessMap].forEach(t => t.repeat.set(runnerW / 8, runnerL / 8));
+  // rev12: centre the slab grid on the corridor axis so the runner plates are cleanly symmetrical left-to-right
+  // (a seam runs down the centre line, mirrored seams at +/-2 and +/-4 units) and the cross joints line up across the runner.
+  // PlaneGeometry u runs left->right across the width, v runs along the length.
+  [s3.map, s3.normalMap, s3.roughnessMap].forEach(t => { t.offset.x = 0.5 - 0.5 * (runnerW / 8); t.needsUpdate = true; });
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(runnerW, runnerL), new THREE.MeshPhysicalMaterial({ map: s3.map, normalMap: s3.normalMap, normalScale: new THREE.Vector2(.5, .5), roughnessMap: s3.roughnessMap, color: 0x8a7a6c, roughness: 1, metalness: .25, clearcoat: .6, clearcoatRoughness: .25, transparent: true, opacity: .76, depthWrite: false }));
   walk.rotation.x = -Math.PI / 2; walk.position.set(0, 0.008 + RUNNER_Y, ZMID - 8); walk.receiveShadow = true; walk.renderOrder = 2; scene.add(walk);
   // polished bronze edge strips framing the runner
@@ -206,18 +212,22 @@ export function createScene({ canvas, T, onPick, onHover }) {
       const wl = new THREE.SpotLight(0xffd9a8, 60, 18, .66, .8, 1.6); wl.position.set(s * (WALL_X - 4.2), 9.5, e.z + 1.5); wl.target.position.set(s * (WALL_X - 0.1), 4.3, e.z); grp.add(wl); scene.add(wl.target);
       churchPanels.push({ ch, grp, panel: grp });
       // warm gallery spots for the sculpted bays: a high key from the aisle side and a softer fill from along the wall
-      wl.intensity = 150; wl.angle = .62;
-      const k2 = new THREE.SpotLight(0xffdcb0, 190, 20, .5, .75, 1.5); k2.position.set(s * (WALL_X - 5.0), 8.6, e.z + 3.2); k2.target.position.set(s * (WALL_X - 1.2), 3.2, e.z); grp.add(k2); scene.add(k2.target);
-      const k3 = new THREE.SpotLight(0xffc890, 90, 18, .55, .85, 1.5); k3.position.set(s * (WALL_X - 4.6), 5.2, e.z - 4.0); k3.target.position.set(s * (WALL_X - 1.2), 2.8, e.z); grp.add(k3); scene.add(k3.target);
+      // rev12: wide gallery / side fill lights pulled well down so the outer vertical flanks and top side returns of the bays
+      // dissolve softly into darkness instead of cutting sharply against the black backdrop
+      wl.intensity = 70; wl.angle = .5;
+      const k2 = new THREE.SpotLight(0xffdcb0, 95, 20, .42, .85, 1.5); k2.position.set(s * (WALL_X - 5.0), 8.6, e.z + 3.2); k2.target.position.set(s * (WALL_X - 1.9), 3.2, e.z); grp.add(k2); scene.add(k2.target);
+      const k3 = new THREE.SpotLight(0xffc890, 34, 18, .45, .9, 1.5); k3.position.set(s * (WALL_X - 4.6), 5.2, e.z - 4.0); k3.target.position.set(s * (WALL_X - 1.9), 2.8, e.z); grp.add(k3); scene.add(k3.target);
       // dedicated overhead spot: high above and slightly in front of the bay, raking down across pediment, columns and tablet,
       // casting long architectural shadows across the corridor floor
       // rev9: narrower cone (.52 -> .40 rad) with a softer penumbra (.55 -> .72) so the outer flanks of the bays fall off gently into darkness;
       // source raised 13.5 -> 17.5 and shifted 0.6 toward the wall, so it sits more directly above the bay while its floor shadows grow only slightly; intensity scaled for the extra distance
       // rev11: cone narrowed again .40 -> .28 rad and penumbra tightened .72 -> .44 so the flanks of the bays dissolve into darkness quickly; intensity lifted so the centre facade stays crisp
-      const oh = new THREE.SpotLight(0xffe2bc, i === 1 ? 235 : 185, 46, .28, .44, 1.25);
-      oh.position.set(s * (WALL_X - 6.6), 17.5, e.z + 3.2); oh.target.position.set(s * (WALL_X - 1.8), 2.4, e.z); scene.add(oh); scene.add(oh.target); // world-space: above and slightly in front of the bay
+      // rev12: overhead key re-aimed onto the recessed front-centre facade and gold lettering (target moved toward the aisle),
+      // cone narrowed .28 -> .24 rad with a soft penumbra so the outer flanks fall away into shadow
+      const oh = new THREE.SpotLight(0xffe2bc, i === 1 ? 250 : 200, 46, .24, .62, 1.25);
+      oh.position.set(s * (WALL_X - 6.6), 17.5, e.z + 3.2); oh.target.position.set(s * (WALL_X - 2.9), 2.6, e.z); scene.add(oh); scene.add(oh.target); // world-space: above and slightly in front of the bay
       oh.castShadow = true; oh.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); oh.shadow.bias = -0.0003; oh.shadow.normalBias = .03; oh.shadow.camera.near = 6; oh.shadow.camera.far = 40;
-      if (i === 1) { wl.intensity = 200; k2.intensity = 250; } // Smyrna reads darker: lift its existing gallery lights too
+      if (i === 1) { wl.intensity = 95; k2.intensity = 130; } // Smyrna reads darker: lift its existing gallery lights too // Smyrna reads darker: lift its existing gallery lights too
       grp.userData.overhead = oh;
     }
   });
@@ -240,7 +250,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(w + 1.3, .22, d + 1.3), matPlinth); b.position.y = .11; b.receiveShadow = true; g.add(b);
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0x141110, roughness: .5, metalness: .3 })); m.position.y = .22 + h / 2; m.castShadow = true; m.receiveShadow = true; g.add(m);
     const top = new THREE.Mesh(new THREE.BoxGeometry(w + .3, .1, d + .3), matPlinth); top.position.y = .22 + h + .05; top.receiveShadow = true; g.add(top);
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w + .31, .1, d + .31)), new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: .7 })); edge.position.y = top.position.y; g.add(edge);
+    // rev12: bright gold outline lines around the plinth top removed — stone edges read through lighting only
     g.userData.top = .22 + h + .1; return g;
   }
   function horsePlaceholder() {
@@ -253,6 +263,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
 
   const lecS1 = roughStoneMaps();
+  const matTrimDark = new THREE.MeshStandardMaterial({ color: 0x3a2c1c, roughness: .62, metalness: .55 }); // rev12: dark aged bronze, no bright edge lines
   // angled museum title backer / lectern rail (low, ~0.5 high, face tilted ~38° back toward the viewer)
   function makeLectern(len, draw) {
     const g = new THREE.Group();
@@ -276,12 +287,12 @@ export function createScene({ canvas, T, onPick, onHover }) {
     for (const sd of [-1, 1]) {
       const cheek = new THREE.Mesh(new THREE.ExtrudeGeometry(ch, { depth: .16, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }), lecternStone(.3, .5, 0x6a5e52));
       cheek.rotation.y = -Math.PI / 2; cheek.position.x = sd < 0 ? -len / 2 + .1 : len / 2 + .22; cheek.castShadow = true; cheek.receiveShadow = true; g.add(cheek);
-      const trim = new THREE.LineSegments(new THREE.EdgesGeometry(cheek.geometry, 25), new THREE.LineBasicMaterial({ color: 0xc9a05a, transparent: true, opacity: .55, toneMapped: false }));
-      trim.rotation.copy(cheek.rotation); trim.position.copy(cheek.position); g.add(trim);
+      // rev12: bright tan outline lines tracing the title-stand side cheeks removed
     }
     // warm bronze trim along the top rear edge and the front lip
-    const trimTop = new THREE.Mesh(new THREE.BoxGeometry(len + .12, .03, .06), matBronze); trimTop.position.set(0, H + .012, -D / 2 + .03); g.add(trimTop);
-    const trimFront = new THREE.Mesh(new THREE.BoxGeometry(len + .12, .022, .035), matBronze); trimFront.position.set(0, FH + .012, D / 2 - .005); g.add(trimFront);
+    // rev12: bright bronze edge trim along the top rear edge and front lip replaced by dark aged-bronze strips, so no light outline traces the stand
+    const trimTop = new THREE.Mesh(new THREE.BoxGeometry(len + .12, .03, .06), matTrimDark); trimTop.position.set(0, H + .012, -D / 2 + .03); g.add(trimTop);
+    const trimFront = new THREE.Mesh(new THREE.BoxGeometry(len + .12, .022, .035), matTrimDark); trimFront.position.set(0, FH + .012, D / 2 - .005); g.add(trimFront);
     // title mounted flush on the angled face
     const zA = D / 2 - LIP, yA = FH, zB = zTop, yB = H;
     const slopeLen = Math.hypot(zA - zB, yB - yA), tilt = Math.atan2(yB - yA, zA - zB);
@@ -403,7 +414,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const birdMats = [];
   const birdLabel = (mesh) => { mesh.material.opacity = 0; mesh.visible = false; birdMats.push(mesh); scene.add(mesh); return mesh; };
   ERAS.forEach((e, i) => {
-    const lb = textPlane(24, 6.6, (g, W, H) => {
+    const lb = textPlane(24 * 1.6, 6.6 * 1.6, (g, W, H) => { // rev12: enlarged for the angled bird's-eye view
       g.textAlign = 'center'; g.fillStyle = 'rgba(232,194,122,.92)'; g.font = F_CINZEL(H * .2, 500); g.fillText('ERA ' + e.n, W * .5, H * .22);
       g.fillStyle = '#f6ead2'; fitText(g, T(e.name).toUpperCase(), W * .96, H * .24, s2 => F_CINZEL(s2, 700)); g.fillText(T(e.name).toUpperCase(), W * .5, H * .56);
       g.fillStyle = 'rgba(232,194,122,.85)'; fitText(g, T(e.date), W * .96, H * .17, s2 => F_BODY(s2, true)); g.fillText(T(e.date), W * .5, H * .86);
@@ -417,7 +428,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
     const z = yearToZ(d.year) + (d.pre || 0);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 1.4, 10), new THREE.MeshStandardMaterial({ color: 0x7f8fb0, roughness: .4, metalness: .7 })); post.position.set(3.9, .7 + RUNNER_Y, z); scene.add(post);
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.22), new THREE.MeshBasicMaterial({ color: DANIEL_COL, toneMapped: false })); gem.position.set(3.9, 1.55 + RUNNER_Y, z); scene.add(gem);
-    const lb = textPlane(25, 5.4, (g, W, H) => { g.textAlign = 'left'; g.fillStyle = '#c9d6ee'; fitText(g, T(d.label), W * .96, H * .4, s2 => F_CINZEL(s2, 600)); g.fillText(T(d.label), W * .02, H * .46); g.fillStyle = 'rgba(159,180,216,.75)'; g.font = F_BODY(H * .3, true); g.fillText(T(d.refs), W * .02, H * .86); });
+    const lb = textPlane(25 * 1.6, 5.4 * 1.6, (g, W, H) => { g.textAlign = 'left'; /* rev12: enlarged Daniel stop labels */ g.fillStyle = '#c9d6ee'; fitText(g, T(d.label), W * .96, H * .4, s2 => F_CINZEL(s2, 600)); g.fillText(T(d.label), W * .02, H * .46); g.fillStyle = 'rgba(159,180,216,.75)'; g.font = F_BODY(H * .3, true); g.fillText(T(d.refs), W * .02, H * .86); });
     lb.rotation.x = -Math.PI / 2; lb.position.set(WALL_X + 2.4 + (innerWidth >= innerHeight ? (k % 2 ? 19 : 10.5) : 12), 0.03, z); lb.userData.birdLabel = true; // pre-AD 31 Daniel stops stacked beside the entrance
     birdLabel(lb);
     danielMarks.push(lb);
@@ -431,7 +442,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const entrance = addLabel(textPlane(9, 1.6, (g, W, H) => { g.textAlign = 'center'; g.fillStyle = 'rgba(232,194,122,.8)'; fitText(g, T('The Revelation of Jesus Christ').toUpperCase(), W * .92, H * .34, s2 => F_CINZEL(s2, 600)); g.fillText(T('The Revelation of Jesus Christ').toUpperCase(), W / 2, H * .45); g.fillStyle = 'rgba(243,230,204,.6)'; g.font = F_BODY(H * .26, true); g.fillText(T('Revelation 1 : 1'), W / 2, H * .85); }));
   entrance.rotation.x = -Math.PI / 2; entrance.position.set(0, .026 + RUNNER_Y, 12.5); scene.add(entrance);
 
-  for (let z = 14; z > Z_END - 4; z -= 18) { const pl = new THREE.PointLight(0xffc890, 18, 26, 1.8); pl.position.set(0, 8, z - 9); scene.add(pl); }
+  for (let z = 14; z > Z_END - 4; z -= 18) { const pl = new THREE.PointLight(0xffc890, 8, 26, 1.8); /* rev12: broad gallery fill lowered for the emerging-from-darkness look */ pl.position.set(0, 8, z - 9); scene.add(pl); }
 
   // ---------------------------------------------------------------- dust motes
   const N = innerWidth < 820 ? 700 : 1400; const dp = new Float32Array(N * 3), ds = new Float32Array(N); const R = rng(42);
