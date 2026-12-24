@@ -1,4 +1,4 @@
-import { CAMS } from './transitions.js?v=20261222fix1';
+import { CAMS } from './transitions.js?v=20261223vo1';
 // eve35: secondary landing-page pills (Separate / Assemble, Stone, Reset statue), fade-through-black reset from The Stone,
 // and a dynamic bottom scroll fade on overflowing cards.
 export function installEve35({ director, ui }) {
@@ -45,7 +45,7 @@ export function installEve35({ director, ui }) {
   // fades out on reset (Reset statue / The Statue tab) or when leaving for History, Prophecy or Presenter
   let sm = null, smV = 0; const SM_VOL = .8;
   setInterval(() => { const want = director.state === 'stone' && onLanding() && !(window.__v9 && !window.__v9.on) ? SM_VOL : 0;
-    if (want && !sm) { sm = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261222fix1'), { loop: true, preload: 'auto' }); sm.volume = 0; smV = 0; sm.play().catch(() => { }); }
+    if (want && !sm) { sm = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261223vo1'), { loop: true, preload: 'auto' }); sm.volume = 0; smV = 0; sm.play().catch(() => { }); }
     if (!sm) return; if (want && sm.paused) sm.play().catch(() => { });
     smV += (want - smV) * (want ? .08 : .14); if (!want && smV < .01) { sm.pause(); sm = null; smV = 0; return; } sm.volume = Math.max(0, Math.min(1, smV)); }, 50);
   window.__stoneMusic = () => sm;
