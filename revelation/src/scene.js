@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261223rev3';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261223rev5';
+import { mountChurchBays } from './churchbays.js?v=20261223rev5';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -116,6 +117,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   // ---------------------------------------------------------------- church wall panels: each church flanks BOTH sides of its era
   const churchPanels = [];
   ERAS.forEach((e, i) => {
+    if (i < 3) return; // Eras I-III: sculpted 3D church bays (churchbays.js) replace the flat panels
     const ch = CHURCHES.find(c => c.id === e.church);
     const panelW = Math.min(7.2, e.len * .42);
     for (const s of [-1, 1]) {
@@ -148,6 +150,22 @@ export function createScene({ canvas, T, onPick, onHover }) {
       churchPanels.push({ ch, grp, panel });
     }
   });
+
+  // Eras I-III: groups + spotlights for the 3D bays (same placement as the flat panels they replace)
+  ERAS.forEach((e, i) => {
+    if (i >= 3) return;
+    const ch = CHURCHES.find(c => c.id === e.church);
+    for (const s of [-1, 1]) {
+      const grp = new THREE.Group(); grp.position.set(s * (WALL_X - 0.05), 0, e.z); scene.add(grp);
+      const wl = new THREE.SpotLight(0xffd9a8, 60, 18, .66, .8, 1.6); wl.position.set(s * (WALL_X - 4.2), 9.5, e.z + 1.5); wl.target.position.set(s * (WALL_X - 0.1), 4.3, e.z); grp.add(wl); scene.add(wl.target);
+      churchPanels.push({ ch, grp, panel: grp });
+      // warm gallery spots for the sculpted bays: a high key from the aisle side and a softer fill from along the wall
+      wl.intensity = 150; wl.angle = .62;
+      const k2 = new THREE.SpotLight(0xffdcb0, 190, 20, .5, .75, 1.5); k2.position.set(s * (WALL_X - 5.0), 8.6, e.z + 3.2); k2.target.position.set(s * (WALL_X - 1.2), 3.2, e.z); grp.add(k2); scene.add(k2.target);
+      const k3 = new THREE.SpotLight(0xffc890, 90, 18, .55, .85, 1.5); k3.position.set(s * (WALL_X - 4.6), 5.2, e.z - 4.0); k3.target.position.set(s * (WALL_X - 1.2), 2.8, e.z); grp.add(k3); scene.add(k3.target);
+    }
+  });
+  const churchBays = mountChurchBays({ scene, T, pickables, churchPanels, wallX: WALL_X });
 
   // ---------------------------------------------------------------- era centrepieces (X = 0)
   const stations = [];
@@ -353,5 +371,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
   setElevation(0);
 
-  return { get horsemanAnchor() { return horsemanAnchor; }, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
+  return { churchBays, get horsemanAnchor() { return horsemanAnchor; }, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
 }
