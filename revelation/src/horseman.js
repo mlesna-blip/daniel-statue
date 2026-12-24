@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-// First Horseman (white horse, Revelation 6:2) on the leftmost plinth of Station II.
+// First Horseman (white horse, Revelation 6:2) dead centre of Era I (Ephesus, AD 31–100), on a monumental low plinth.
 // Two seamless idle clips alternate: Idle_Poise x2 -> Idle_Survey x1 -> Idle_Poise x2 ... with 0.6 s cross-fades.
-export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 2.45, fade = 0.6 } = {}) {
+export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 4.05, fade = 0.6 } = {}) {
   const a = world.horsemanAnchor;
   const state = { loaded: false, clip: null, error: null };
   if (!a) { state.error = 'no anchor'; return { state, update() {} }; }
@@ -27,7 +27,7 @@ export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', 
     const s = height / size.y; root.scale.setScalar(s);
     root.position.set(-c.x * s, -box.min.y * s, -c.z * s);
     // exported facing +Z (toward the visitor); slight turn toward the central aisle
-    root.rotation.y = 0.18;
+    root.rotation.y = 0.22;
     root.traverse(o => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.pick = a.pick; o.frustumCulled = false; }
     });

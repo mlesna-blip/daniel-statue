@@ -1,5 +1,5 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261223rev2';
-import { LANGS } from './i18n.js?v=20261223rev2';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261223rev3';
+import { LANGS } from './i18n.js?v=20261223rev3';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -22,12 +22,12 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
     <div class="hover"></div>
     <div class="mode-toast"></div>
     <div class="progress">
-      <div class="prow"><button class="nav-b prev" aria-label="Previous station">‹</button>
+      <div class="prow"><button class="nav-b prev" aria-label="Previous era">‹</button>
         <div class="track"><div class="fill"></div>${STATIONS.map((s, i) => `<button class="st" data-i="${i}" style="left:${(i + .5) / STATIONS.length * 100}%"><span class="dot"></span><span class="lbl">${esc(s.name)}</span></button>`).join('')}</div>
-        <button class="nav-b next" aria-label="Next station">›</button></div>
+        <button class="nav-b next" aria-label="Next era">›</button></div>
       <div class="viewtog"><button data-mode="eye" class="on">Eye-Level Explore</button><button data-mode="bird">Bird’s-Eye Timeline</button></div>
     </div>
-    <div class="hint">Drag to look · Click a station or church wall</div>
+    <div class="hint">Scroll to rise or lower the view · Click an era or church wall</div>
   </div>`);
   document.body.appendChild(root);
   const q = s => root.querySelector(s);
@@ -54,7 +54,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
 
   const card = q('.card'); let openPick = null;
   function fill(html) { card.innerHTML = `<button class="x" type="button" title="Close" aria-label="Close">✕</button>` + html; card.querySelector('.x').addEventListener('click', close); card.classList.add('on'); document.body.classList.add('card-open'); card.scrollTop = 0; }
-  const navRow = (i) => `<div class="c-nav"><button data-step="-1" ${i <= 0 ? 'disabled' : ''}>‹ Previous station</button><button data-step="1" ${i >= STATIONS.length - 1 ? 'disabled' : ''}>Next station ›</button></div>`;
+  const navRow = (i) => `<div class="c-nav"><button data-step="-1" ${i <= 0 ? 'disabled' : ''}>‹ Previous era</button><button data-step="1" ${i >= STATIONS.length - 1 ? 'disabled' : ''}>Next era ›</button></div>`;
   function wireSteps() { card.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => onStep(+b.dataset.step))); }
 
   function openStation(id) {
@@ -78,7 +78,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
       <p class="hist"><b>HISTORIANS</b> · <span>${esc(c.hist)}</span></p>
       <div class="dan"><div class="dan-h">Daniel parallel</div><p>${esc(c.daniel)}</p></div>
       <div class="c-nav"><button data-church="churches">‹ The Seven Churches</button></div>`);
-    card.querySelector('[data-church]').addEventListener('click', () => onStation(0));
+    card.querySelector('[data-church]').addEventListener('click', () => onStation(STATIONS.findIndex(s => s.church === openPick.id)));
   }
   function openRing(id) {
     const r = RING.find(x => x.id === id); if (!r) return; openPick = { type: 'ring', id };
@@ -86,7 +86,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
     fill(`<div class="c-era">The Sanctuary Ring · ${k} of 9</div><div class="c-date">${esc(r.date)}</div><div class="c-title">${esc(r.name)}</div><div class="rule"></div>
       <div class="refs">${esc(r.refs)}</div><p class="verse">${esc(r.text)}</p>
       <div class="c-nav"><button data-ring="sanctuary">‹ The Sanctuary</button></div>`);
-    card.querySelector('[data-ring]').addEventListener('click', () => onStation(STATIONS.findIndex(s => s.id === 'sanctuary')));
+    card.querySelector('[data-ring]').addEventListener('click', () => onStation(STATIONS.findIndex(s => s.ring)));
   }
   function close() { card.classList.remove('on'); document.body.classList.remove('card-open'); openPick = null; }
 
@@ -101,7 +101,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
     get openPick() { return openPick; },
     setMode(mode) {
       root.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-      q('.hint').textContent = mode === 'bird' ? 'Drag to orbit · Click a station to step down' : 'Drag to look · Click a station or church wall';
+      q('.hint').textContent = 'Scroll to rise or lower · ‹ › to walk the timeline · Click an era or church wall';
     },
     setStation(i) {
       root.querySelectorAll('.st').forEach((m, k) => { m.classList.toggle('on', k <= i); m.classList.toggle('cur', k === i); });
