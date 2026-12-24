@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev6';
-import { mountChurchBays } from './churchbays.js?v=20261224rev6';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev7';
+import { mountChurchBays } from './churchbays.js?v=20261224rev7';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { roughStoneMaps, paverMaps, polishedMaps, skyVert, skyFrag } from './surfaces.js?v=20261224rev7';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -40,6 +42,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030202); scene.fog = new THREE.FogExp2(0x050302, 0.0115);
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uGain: { value: 8.0 } } });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(820, 64, 48), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900);
 
   scene.add(new THREE.HemisphereLight(0x4a3c55, 0x120b07, 0.55));
@@ -60,15 +64,33 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const WALL_X = 12.5;
   const ARCH_Z = Z_END - 12;
 
-  // ---------------------------------------------------------------- floor: engraved gallery paving
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, LEN + 40), matFloor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZMID - 10); floor.receiveShadow = true; scene.add(floor);
-  const joints = [];
-  for (let z = Z_NEAR; z >= Z_FAR - 20; z -= 4) joints.push(-26, 0.012, z, 26, 0.012, z);
-  for (let x = -26; x <= 26; x += 4) joints.push(x, 0.012, Z_NEAR, x, 0.012, Z_FAR - 20);
-  const jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.Float32BufferAttribute(joints, 3));
-  scene.add(new THREE.LineSegments(jg, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: .45 })));
-  const walk = new THREE.Mesh(new THREE.PlaneGeometry(9.6, LEN + 30), new THREE.MeshStandardMaterial({ map: stoneTexture('#0f0d0c', '#1d1916', 11), color: 0x8f8a86, roughness: .3, metalness: .5 }));
-  walk.rotation.x = -Math.PI / 2; walk.position.set(0, 0.006, ZMID - 8); walk.receiveShadow = true; scene.add(walk);
+  // ---------------------------------------------------------------- floor: Daniel 2 surfaces on the linear corridor layout
+  // Surface 1 (rough cracked stone): outer ground / apron beyond the corridor walls
+  const s1 = roughStoneMaps(); [s1.map, s1.normalMap, s1.roughnessMap].forEach(t => t.repeat.set(90 / 7, (LEN + 40) / 7));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, LEN + 40), new THREE.MeshStandardMaterial({ map: s1.map, normalMap: s1.normalMap, roughnessMap: s1.roughnessMap, color: 0x6e6258, roughness: 1, metalness: .05 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZMID - 10); floor.receiveShadow = true; scene.add(floor);
+  // Surface 2 (beveled square-ish pavers): the side aisles between the central runner and the walls
+  const s2 = paverMaps();
+  const aisleW = WALL_X - 4.8, aisleL = LEN + 30;
+  for (const sd of [-1, 1]) {
+    const m2 = s2.map.clone(), n2 = s2.normalMap.clone(), r2 = s2.roughnessMap.clone();
+    [m2, n2, r2].forEach(t => { t.repeat.set(aisleW / 8, aisleL / 8); t.needsUpdate = true; });
+    const aisle = new THREE.Mesh(new THREE.PlaneGeometry(aisleW, aisleL), new THREE.MeshStandardMaterial({ map: m2, normalMap: n2, roughnessMap: r2, color: 0xa39a92, roughness: 1, metalness: .02 }));
+    aisle.rotation.x = -Math.PI / 2; aisle.position.set(sd * (4.8 + aisleW / 2), 0.004, ZMID - 8); aisle.receiveShadow = true; scene.add(aisle);
+  }
+  // Surface 3 (dark polished speckled stone): the central hero runner under the horsemen and hero stations,
+  // laid semi-transparent over a real-time planar reflection (half-res on desktop, quarter-res on mobile)
+  const isMobile = innerWidth < 820;
+  const reflW = isMobile ? 256 : 512, reflH = isMobile ? 512 : 1024;
+  const runnerW = 9.6, runnerL = LEN + 30;
+  const reflector = new Reflector(new THREE.PlaneGeometry(runnerW, runnerL), { textureWidth: reflW, textureHeight: reflH, color: 0x9a8c80, clipBias: .003, multisample: isMobile ? 0 : 4 });
+  reflector.rotation.x = -Math.PI / 2; reflector.position.set(0, 0.005, ZMID - 8); scene.add(reflector);
+  const s3 = polishedMaps();
+  [s3.map, s3.normalMap, s3.roughnessMap].forEach(t => t.repeat.set(runnerW / 8, runnerL / 8));
+  const walk = new THREE.Mesh(new THREE.PlaneGeometry(runnerW, runnerL), new THREE.MeshPhysicalMaterial({ map: s3.map, normalMap: s3.normalMap, normalScale: new THREE.Vector2(.5, .5), roughnessMap: s3.roughnessMap, color: 0x8a7a6c, roughness: 1, metalness: .25, clearcoat: .6, clearcoatRoughness: .25, transparent: true, opacity: .76, depthWrite: false }));
+  walk.rotation.x = -Math.PI / 2; walk.position.set(0, 0.008, ZMID - 8); walk.receiveShadow = true; walk.renderOrder = 2; scene.add(walk);
+  // polished bronze edge strips framing the runner
+  for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(.14, .02, runnerL), matBronze); e.position.set(sd * (runnerW / 2 + .07), .01, ZMID - 8); scene.add(e); }
 
   // ---------------------------------------------------------------- timeline tracks inlaid in the floor
   function track(x, color, z0, z1, width = 0.16) {
@@ -120,7 +142,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
     if (i < 3) return; // Eras I-III: sculpted 3D church bays (churchbays.js) replace the flat panels
     const ch = CHURCHES.find(c => c.id === e.church);
     const panelW = Math.min(7.2, e.len * .42);
-    for (const s of [-1, 1]) {
+    for (const s of [i % 2 === 0 ? 1 : -1]) { // zigzag: one church per era, alternating walls
       const grp = new THREE.Group(); grp.position.set(s * (WALL_X - 0.05), 0, e.z); scene.add(grp);
       const face = s < 0 ? Math.PI / 2 : -Math.PI / 2;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(.25, 5.4, panelW + .3), matBronze); frame.position.set(s * .02, 4.3, 0); grp.add(frame);
@@ -155,7 +177,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   ERAS.forEach((e, i) => {
     if (i >= 3) return;
     const ch = CHURCHES.find(c => c.id === e.church);
-    for (const s of [-1, 1]) {
+    for (const s of [i % 2 === 0 ? 1 : -1]) { // zigzag: one church per era, alternating walls
       const grp = new THREE.Group(); grp.position.set(s * (WALL_X - 0.05), 0, e.z); scene.add(grp);
       const wl = new THREE.SpotLight(0xffd9a8, 60, 18, .66, .8, 1.6); wl.position.set(s * (WALL_X - 4.2), 9.5, e.z + 1.5); wl.target.position.set(s * (WALL_X - 0.1), 4.3, e.z); grp.add(wl); scene.add(wl.target);
       churchPanels.push({ ch, grp, panel: grp });
@@ -163,6 +185,13 @@ export function createScene({ canvas, T, onPick, onHover }) {
       wl.intensity = 150; wl.angle = .62;
       const k2 = new THREE.SpotLight(0xffdcb0, 190, 20, .5, .75, 1.5); k2.position.set(s * (WALL_X - 5.0), 8.6, e.z + 3.2); k2.target.position.set(s * (WALL_X - 1.2), 3.2, e.z); grp.add(k2); scene.add(k2.target);
       const k3 = new THREE.SpotLight(0xffc890, 90, 18, .55, .85, 1.5); k3.position.set(s * (WALL_X - 4.6), 5.2, e.z - 4.0); k3.target.position.set(s * (WALL_X - 1.2), 2.8, e.z); grp.add(k3); scene.add(k3.target);
+      // dedicated overhead spot: high above and slightly in front of the bay, raking down across pediment, columns and tablet,
+      // casting long architectural shadows across the corridor floor
+      const oh = new THREE.SpotLight(0xffe2bc, i === 1 ? 150 : 115, 40, .52, .55, 1.25);
+      oh.position.set(s * (WALL_X - 7.2), 13.5, e.z + 3.2); oh.target.position.set(s * (WALL_X - 1.8), 2.4, e.z); scene.add(oh); scene.add(oh.target); // world-space: above and slightly in front of the bay
+      oh.castShadow = true; oh.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); oh.shadow.bias = -0.0004; oh.shadow.normalBias = .03; oh.shadow.camera.near = 4; oh.shadow.camera.far = 34;
+      if (i === 1) { wl.intensity = 200; k2.intensity = 250; } // Smyrna reads darker: lift its existing gallery lights too
+      grp.userData.overhead = oh;
     }
   });
   const churchBays = mountChurchBays({ scene, T, pickables, churchPanels, wallX: WALL_X });
@@ -192,6 +221,42 @@ export function createScene({ canvas, T, onPick, onHover }) {
     const neck = new THREE.Mesh(new THREE.BoxGeometry(.7, 1.5, .8), matObsidian); neck.position.set(0, 3.0, 1.25); neck.rotation.x = -.35; neck.castShadow = true; g.add(neck);
     for (const [x, z] of [[-.5, 1.0], [.5, 1.0], [-.5, -1.0], [.5, -1.0]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.32, 1.1, .34), matObsidian); l.position.set(x, .55, z); l.castShadow = true; g.add(l); }
     const rider = new THREE.Mesh(new THREE.CylinderGeometry(.28, .42, 1.5, 8), matObsidian); rider.position.set(0, 3.4, -.2); rider.castShadow = true; g.add(rider);
+    return g;
+  }
+
+  // angled museum title backer / lectern rail (low, ~0.5 high, face tilted ~38° back toward the viewer)
+  function makeLectern(len, draw) {
+    const g = new THREE.Group();
+    const D = 1.1, H = 0.5, FH = 0.06, LIP = 0.05, DEG = 38 * Math.PI / 180;
+    // profile in (z, y): front (+z, toward the viewer) is low; the face rises back at 38° to the top rear edge
+    const zTop = D / 2 - LIP - (H - FH) / Math.tan(DEG); // rear top edge
+    const prof = new THREE.Shape();
+    prof.moveTo(-D / 2, 0); prof.lineTo(D / 2, 0); prof.lineTo(D / 2, FH); prof.lineTo(D / 2 - LIP, FH);
+    prof.lineTo(zTop, H); prof.lineTo(-D / 2, H); prof.lineTo(-D / 2, 0);
+    const stoneMat = () => new THREE.MeshStandardMaterial({ color: 0x1c1815, roughness: .6, metalness: .2 });
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(prof, { depth: len, bevelEnabled: false }), stoneMat());
+    body.rotation.y = -Math.PI / 2; body.position.x = len / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+    // chamfered side cheeks, slightly proud of the body
+    const ch = new THREE.Shape();
+    ch.moveTo(-D / 2 - .03, 0); ch.lineTo(D / 2 + .03, 0); ch.lineTo(D / 2 + .03, FH + .01); ch.lineTo(D / 2 - LIP, FH + .02);
+    ch.lineTo(zTop + .01, H + .035); ch.lineTo(-D / 2 - .03, H + .035); ch.lineTo(-D / 2 - .03, 0);
+    for (const sd of [-1, 1]) {
+      const cheek = new THREE.Mesh(new THREE.ExtrudeGeometry(ch, { depth: .16, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: 0x241e19, roughness: .55, metalness: .25 }));
+      cheek.rotation.y = -Math.PI / 2; cheek.position.x = sd < 0 ? -len / 2 + .1 : len / 2 + .22; cheek.castShadow = true; cheek.receiveShadow = true; g.add(cheek);
+      const trim = new THREE.LineSegments(new THREE.EdgesGeometry(cheek.geometry, 25), new THREE.LineBasicMaterial({ color: 0xc9a05a, transparent: true, opacity: .55, toneMapped: false }));
+      trim.rotation.copy(cheek.rotation); trim.position.copy(cheek.position); g.add(trim);
+    }
+    // warm bronze trim along the top rear edge and the front lip
+    const trimTop = new THREE.Mesh(new THREE.BoxGeometry(len + .12, .03, .06), matBronze); trimTop.position.set(0, H + .012, -D / 2 + .03); g.add(trimTop);
+    const trimFront = new THREE.Mesh(new THREE.BoxGeometry(len + .12, .022, .035), matBronze); trimFront.position.set(0, FH + .012, D / 2 - .005); g.add(trimFront);
+    // title mounted flush on the angled face
+    const zA = D / 2 - LIP, yA = FH, zB = zTop, yB = H;
+    const slopeLen = Math.hypot(zA - zB, yB - yA), tilt = Math.atan2(yB - yA, zA - zB);
+    const label = textPlane(len - .6, slopeLen * .84, draw, 110);
+    label.rotation.x = -(Math.PI / 2 - tilt);
+    label.position.set(0, (yA + yB) / 2 + Math.cos(tilt) * .01, (zA + zB) / 2 + Math.sin(tilt) * .01);
+    g.add(label);
+    g.userData.label = label;
     return g;
   }
 
@@ -243,23 +308,24 @@ export function createScene({ canvas, T, onPick, onHover }) {
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe2b0, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.set(12, 12, 1); halo.position.y = 2.4; city.add(halo);
     }
 
-    // era name inlaid on the floor in front of the centrepiece
-    const floorLab = addLabel(textPlane(8.4, 1.5, (g, W, H) => {
-      g.textAlign = 'center'; g.fillStyle = 'rgba(232,194,122,.85)'; g.font = F_CINZEL(H * .22, 500); g.fillText('ERA ' + st.n + '  ·  ' + T(st.date).toUpperCase(), W / 2, H * .3);
-      g.fillStyle = 'rgba(243,230,204,.95)'; fitText(g, T(st.name).toUpperCase(), W * .94, H * .34, s2 => F_CINZEL(s2, 700)); g.fillText(T(st.name).toUpperCase(), W / 2, H * .76);
-    }, 110));
-    floorLab.rotation.x = -Math.PI / 2; floorLab.position.set(0, 0.026, st.centerpiece === 'sanctuary' ? 6.4 : 3.9); // on the walkway just in front of the centrepiece, clear of the bottom UI grp.add(floorLab);
-    grp.add(floorLab);
+    // era title on an angled dark-stone museum lectern rail in front of the centrepiece
+    const lecternZ = st.centerpiece === 'sanctuary' ? 6.6 : 4.6;
+    const lectern = makeLectern(9.2, (g, W, H) => {
+      g.textAlign = 'center'; g.fillStyle = 'rgba(240,206,140,1)'; g.font = F_CINZEL(H * .21, 600); g.fillText('ERA ' + st.n + '  ·  ' + T(st.date).toUpperCase(), W / 2, H * .33);
+      g.fillStyle = 'rgba(246,236,214,.98)'; fitText(g, T(st.name).toUpperCase(), W * .94, H * .36, s2 => F_CINZEL(s2, 700)); g.fillText(T(st.name).toUpperCase(), W / 2, H * .78);
+    });
+    lectern.position.set(0, 0, lecternZ); grp.add(lectern);
+    const floorLab = lectern.userData.label; addLabel(floorLab);
 
     const spot = new THREE.SpotLight(0xffe2b8, 520, 48, .46, .75, 1.5); spot.position.set(0, 20, st.z + 4.5); spot.target = grp; spot.castShadow = i < 4; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; scene.add(spot, spot.target);
     const shaftMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uColor: { value: new THREE.Color(0xffd9a0) }, uOpacity: { value: .11 } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fade = smoothstep(0., .35, vUv.y) * smoothstep(1., .8, vUv.y) ; gl_FragColor = vec4(uColor, uOpacity * rim * (.25 + .75*vUv.y)); }',
+      fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fade = smoothstep(0., .35, vUv.y) * smoothstep(1., .55, vUv.y); gl_FragColor = vec4(uColor, uOpacity * rim * fade * (.35 + .65*vUv.y)); }',
     });
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.6, 6.0, 20, 32, 1, true), shaftMat); shaft.position.set(0, 10, st.z + 1.2); scene.add(shaft);
-    const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe0b0, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })); lampGlow.scale.set(2.2, 2.2, 1); lampGlow.position.set(0, 20, st.z + 4.5); scene.add(lampGlow);
+    // (spotlight source orb removed: the shaft fades into the night sky)
 
     grp.traverse(o => { if (o.isMesh && !o.userData.pick) o.userData.pick = pick; if (o.isMesh && o.userData.pick) pickables.push(o); });
     stations.push({ st, grp, spot, shaft, floorLab, pick });
@@ -371,5 +437,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
   setElevation(0);
 
-  return { churchBays, get horsemanAnchor() { return horsemanAnchor; }, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
+  return { reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
 }

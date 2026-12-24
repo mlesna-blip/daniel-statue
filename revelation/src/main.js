@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261224rev6';
-import { createScene } from './scene.js?v=20261224rev6';
-import { createCameraRig } from './camera.js?v=20261224rev6';
-import { createUI } from './ui.js?v=20261224rev6';
-import { loadFirstHorseman } from './horseman.js?v=20261224rev6';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev6';
+import { pickLang, installI18n } from './i18n.js?v=20261224rev7';
+import { createScene } from './scene.js?v=20261224rev7';
+import { createCameraRig } from './camera.js?v=20261224rev7';
+import { createUI } from './ui.js?v=20261224rev7';
+import { loadFirstHorseman } from './horseman.js?v=20261224rev7';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev7';
 
 const params = new URLSearchParams(location.search);
 // English-only for now (language files stay in data/i18n for later): ignore ?lang and any saved choice.
 const ENGLISH_ONLY = true;
 const LANG = ENGLISH_ONLY ? 'en' : pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev6`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev7`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -24,7 +24,7 @@ const canvas = document.createElement('canvas'); document.getElementById('app').
 let ui, rig;
 const world = createScene({
   canvas, T,
-  onHover: (h, x, y) => { if (!ui) return; if (!h) return ui.setHover(null); ui.setHover({ label: labelOf(h.pick) }, x, y); },
+  onHover: (h, x, y) => { if (!ui) return; if (!h) return ui.setHover(null); if (h.pick.type === 'church' && world.churchBays.bays.some(b => b.id === h.pick.id)) return ui.setHover(null); /* 3D bays carry their own gold lettering: no 2D hover label over the tablet */ ui.setHover({ label: labelOf(h.pick) }, x, y); },
 });
 setLoad(70);
 

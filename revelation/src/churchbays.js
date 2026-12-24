@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { ERAS, CHURCHES } from './content.js?v=20261224rev6';
+import { ERAS, CHURCHES } from './content.js?v=20261224rev7';
 
 // ---------------------------------------------------------------------------------------------
 // 3D church bays (Tripo H3.5) for Eras I–III + dynamic 3D extruded gold lettering.
@@ -112,7 +112,7 @@ export function plaqueLines(i, e, ch, T) {
 }
 
 // Mount the 3D bays. panels: the churchPanels array from scene.js ({ ch, grp, panel }).
-export function mountChurchBays({ scene, T, pickables, churchPanels, wallX, height = 5.7 }) {
+export function mountChurchBays({ scene, T, pickables, churchPanels, wallX, height = 5.7 * 1.5 }) {
   const state = { loaded: 0, errors: [], bays: [], tris: {} };
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const glyphsP = loadGlyphs();
