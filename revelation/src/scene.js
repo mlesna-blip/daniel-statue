@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev12';
-import { mountChurchBays } from './churchbays.js?v=20261224rev12';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev13';
+import { mountChurchBays } from './churchbays.js?v=20261224rev13';
+import { mountArcadeWalls } from './arcade.js?v=20261224rev13';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev12';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev13';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -42,7 +43,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030202); scene.fog = new THREE.FogExp2(0x050302, 0.0115);
-  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSky: { value: (() => { const t = new THREE.TextureLoader().load('img/sky-night.webp?v=20261224rev12'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })() }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSky: { value: (() => { const t = new THREE.TextureLoader().load('img/sky-night.webp?v=20261224rev13'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })() }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(820, 64, 48), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900);
 
@@ -136,8 +137,9 @@ export function createScene({ canvas, T, onPick, onHover }) {
   // ---------------------------------------------------------------- side walls
   const wallGroup = new THREE.Group(); scene.add(wallGroup);
   const WALL_H = 8.2;
+  const plainWalls = [];
   for (const s of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(1.6, WALL_H, LEN + 20), matWall); wall.position.set(s * (WALL_X + 0.8), WALL_H / 2, ZMID - 5); wall.receiveShadow = true; wall.castShadow = true; wallGroup.add(wall);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(1.6, WALL_H, LEN + 20), matWall); plainWalls.push(wall); wall.position.set(s * (WALL_X + 0.8), WALL_H / 2, ZMID - 5); wall.receiveShadow = true; wall.castShadow = true; wallGroup.add(wall);
     const cornice = new THREE.Mesh(new THREE.BoxGeometry(2.3, .5, LEN + 20), matPlinth); cornice.position.set(s * (WALL_X + 0.65), WALL_H + .25, ZMID - 5); wallGroup.add(cornice);
     const base = new THREE.Mesh(new THREE.BoxGeometry(2.1, .7, LEN + 20), matPlinth); base.position.set(s * (WALL_X + 0.6), .35, ZMID - 5); wallGroup.add(base);
   }
@@ -232,6 +234,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
     }
   });
   const churchBays = mountChurchBays({ scene, T, pickables, churchPanels, wallX: WALL_X });
+  // rev13: instanced weathered Roman arcade sidewalls behind the church models (front plane at |x| = 12.56, just behind the church backs at 12.45)
+  const arcadeWalls = mountArcadeWalls({ scene, hideWalls: plainWalls, zFrom: Z_NEAR + 5, zTo: Z_FAR - 15 });
 
   // ---------------------------------------------------------------- era centrepieces (X = 0)
   const stations = [];
@@ -312,8 +316,9 @@ export function createScene({ canvas, T, onPick, onHover }) {
       // no plinth/platform under the First Horseman: it stands directly on the corridor floor
       horsemanAnchor = { grp, x: 0, z: 0, top: 0, pick, stationZ: st.z };
       horsemanAnchors.white = horsemanAnchor;
-    } else if (['red', 'black'].includes(st.centerpiece)) {
+    } else if (['red', 'black', 'pale'].includes(st.centerpiece)) {
       // rev10: Red (Era II) and Black (Era III) Horsemen stand directly on the corridor floor like the First Horseman: no plinth, no placeholder figure, no floor seal disc/tag
+      // rev13: Pale (Era IV) Horseman mounted the same way
       horsemanAnchors[st.centerpiece] = { grp, x: 0, z: 0, top: 0, pick, stationZ: st.z };
     } else if (st.centerpiece === 'pale') {
       const p = heroPlinth(5.4, 4.2, .6); grp.add(p);
@@ -485,5 +490,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
   setElevation(0);
 
-  return { reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, get horsemanAnchors() { return horsemanAnchors; }, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
+  return { reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, get horsemanAnchors() { return horsemanAnchors; }, arcadeWalls, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
 }

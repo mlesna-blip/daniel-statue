@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261224rev12';
-import { createScene } from './scene.js?v=20261224rev12';
-import { createCameraRig } from './camera.js?v=20261224rev12';
-import { createUI } from './ui.js?v=20261224rev12';
-import { loadFirstHorseman, loadEraHorsemen } from './horseman.js?v=20261224rev12';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev12';
+import { pickLang, installI18n } from './i18n.js?v=20261224rev13';
+import { createScene } from './scene.js?v=20261224rev13';
+import { createCameraRig } from './camera.js?v=20261224rev13';
+import { createUI } from './ui.js?v=20261224rev13';
+import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman } from './horseman.js?v=20261224rev13';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev13';
 
 const params = new URLSearchParams(location.search);
 // rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
@@ -12,7 +12,7 @@ const params = new URLSearchParams(location.search);
 const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
 window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev12`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev13`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -109,7 +109,7 @@ const bgm = (() => {
   const VOL = .32, DUCK = .10;
   let a = null, on = false, ducked = false, fade = null, token = 0;
   const target = () => (!on ? 0 : ducked ? DUCK : VOL);
-  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev12'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
+  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev13'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
   function fadeTo(v, ms, done) {
     const m = el(); if (fade) cancelAnimationFrame(fade); const v0 = m.volume, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k); m.volume = Math.max(0, Math.min(1, v0 + (v - v0) * e)); if (k < 1) fade = requestAnimationFrame(step); else { fade = null; done && done(); } };
@@ -216,6 +216,8 @@ const horseman = loadFirstHorseman(world);
 window.__horsemanState = horseman.state;
 const eraHorsemen = loadEraHorsemen(world); // rev10: Red Horseman (Era II) + Black Horseman (Era III)
 window.__eraHorsemenState = { red: eraHorsemen.red.state, black: eraHorsemen.black.state };
+const paleHorseman = loadPaleHorseman(world); // rev13: Pale Horseman (Era IV, Thyatira)
+window.__paleHorsemanState = paleHorseman.state;
 
 const clock = new THREE.Clock(); let t = 0;
 world.renderer.setAnimationLoop(() => {
@@ -223,6 +225,7 @@ world.renderer.setAnimationLoop(() => {
   rig.update();
   horseman.update(dt);
   eraHorsemen.red.update(dt); eraHorsemen.black.update(dt);
+  paleHorseman.update(dt);
   world.dust.material.uniforms.uTime.value = t;
   world.skyMat.uniforms.uTime.value = t; // rev12: drives the occasional shooting stars
   world.animated.forEach(a => { const s = 1 + Math.sin(t * 7 + a.ph) * .08 + Math.sin(t * 13.3 + a.ph * 2) * .04; a.fl.scale.set(.9 * s, 1.2 * s, 1); });

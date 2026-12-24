@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // First Horseman (white horse, Revelation 6:2) dead centre of Era I (Ephesus, AD 31–100), standing directly on the corridor floor.
 // Two seamless idle clips alternate: Idle_Poise x2 -> Idle_Survey x1 -> Idle_Poise x2 ... with 0.6 s cross-fades.
-export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 7.691, fade = 0.6, anchor = null, label = 'First Horseman', debugKey = '__horseman' } = {}) {
+export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb?v=20261224rev13', height = 7.691, fade = 0.6, anchor = null, label = 'First Horseman', debugKey = '__horseman' } = {}) {
   const a = anchor || world.horsemanAnchor;
   const state = { loaded: false, clip: null, error: null };
   if (!a) { state.error = 'no anchor'; return { state, update() {} }; }
@@ -63,7 +63,13 @@ export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', 
 export function loadEraHorsemen(world, opts = {}) {
   const A = world.horsemanAnchors || {};
   return {
-    red: loadFirstHorseman(world, { ...opts, url: 'models/horseman-2-red.glb', anchor: A.red || null, label: 'Red Horseman', debugKey: '__horsemanRed' }),
-    black: loadFirstHorseman(world, { ...opts, url: 'models/horseman-3-black.glb', anchor: A.black || null, label: 'Black Horseman', debugKey: '__horsemanBlack' }),
+    red: loadFirstHorseman(world, { ...opts, url: 'models/horseman-2-red.glb?v=20261224rev13', anchor: A.red || null, label: 'Red Horseman', debugKey: '__horsemanRed' }),
+    black: loadFirstHorseman(world, { ...opts, url: 'models/horseman-3-black.glb?v=20261224rev13', anchor: A.black || null, label: 'Black Horseman', debugKey: '__horsemanBlack' }),
   };
+}
+
+// rev13: Fourth (pale, Era IV Thyatira) Horseman, mounted exactly like the White, Red and Black Horsemen, with the same Idle_Poise / Idle_Survey playback.
+export function loadPaleHorseman(world, opts = {}) {
+  const A = world.horsemanAnchors || {};
+  return loadFirstHorseman(world, { ...opts, url: 'models/horseman-4-pale.glb?v=20261224rev13', anchor: A.pale || null, label: 'Pale Horseman', debugKey: '__horsemanPale' });
 }
