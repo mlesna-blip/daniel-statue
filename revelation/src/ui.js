@@ -1,5 +1,5 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev10';
-import { LANGS } from './i18n.js?v=20261224rev10';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev11';
+import { LANGS } from './i18n.js?v=20261224rev11';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7,7 +7,7 @@ const $ = h => { const t = document.createElement('template'); t.innerHTML = h.t
 const ICON = {
   lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg>',
   caret: '<svg class="cr" viewBox="0 0 10 10"><path d="M2 6.5 5 3.5 8 6.5"/></svg>',
-  music: '<svg viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><ellipse cx="6.6" cy="17.6" rx="2.5" ry="2"/><ellipse cx="16.6" cy="15.6" rx="2.5" ry="2"/><path class="mu-x" d="M3.5 3.5l17 17"/></svg>',
+  music: '<svg viewBox="0 0 24 24"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wv mu-w" d="M16 8.5c1.6 1.9 1.6 5.1 0 7M18.6 6c2.9 3.4 2.9 8.6 0 12"/><path class="x mu-x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>', // rev11: Daniel 2 audio icon (merged/src/history/history.js .snd)
   narr: '<svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
 };
 

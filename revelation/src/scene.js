@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev10';
-import { mountChurchBays } from './churchbays.js?v=20261224rev10';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev11';
+import { mountChurchBays } from './churchbays.js?v=20261224rev11';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev10';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev11';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -83,21 +83,45 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const isMobile = innerWidth < 820;
   const reflW = isMobile ? 256 : 512, reflH = isMobile ? 512 : 1024;
   const runnerW = 9.6, runnerL = LEN + 30;
+  // rev11: the central runner (and everything standing or inlaid on it) is raised by about one brick height
+  const RUNNER_Y = 0.20;
   const reflector = new Reflector(new THREE.PlaneGeometry(runnerW, runnerL), { textureWidth: reflW, textureHeight: reflH, color: 0x9a8c80, clipBias: .003, multisample: isMobile ? 0 : 4 });
-  reflector.rotation.x = -Math.PI / 2; reflector.position.set(0, 0.005, ZMID - 8); scene.add(reflector);
+  reflector.rotation.x = -Math.PI / 2; reflector.position.set(0, 0.005 + RUNNER_Y, ZMID - 8); scene.add(reflector);
   const s3 = polishedMaps();
   [s3.map, s3.normalMap, s3.roughnessMap].forEach(t => t.repeat.set(runnerW / 8, runnerL / 8));
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(runnerW, runnerL), new THREE.MeshPhysicalMaterial({ map: s3.map, normalMap: s3.normalMap, normalScale: new THREE.Vector2(.5, .5), roughnessMap: s3.roughnessMap, color: 0x8a7a6c, roughness: 1, metalness: .25, clearcoat: .6, clearcoatRoughness: .25, transparent: true, opacity: .76, depthWrite: false }));
-  walk.rotation.x = -Math.PI / 2; walk.position.set(0, 0.008, ZMID - 8); walk.receiveShadow = true; walk.renderOrder = 2; scene.add(walk);
+  walk.rotation.x = -Math.PI / 2; walk.position.set(0, 0.008 + RUNNER_Y, ZMID - 8); walk.receiveShadow = true; walk.renderOrder = 2; scene.add(walk);
   // polished bronze edge strips framing the runner
-  for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(.14, .02, runnerL), matBronze); e.position.set(sd * (runnerW / 2 + .07), .01, ZMID - 8); scene.add(e); }
+  for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(.14, .02, runnerL), matBronze); e.position.set(sd * (runnerW / 2 + .07), .01 + RUNNER_Y, ZMID - 8); scene.add(e); }
+  // rev11: weathered stone curb along both long sides and the two ends of the raised runner, stepping down onto the rough side-aisle plates.
+  // The curb body runs from just under the aisle surface up to the runner top; a slightly bevelled lighter cap sits flush with the runner edge.
+  {
+    const cb = roughStoneMaps(); const curbTex = [cb.map, cb.normalMap, cb.roughnessMap];
+    const curbMat = () => { const ts = curbTex.map(t => { const c = t.clone(); c.needsUpdate = true; return c; }); ts.forEach(t => t.repeat.set(runnerL / 7, 1)); 
+      return new THREE.MeshStandardMaterial({ map: ts[0], normalMap: ts[1], roughnessMap: ts[2], color: 0x8a7c6e, roughness: 1, metalness: .03 }); };
+    const capMaps = [cb.map, cb.normalMap, cb.roughnessMap].map(t => { const c = t.clone(); c.needsUpdate = true; return c; }); capMaps.forEach(t => t.repeat.set(runnerL / 7, .05));
+    const capMat = new THREE.MeshStandardMaterial({ map: capMaps[0], normalMap: capMaps[1], roughnessMap: capMaps[2], color: 0x9a8b7b, roughness: .95, metalness: .03 });
+    const curbW = .30, yBot = -0.03, top = RUNNER_Y + 0.004, cx = runnerW / 2 - .02 + curbW / 2; // inner face tucked 0.02 under the runner edge: no gap beside the raised runner
+    for (const sd of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(curbW, top - yBot, runnerL), curbMat());
+      side.position.set(sd * cx, (top + yBot) / 2 + .002, ZMID - 8); side.castShadow = true; side.receiveShadow = true; scene.add(side);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(curbW + .04, .025, runnerL), capMat);
+      cap.position.set(sd * cx, top + .002 + .0125, ZMID - 8); cap.receiveShadow = true; scene.add(cap);
+    }
+    for (const [zz, dir] of [[ZMID - 8 + runnerL / 2, 1], [ZMID - 8 - runnerL / 2, -1]]) {
+      const end = new THREE.Mesh(new THREE.BoxGeometry(2 * (cx + curbW / 2) - .01, top - yBot, curbW), curbMat());
+      end.position.set(0, (top + yBot) / 2 + .002, zz + dir * (curbW / 2 - .02)); end.castShadow = true; end.receiveShadow = true; scene.add(end);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2 * (cx + curbW / 2) + .03, .025, curbW + .04), capMat);
+      cap.position.set(0, top + .002 + .0125, zz + dir * (curbW / 2 - .02)); cap.receiveShadow = true; scene.add(cap);
+    }
+  }
 
   // ---------------------------------------------------------------- timeline tracks inlaid in the floor
   function track(x, color, z0, z1, width = 0.16) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(width, z0 - z1), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, (z0 + z1) / 2); scene.add(m);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02 + RUNNER_Y, (z0 + z1) / 2); scene.add(m);
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(width * 7, z0 - z1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .09, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    glow.rotation.x = -Math.PI / 2; glow.position.set(x, 0.018, (z0 + z1) / 2); scene.add(glow);
+    glow.rotation.x = -Math.PI / 2; glow.position.set(x, 0.018 + RUNNER_Y, (z0 + z1) / 2); scene.add(glow);
     return m;
   }
   track(-3.9, GOLD, 22, Z_END - 3, .18);           // Revelation track
@@ -189,7 +213,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
       // casting long architectural shadows across the corridor floor
       // rev9: narrower cone (.52 -> .40 rad) with a softer penumbra (.55 -> .72) so the outer flanks of the bays fall off gently into darkness;
       // source raised 13.5 -> 17.5 and shifted 0.6 toward the wall, so it sits more directly above the bay while its floor shadows grow only slightly; intensity scaled for the extra distance
-      const oh = new THREE.SpotLight(0xffe2bc, i === 1 ? 200 : 155, 46, .40, .72, 1.25);
+      // rev11: cone narrowed again .40 -> .28 rad and penumbra tightened .72 -> .44 so the flanks of the bays dissolve into darkness quickly; intensity lifted so the centre facade stays crisp
+      const oh = new THREE.SpotLight(0xffe2bc, i === 1 ? 235 : 185, 46, .28, .44, 1.25);
       oh.position.set(s * (WALL_X - 6.6), 17.5, e.z + 3.2); oh.target.position.set(s * (WALL_X - 1.8), 2.4, e.z); scene.add(oh); scene.add(oh.target); // world-space: above and slightly in front of the bay
       oh.castShadow = true; oh.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); oh.shadow.bias = -0.0003; oh.shadow.normalBias = .03; oh.shadow.camera.near = 6; oh.shadow.camera.far = 40;
       if (i === 1) { wl.intensity = 200; k2.intensity = 250; } // Smyrna reads darker: lift its existing gallery lights too
@@ -227,24 +252,29 @@ export function createScene({ canvas, T, onPick, onHover }) {
     return g;
   }
 
+  const lecS1 = roughStoneMaps();
   // angled museum title backer / lectern rail (low, ~0.5 high, face tilted ~38° back toward the viewer)
   function makeLectern(len, draw) {
     const g = new THREE.Group();
+    // rev11: Daniel 2 Surface 1 (rough cracked ancient stone, surfaces.js roughStoneMaps) on the angled title stands, darkened so the gold lettering stays crisp
+    const lecternStone = (rx, ry, shade) => {
+      const ts = [lecS1.map, lecS1.normalMap, lecS1.roughnessMap].map(t => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; });
+      return new THREE.MeshStandardMaterial({ map: ts[0], normalMap: ts[1], normalScale: new THREE.Vector2(.9, .9), roughnessMap: ts[2], color: shade, roughness: 1, metalness: .04 });
+    };
     const D = 1.1, H = 0.5, FH = 0.06, LIP = 0.05, DEG = 38 * Math.PI / 180;
     // profile in (z, y): front (+z, toward the viewer) is low; the face rises back at 38° to the top rear edge
     const zTop = D / 2 - LIP - (H - FH) / Math.tan(DEG); // rear top edge
     const prof = new THREE.Shape();
     prof.moveTo(-D / 2, 0); prof.lineTo(D / 2, 0); prof.lineTo(D / 2, FH); prof.lineTo(D / 2 - LIP, FH);
     prof.lineTo(zTop, H); prof.lineTo(-D / 2, H); prof.lineTo(-D / 2, 0);
-    const stoneMat = () => new THREE.MeshStandardMaterial({ color: 0x1c1815, roughness: .6, metalness: .2 });
-    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(prof, { depth: len, bevelEnabled: false }), stoneMat());
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(prof, { depth: len, bevelEnabled: false }), lecternStone(len / 3.2, .5, 0x5e534a));
     body.rotation.y = -Math.PI / 2; body.position.x = len / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
     // chamfered side cheeks, slightly proud of the body
     const ch = new THREE.Shape();
     ch.moveTo(-D / 2 - .03, 0); ch.lineTo(D / 2 + .03, 0); ch.lineTo(D / 2 + .03, FH + .01); ch.lineTo(D / 2 - LIP, FH + .02);
     ch.lineTo(zTop + .01, H + .035); ch.lineTo(-D / 2 - .03, H + .035); ch.lineTo(-D / 2 - .03, 0);
     for (const sd of [-1, 1]) {
-      const cheek = new THREE.Mesh(new THREE.ExtrudeGeometry(ch, { depth: .16, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: 0x241e19, roughness: .55, metalness: .25 }));
+      const cheek = new THREE.Mesh(new THREE.ExtrudeGeometry(ch, { depth: .16, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }), lecternStone(.3, .5, 0x6a5e52));
       cheek.rotation.y = -Math.PI / 2; cheek.position.x = sd < 0 ? -len / 2 + .1 : len / 2 + .22; cheek.castShadow = true; cheek.receiveShadow = true; g.add(cheek);
       const trim = new THREE.LineSegments(new THREE.EdgesGeometry(cheek.geometry, 25), new THREE.LineBasicMaterial({ color: 0xc9a05a, transparent: true, opacity: .55, toneMapped: false }));
       trim.rotation.copy(cheek.rotation); trim.position.copy(cheek.position); g.add(trim);
@@ -264,7 +294,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
 
   STATIONS.forEach((st, i) => {
-    const grp = new THREE.Group(); grp.position.set(0, 0, st.z); scene.add(grp);
+    const grp = new THREE.Group(); grp.position.set(0, RUNNER_Y, st.z); scene.add(grp); // rev11: stands on the raised runner
     const pick = { type: 'station', id: st.id };
 
     if (st.centerpiece === 'white') {
@@ -346,7 +376,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
     const w = m.major ? 6.4 : 4.6, h = m.major ? 1.5 : 1.25;
     if (m.major) {
       const line = new THREE.Mesh(new THREE.PlaneGeometry(19, .07), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: .55, toneMapped: false }));
-      line.rotation.x = -Math.PI / 2; line.position.set(0, 0.022, z); scene.add(line);
+      line.rotation.x = -Math.PI / 2; line.position.set(0, 0.022 + RUNNER_Y, z); scene.add(line);
     }
     const lb = addLabel(textPlane(w, h, (g, W, H) => {
       g.textAlign = 'center';
@@ -355,7 +385,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
       g.fillStyle = 'rgba(243,230,204,.78)'; fitText(g, T(m.sub), W * .94, H * .26, s2 => F_BODY(s2, true)); g.fillText(T(m.sub), W / 2, H * .84);
     }, 110));
     lb.rotation.x = -Math.PI / 2;
-    lb.position.set(x, 0.026, m.major && !m.x ? z + (m.year === 31 ? -1.1 : 1.05) : z);
+    lb.position.set(x, 0.026 + (m.x ? 0 : RUNNER_Y), m.major && !m.x ? z + (m.year === 31 ? -1.1 : 1.05) : z);
     scene.add(lb);
     if (m.x) {
       const inner = Math.abs(m.x) - w / 2, outer = 3.9;
@@ -365,7 +395,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
     if (m.spanTo) {
       const z2 = yearToZ(m.spanTo);
       const bar = new THREE.Mesh(new THREE.PlaneGeometry(.08, z - z2), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: .6, toneMapped: false }));
-      bar.rotation.x = -Math.PI / 2; bar.position.set(x - 2.6, 0.022, (z + z2) / 2); scene.add(bar);
+      bar.rotation.x = -Math.PI / 2; bar.position.set(x - 2.6, 0.022 + RUNNER_Y, (z + z2) / 2); scene.add(bar);
     }
   });
 
@@ -385,21 +415,21 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const danielMarks = [];
   DANIEL_STOPS.forEach((d, k) => {
     const z = yearToZ(d.year) + (d.pre || 0);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 1.4, 10), new THREE.MeshStandardMaterial({ color: 0x7f8fb0, roughness: .4, metalness: .7 })); post.position.set(3.9, .7, z); scene.add(post);
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.22), new THREE.MeshBasicMaterial({ color: DANIEL_COL, toneMapped: false })); gem.position.set(3.9, 1.55, z); scene.add(gem);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 1.4, 10), new THREE.MeshStandardMaterial({ color: 0x7f8fb0, roughness: .4, metalness: .7 })); post.position.set(3.9, .7 + RUNNER_Y, z); scene.add(post);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.22), new THREE.MeshBasicMaterial({ color: DANIEL_COL, toneMapped: false })); gem.position.set(3.9, 1.55 + RUNNER_Y, z); scene.add(gem);
     const lb = textPlane(25, 5.4, (g, W, H) => { g.textAlign = 'left'; g.fillStyle = '#c9d6ee'; fitText(g, T(d.label), W * .96, H * .4, s2 => F_CINZEL(s2, 600)); g.fillText(T(d.label), W * .02, H * .46); g.fillStyle = 'rgba(159,180,216,.75)'; g.font = F_BODY(H * .3, true); g.fillText(T(d.refs), W * .02, H * .86); });
     lb.rotation.x = -Math.PI / 2; lb.position.set(WALL_X + 2.4 + (innerWidth >= innerHeight ? (k % 2 ? 19 : 10.5) : 12), 0.03, z); lb.userData.birdLabel = true; // pre-AD 31 Daniel stops stacked beside the entrance
     birdLabel(lb);
     danielMarks.push(lb);
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(7.8, .035), new THREE.MeshBasicMaterial({ color: 0xb8a88a, transparent: true, opacity: .22, toneMapped: false })); c.rotation.x = -Math.PI / 2; c.position.set(0, 0.019, z); scene.add(c);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(7.8, .035), new THREE.MeshBasicMaterial({ color: 0xb8a88a, transparent: true, opacity: .22, toneMapped: false })); c.rotation.x = -Math.PI / 2; c.position.set(0, 0.019 + RUNNER_Y, z); scene.add(c);
   });
   const trackTitles = [['REVELATION', -3.9, '#e8c27a'], ['DANIEL', 3.9, '#c9d6ee']].map(([t, x, css]) => {
     const lb = addLabel(textPlane(6, 1.2, (g, W, H) => { g.textAlign = 'center'; g.fillStyle = css; fitText(g, T(t), W * .9, H * .55, s2 => F_CINZEL(s2, 700)); g.fillText(T(t), W / 2, H * .66); }));
-    lb.rotation.x = -Math.PI / 2; lb.position.set(x, 0.03, 15.5); birdLabel(lb); return lb;
+    lb.rotation.x = -Math.PI / 2; lb.position.set(x, 0.03 + RUNNER_Y, 15.5); birdLabel(lb); return lb;
   });
 
   const entrance = addLabel(textPlane(9, 1.6, (g, W, H) => { g.textAlign = 'center'; g.fillStyle = 'rgba(232,194,122,.8)'; fitText(g, T('The Revelation of Jesus Christ').toUpperCase(), W * .92, H * .34, s2 => F_CINZEL(s2, 600)); g.fillText(T('The Revelation of Jesus Christ').toUpperCase(), W / 2, H * .45); g.fillStyle = 'rgba(243,230,204,.6)'; g.font = F_BODY(H * .26, true); g.fillText(T('Revelation 1 : 1'), W / 2, H * .85); }));
-  entrance.rotation.x = -Math.PI / 2; entrance.position.set(0, .026, 12.5); scene.add(entrance);
+  entrance.rotation.x = -Math.PI / 2; entrance.position.set(0, .026 + RUNNER_Y, 12.5); scene.add(entrance);
 
   for (let z = 14; z > Z_END - 4; z -= 18) { const pl = new THREE.PointLight(0xffc890, 18, 26, 1.8); pl.position.set(0, 8, z - 9); scene.add(pl); }
 
@@ -435,7 +465,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const rollLabels = innerWidth >= innerHeight;
   function setElevation(e) {
     state.elev = e;
-    if (rollLabels) birdMats.forEach(l => { if (l.userData.birdLabel) l.rotation.z = Math.PI / 2 * THREE.MathUtils.smoothstep(e, 0, 1); });
+    // rev11: bird's-eye no longer rolls 90 deg (original angled view restored), so the flat bird labels stay unrotated
     const a = THREE.MathUtils.smoothstep(e, .25, .85);
     birdMats.forEach(l => { l.material.opacity = a; l.visible = a > .01; });
     scene.fog.density = 0.0115 + (0.0016 - 0.0115) * THREE.MathUtils.smoothstep(e, 0, 1);

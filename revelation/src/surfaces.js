@@ -152,10 +152,34 @@ void main(){
   float band = exp(-bd*bd*18.); float dust = fbm3(d*7.) ; float core = exp(-bd*bd*70.);
   float mw = band * (.55 + .6*fbm3(d*4.3 + 7.)) * (1. - .75*smoothstep(.45,.7,dust)*core);
   float up = smoothstep(-.04, .2, h); // rev8: stars and the band reach down to the corridor horizon
-  col += vec3(.062,.054,.050) * mw * up + vec3(.070,.054,.038) * core * smoothstep(.5,.8,fbm3(d*9.+3.)) * up;
+  // rev11: richer Milky Way — broader layered dust, a brighter warm luminous core, and dark dust lanes cutting through it
+  float mwWide = exp(-bd*bd*7.) * (.5 + .6*fbm3(d*2.6 + 11.));
+  float lane = smoothstep(.42, .66, fbm3(d*5.5 + vec3(3., 1., 8.)));
+  col += vec3(.030,.027,.026) * mwWide * up;
+  col += vec3(.080,.070,.062) * mw * up * (1. - .55*lane) + vec3(.105,.082,.056) * core * smoothstep(.42,.78,fbm3(d*9.+3.)) * up * (1. - .45*lane);
+  col += vec3(.030,.028,.034) * band * smoothstep(.55,.85,fbm3(d*13. + 5.)) * up; // faint knots of unresolved star clouds along the band
+  // rev11: subtle distant galaxies / nebula wisps in the forward sky down the corridor
+  {
+    vec3 gd[3]; gd[0] = normalize(vec3(-.40, .10, .91)); gd[1] = normalize(vec3(.44, .14, .89)); gd[2] = normalize(vec3(.24, .40, .88));
+    vec3 gc[3]; gc[0] = vec3(.050,.046,.060); gc[1] = vec3(.058,.046,.040); gc[2] = vec3(.040,.046,.058);
+    for (int k = 0; k < 3; k++) {
+      vec3 g = gd[k]; vec3 dv = d - g * dot(d, g);
+      vec3 t1 = normalize(cross(g, vec3(0., 1., .2))), t2 = cross(g, t1);
+      float u = dot(dv, t1), v2 = dot(dv, t2);
+      float ang = float(k) * 1.1 + .4; float ca = cos(ang), sa = sin(ang);
+      float uu = u * ca - v2 * sa, vv = u * sa + v2 * ca;
+      float rr = length(vec2(uu, vv * 2.6));
+      float gal = exp(-rr*rr*900.) * (.65 + .5*fbm3(d*40. + float(k)));
+      float halo = exp(-length(vec2(uu, vv * 1.6)) * length(vec2(uu, vv * 1.6)) * 260.);
+      col += gc[k] * (gal * .55 + halo * .25) * up;
+    }
+    float wis = smoothstep(.58, .86, fbm3(d*3.4 + vec3(5., 2., 1.))) * smoothstep(.35, .8, fbm3(d*6.1 + 9.));
+    col += vec3(.020,.017,.024) * wis * up * (1. - .5*band);
+  }
+  // rev11: pinpoint stars dimmed (were .70 / .9) so they read soft, not harsh
   float s = stars(d, 260., .955) * (.45 + 1.1*band) + stars(d, 90., .982) * 1.8;
   float cr = stars(d, 150., .988);
-  col += vec3(.80,.76,.70) * s * .70 * up + vec3(1.,.94,.84) * cr * .9 * up; // rev8: denser, crisper, brighter stars
+  col += vec3(.80,.76,.70) * s * .40 * up + vec3(1.,.94,.84) * cr * .48 * up;
   col *= smoothstep(-.2, .0, h) * .85 + .15;
   gl_FragColor = vec4(col * uGain, 1.);
 }`;

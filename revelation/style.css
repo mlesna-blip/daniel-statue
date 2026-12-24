@@ -3,7 +3,7 @@
   --daniel: #9fb4d8;
   --clay: radial-gradient(ellipse at 30% 22%, #ae845c, #84593a 52%, #5c3c25 100%);
   --clay-pits: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='turbulence' baseFrequency='.045' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .05  0 0 0 0 .03  0 0 0 0 .01  0 0 0 2.6 -1.05'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23p)'/%3E%3C/svg%3E");
-  --clay-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1  0 0 0 0 .06  0 0 0 .03 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --clay-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1  0 0 0 0 .06  0 0 0 0 .03  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
 * { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #140e0a; color: var(--ink); font-family: 'Cormorant Garamond', Georgia, serif; }
 #app canvas { display: block; touch-action: none; }
@@ -172,3 +172,27 @@ body.bird .bird-legend { display: flex; }
 #vctrl .dd-music.muted .mu-x { display: block; }
 #vctrl .dd-music.muted .dd-b svg:not(.cr):not(.mu-x) { opacity: .6; }
 #vctrl .dd-music .dd-m { min-width: 130px; }
+
+/* rev11: bottom-left controls = Daniel 2's clay controls 1:1 (merged/style.css + podium-live.js + eve37).
+   Daniel 2 dropped the dark turbulence "pits" from its clay buttons (v11: "no dark turbulence stains on the clay buttons"),
+   so the pits layer is cleared here too and the fine grain uses Daniel 2's exact noise matrix. */
+:root { --clay-pits: linear-gradient(transparent, transparent); }
+#tools .clay-btn, .clayc { background: var(--clay-pits), var(--clay-noise), var(--clay) !important; background-size: 90px 90px, 160px 160px, 100% 100% !important;
+  border-radius: 12px 9px 13px 8px / 9px 13px 8px 12px !important; clip-path: polygon(0 6%, 3% 0, 40% 1.5%, 70% 0, 97% 2%, 100% 12%, 99.2% 60%, 100% 92%, 96% 100%, 55% 98.5%, 22% 100%, 2% 98%, 0 85%, .8% 40%);
+  box-shadow: inset 0 1.5px 0 rgba(255,226,186,.38), inset 0 -4px 7px rgba(40,18,6,.55), inset 3px 0 6px rgba(255,210,160,.08), 0 4px 14px rgba(0,0,0,.7) !important; }
+/* Daniel 2 paused-state pulse (eve30): 2.5px gold ring expanding to ~1.5x with a soft glow */
+@keyframes ppbreath3 { 0% { transform: scale(1); border-color: rgba(240,206,140,.95); box-shadow: 0 0 10px rgba(255,170,70,.55); } 70% { transform: scale(1.5); border-color: rgba(240,206,140,0); box-shadow: 0 0 22px rgba(255,170,70,0); } 100% { transform: scale(1.5); border-color: rgba(240,206,140,0); box-shadow: 0 0 22px rgba(255,170,70,0); } }
+#vctrl .pm-pp:not(.on)::after { animation: ppbreath3 2s ease-out infinite; }
+/* Daniel 2 eve37: darker, slightly bolder text and icons on the clay controls */
+#vctrl .dd-b { color: #140a04 !important; font-weight: 800 !important; text-shadow: 0 1px 0 rgba(255,226,180,.45) !important; }
+#vctrl .dd-b svg { stroke: #140a04 !important; stroke-width: 2.2 !important; }
+#vctrl .dd-b svg.cr { stroke-width: 1.6 !important; }
+#vctrl .pm-pv { color: #140a04 !important; } #vctrl .pm-pv svg { stroke: #140a04 !important; stroke-width: 2.9 !important; }
+#vctrl .pm-pp .i-play, #vctrl .pm-pp .i-pause rect { fill: #140a04; }
+/* rev11: Music control wears Daniel 2's own audio (speaker) icon: sound waves while On, the mute cross while Off */
+#vctrl .dd-music .dd-b svg .spk { fill: #140a04 !important; stroke: none !important; }
+#vctrl .dd-music .mu-x, #vctrl .dd-music .mu-w { display: inline; }
+#vctrl .dd-music .mu-x { display: none; }
+#vctrl .dd-music.muted .mu-x { display: inline; }
+#vctrl .dd-music.muted .mu-w { display: none; }
+#vctrl .dd-music.muted .dd-b svg:not(.cr):not(.mu-x) { opacity: 1; }

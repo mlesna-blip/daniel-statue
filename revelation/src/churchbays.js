@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { ERAS, CHURCHES } from './content.js?v=20261224rev10';
+import { ERAS, CHURCHES } from './content.js?v=20261224rev11';
 
 // ---------------------------------------------------------------------------------------------
 // 3D church bays (Tripo H3.5) for Eras I–III + dynamic 3D extruded gold lettering.

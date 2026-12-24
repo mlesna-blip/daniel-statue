@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev10';
+import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev11';
 
 // Continuous elevation rig: one parameter elev (0 = eye level in the hallway, 1 = bird's-eye all-up timeline).
 // The camera pose is a pure function of (elev, anchorZ), so rising and lowering never cuts, snaps or jumps.
@@ -15,6 +15,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   const E = { elev: 0, anchor: STATIONS[0].z };
   let cur = 0, tween = null, glide = null, lastPose = null;
   const isMob = () => innerWidth < innerHeight;
+  const LEN_NOW = 30 - (Z_END - 26); // corridor length, same definition as scene.js (Z_NEAR 30, Z_FAR Z_END - 26)
   const smooth = t => t * t * (3 - 2 * t);
   const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -25,8 +26,14 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   function birdPose() {
     const m = isMob();
     const mid = (Z_START + 10 + Z_END - 14) / 2;
-    // near top-down all-up view: high above the corridor middle, slightly toward the entrance so the timeline runs down the screen
-    return { px: 0, py: m ? 225 : 172, pz: mid + (m ? 12 : 10), tx: 0, ty: 0, tz: mid };
+    // rev11: original angled bird's-eye from the first Revelation landing (3f5277d): camera high above the entrance side,
+    // looking down the corridor toward its middle (~42.5 deg below horizontal on desktop, ~47 deg on portrait), no top-down roll.
+    // rev1 corridor ran z +30..-140 (length 170) with pose (0, 66, 16) -> (0, 0, -56) desktop / (0, 88, 26) -> (0, 0, -56) portrait;
+    // offsets from the corridor middle are scaled by this corridor's length (252 / 170) so the whole timeline is framed the same way.
+    const k = LEN_NOW / 170;
+    return m
+      ? { px: 0, py: 88 * k, pz: mid + 82 * k, tx: 0, ty: 0, tz: mid }
+      : { px: 0, py: 66 * k, pz: mid + 72 * k, tx: 0, ty: 0, tz: mid };
   }
   // continuous arc: height rises with a slight ease, pull-back follows, look target slides from the hero to the corridor middle
   function poseAt(elev, anchor) {
@@ -42,11 +49,8 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     const p = poseAt(E.elev, E.anchor);
     camera.position.set(p.px, p.py, p.pz); controls.target.set(p.tx, p.ty, p.tz);
     camera.lookAt(controls.target);
-    // desktop: roll the view progressively as it rises so the long timeline lies across the wide screen;
-    // portrait screens keep the timeline running down the screen. up = (sin r, cos r, 0) stays perpendicular to the view.
-    const roll = isMob() ? 0 : -Math.PI / 2 * smooth(Math.min(1, Math.max(0, E.elev)));
-    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
-    camera.lookAt(controls.target);
+    // rev11: no roll — the original bird's-eye looks down the corridor with the timeline running away from the camera
+    camera.up.set(0, 1, 0);
     controls.update();
     lastPose = p;
     world.setElevation(E.elev);
@@ -59,10 +63,12 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   }
   function syncCur() { const i = nearestEra(E.anchor); if (i !== cur) { cur = i; onStationChange && onStationChange(cur); } }
 
-  function tweenElev(to, dur = 1.6) {
+  // rev11: eye-level <-> bird's-eye glides are slower and gentler (was 1.6-1.7 s power2/power3) so rising and lowering feel calm
+  const EASE_DUR = 3.0, EASE = 'sine.inOut';
+  function tweenElev(to, dur = EASE_DUR) {
     if (tween) tween.kill();
     // anchor glides run independently of elevation tweens (both animate E, on different properties)
-    tween = gsap.to(E, { elev: to, duration: dur, ease: 'power2.inOut', onUpdate: apply, onComplete: () => { tween = null; } });
+    tween = gsap.to(E, { elev: to, duration: dur, ease: EASE, onUpdate: apply, onComplete: () => { tween = null; } });
   }
   function glideAnchor(z, dur = 1.35) {
     if (glide) glide.kill();
@@ -72,11 +78,11 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   function setMode(m, opts = {}) {
     if (opts.station != null) { cur = Math.max(0, Math.min(STATIONS.length - 1, opts.station)); E.anchor = STATIONS[cur].z; onStationChange && onStationChange(cur); }
     const to = m === 'bird' ? 1 : 0;
-    if (opts.instant) { if (tween) tween.kill(); E.elev = to; apply(); } else tweenElev(to, 1.7);
+    if (opts.instant) { if (tween) tween.kill(); E.elev = to; apply(); } else tweenElev(to, EASE_DUR);
   }
 
   // rev8: eye-level orbit stays inside the hallway. The camera is clamped to the corridor interior (inside the side walls,
-  // above the floor, below the wall tops) and the look direction is kept down the corridor, so dragging can never swing
+  // above the floor, below the wall tops) so dragging can never swing
   // the view outside the walls or through the floor. As the view rises toward bird's-eye the clamp fades out smoothly,
   // and a leftover eye-level orbit offset is eased back so the continuous rise/lower path stays unbroken.
   const WALL_X = 12.5, WALL_H = 8.2, MX = 1.3, Y_MIN = .7, Y_MAX = WALL_H - .6;
@@ -99,10 +105,8 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     if (!moved) return;
     // keep the orbit pivot on the corridor axis at the current era
     controls.target.lerp(baseTarget, w);
-    // yaw: stay within about +-62 deg of looking straight down the hallway (never turn around out through the entrance or into a wall)
-    const azMax = 1.08, polMin = .62, polMax = 1.62;
-    let az = sph.theta; while (az > Math.PI) az -= 2 * Math.PI; while (az < -Math.PI) az += 2 * Math.PI;
-    sph.theta = lerp(az, clamp(az, -azMax, azMax), w);
+    // rev11: yaw is free — the camera can orbit a full 360 deg around the corridor and horsemen; only its position is kept inside the walls.
+    const polMin = .62, polMax = 1.62;
     sph.phi = lerp(sph.phi, clamp(sph.phi, polMin, polMax), w);
     off.setFromSpherical(sph);
     const np = controls.target.clone().add(off);
@@ -141,7 +145,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     // side walls: glide along the corridor to that z and drop to eye level
     if (glide) glide.kill();
     if (tween) tween.kill();
-    glide = gsap.to(E, { anchor: z, elev: 0, duration: 1.2, ease: 'power3.inOut', onUpdate: () => { apply(); syncCur(); }, onComplete: () => { glide = null; } });
+    glide = gsap.to(E, { anchor: z, elev: 0, duration: E.elev > .05 ? EASE_DUR : 1.2, ease: E.elev > .05 ? EASE : 'power3.inOut', onUpdate: () => { apply(); syncCur(); }, onComplete: () => { glide = null; } });
   }
 
   apply();
@@ -153,7 +157,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
       i = Math.max(0, Math.min(STATIONS.length - 1, i));
       cur = i; onStationChange && onStationChange(cur);
       glideAnchor(STATIONS[i].z);
-      if (E.elev > .5) tweenElev(0, 1.7);
+      if (E.elev > .5) tweenElev(0, EASE_DUR);
     },
     step(d) { this.goStation(cur + d); },
     setElev(v) { E.elev = v; apply(); },
