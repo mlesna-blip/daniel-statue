@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev7';
+import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev8';
 
 // Continuous elevation rig: one parameter elev (0 = eye level in the hallway, 1 = bird's-eye all-up timeline).
 // The camera pose is a pure function of (elev, anchorZ), so rising and lowering never cuts, snaps or jumps.
@@ -75,6 +75,45 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     if (opts.instant) { if (tween) tween.kill(); E.elev = to; apply(); } else tweenElev(to, 1.7);
   }
 
+  // rev8: eye-level orbit stays inside the hallway. The camera is clamped to the corridor interior (inside the side walls,
+  // above the floor, below the wall tops) and the look direction is kept down the corridor, so dragging can never swing
+  // the view outside the walls or through the floor. As the view rises toward bird's-eye the clamp fades out smoothly,
+  // and a leftover eye-level orbit offset is eased back so the continuous rise/lower path stays unbroken.
+  const WALL_X = 12.5, WALL_H = 8.2, MX = 1.3, Y_MIN = .7, Y_MAX = WALL_H - .6;
+  const Z_NEAR_LIM = 27, Z_FAR_LIM = Z_END - 22;
+  const EYE_FULL = .04, EYE_NONE = .34; // clamp fully applied below EYE_FULL, gone above EYE_NONE
+  const baseTarget = new THREE.Vector3(), off = new THREE.Vector3(), sph = new THREE.Spherical();
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  let dragging = false;
+  renderer.domElement.addEventListener('pointerdown', () => { dragging = true; });
+  addEventListener('pointerup', () => { dragging = false; });
+  function boundEye() {
+    const e = E.elev;
+    if (e >= EYE_NONE) return;
+    const w = 1 - smooth(clamp((e - EYE_FULL) / (EYE_NONE - EYE_FULL), 0, 1));
+    const p = poseAt(e, E.anchor);
+    baseTarget.set(p.tx, p.ty, p.tz);
+    off.copy(camera.position).sub(controls.target);
+    sph.setFromVector3(off);
+    const moved = off.lengthSq() > 1e-8 && (camera.position.distanceTo(new THREE.Vector3(p.px, p.py, p.pz)) > 1e-4 || controls.target.distanceTo(baseTarget) > 1e-4);
+    if (!moved) return;
+    // keep the orbit pivot on the corridor axis at the current era
+    controls.target.lerp(baseTarget, w);
+    // yaw: stay within about +-62 deg of looking straight down the hallway (never turn around out through the entrance or into a wall)
+    const azMax = 1.08, polMin = .62, polMax = 1.62;
+    let az = sph.theta; while (az > Math.PI) az -= 2 * Math.PI; while (az < -Math.PI) az += 2 * Math.PI;
+    sph.theta = lerp(az, clamp(az, -azMax, azMax), w);
+    sph.phi = lerp(sph.phi, clamp(sph.phi, polMin, polMax), w);
+    off.setFromSpherical(sph);
+    const np = controls.target.clone().add(off);
+    // position bounds: inside the walls, above the floor, under the wall tops, between the corridor ends
+    np.x = lerp(np.x, clamp(np.x, -WALL_X + MX, WALL_X - MX), w);
+    np.y = lerp(np.y, clamp(np.y, Y_MIN, Y_MAX), w);
+    np.z = lerp(np.z, clamp(np.z, Z_FAR_LIM, Z_NEAR_LIM), w);
+    camera.position.copy(np);
+    camera.lookAt(controls.target);
+  }
+
   // scroll wheel / trackpad: scroll up (away) rises, scroll down lowers — continuous
   renderer.domElement.addEventListener('wheel', e => {
     e.preventDefault();
@@ -121,6 +160,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     update() {
       // keep orbit disabled from drifting the continuous pose: re-apply if controls changed the camera while settled
       controls.update();
+      boundEye();
     },
     poseAt,
   };

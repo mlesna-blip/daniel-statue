@@ -35,9 +35,12 @@ button { -webkit-tap-highlight-color: transparent; }
   background-color: rgba(22,14,9,.86); background-image: var(--clay-noise), linear-gradient(180deg, rgba(52,34,22,.92), rgba(22,14,9,.9)); background-size: 160px 160px, 100% 100%;
   box-shadow: inset 0 0 0 1px rgba(232,194,122,.16), inset 0 0 26px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,220,170,.07), 0 18px 40px rgba(0,0,0,.6); border-radius: 6px 9px 5px 8px / 8px 5px 9px 6px; scrollbar-width: thin; scrollbar-color: rgba(232,194,122,.35) transparent; }
 .card.on { opacity: 1; transform: none; pointer-events: auto; }
-.card::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(232, 194, 122, .12); pointer-events: none; }
+.card::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(232, 194, 122, .12); pointer-events: none; z-index: 1; }
 .card .x { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; padding: 0 !important; border-radius: 50%; display: grid; place-items: center; font-size: 12px !important; z-index: 2; }
-.c-era { font-family: Cinzel, 'Cormorant SC', serif; font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); padding-right: 30px; white-space: nowrap; }
+/* card eyebrow / date / refs wrap onto a second line inside the inner gold frame instead of running past it */
+.c-era { font-family: Cinzel, 'Cormorant SC', serif; font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); padding-right: 30px; }
+.card .c-era, .card .c-date, .card .refs, .card .c-title { white-space: normal; max-width: 100%; overflow-wrap: break-word; word-wrap: break-word; hyphens: manual; line-height: 1.55; }
+.card .c-date, .card .refs { padding-right: 4px; }
 .c-date { font-family: Cinzel, 'Cormorant SC', serif; font-size: 13px; letter-spacing: .2em; margin-top: 10px; color: var(--dim); }
 .c-title { font-family: Cinzel, 'Cormorant SC', serif; font-weight: 700; font-size: 25px; letter-spacing: .05em; margin: 4px 0 0; line-height: 1.15; }
 .rule { height: 1px; margin: 12px 0; background: linear-gradient(90deg, var(--line), transparent); }
@@ -131,3 +134,35 @@ body.bird .bird-legend { display: flex; }
 .rule::before { left: 0; }
 .rule::after { right: 0; }
 @media (max-width: 820px) { .card { width: auto; padding: 54px 20px 18px; transform: translateY(18px); } }
+
+
+/* rev8: bottom-left controls, same clay cluster as Daniel 2 Prophecy (#vctrl: ◂ · play · ▸ · narration · language) */
+#vctrl.rv { left: 30px; bottom: calc(30px + var(--sab)); flex-wrap: nowrap; align-items: center; gap: 10px; }
+#vctrl .pm-ppw { position: relative; display: inline-flex; }
+#vctrl .pm-pp { position: relative; width: 58px; height: 58px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: inherit; background: var(--clay-pits), var(--clay-noise), var(--clay); background-size: 90px 90px, 160px 160px, 100% 100%;
+  box-shadow: inset 0 2px 0 rgba(255,226,186,.38), inset 0 -5px 9px rgba(40,18,6,.6), 0 5px 16px rgba(0,0,0,.75); transition: background .35s, box-shadow .35s; }
+#vctrl .pm-pp svg { width: 100%; height: 100%; overflow: visible; } #vctrl .pm-pp .ring { display: none; }
+#vctrl .pm-pp .i-play, #vctrl .pm-pp .i-pause rect { fill: #22130a; stroke: none; } #vctrl .pm-pp .i-pause { display: none; }
+#vctrl .pm-pp.on .i-play { display: none; } #vctrl .pm-pp.on .i-pause { display: block; }
+#vctrl .pm-pp.on { background: radial-gradient(circle at 35% 30%,#ffe6ad,#e8c27a 55%,#b88a45); box-shadow: 0 0 0 2px #ffe2a6, 0 0 22px rgba(255,170,70,.75), 0 5px 16px rgba(0,0,0,.7); }
+#vctrl .pm-pp:not(.on)::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; border: 2.5px solid rgba(240,206,140,0); animation: rvbreath 2s ease-out infinite; }
+@keyframes rvbreath { 0% { border-color: rgba(240,206,140,.75); transform: scale(1); } 100% { border-color: rgba(240,206,140,0); transform: scale(1.28); } }
+#vctrl .pm-state { position: absolute; left: 50%; transform: translateX(-50%); bottom: -21px; width: auto; white-space: nowrap; text-align: center; font: 400 10.5px Cinzel, 'Cormorant SC', serif; letter-spacing: .14em; text-transform: uppercase; color: #e8c27a; pointer-events: none; }
+#vctrl .pm-pv { position: relative; width: 36px !important; height: 36px !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; cursor: pointer; color: #22130a !important; background: var(--clay-pits), var(--clay-noise), var(--clay) !important; background-size: 90px 90px, 160px 160px, 100% 100% !important; box-shadow: inset 0 2px 0 rgba(255,226,186,.38), inset 0 -4px 7px rgba(40,18,6,.6), 0 4px 12px rgba(0,0,0,.75) !important; backdrop-filter: none !important; opacity: 1 !important; display: inline-flex; align-items: center; justify-content: center; }
+#vctrl .pm-pv:hover { filter: brightness(1.12); }
+#vctrl .pm-pv svg { width: 20px; height: 20px; fill: none; stroke: #22130a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#vctrl .pm-pv:disabled { opacity: .3 !important; pointer-events: none; filter: none; }
+#vctrl .dd-b { border-radius: 12px 9px 13px 8px / 9px 13px 8px 12px !important; clip-path: polygon(0 6%, 3% 0, 40% 1.5%, 70% 0, 97% 2%, 100% 12%, 99.2% 60%, 100% 92%, 96% 100%, 55% 98.5%, 22% 100%, 2% 98%, 0 85%, .8% 40%); }
+#vctrl .dd.off .dd-v, #vctrl .dd.off .dd-b svg:not(.cr) { opacity: .6; }
+#vctrl .dd-narr .dd-m { min-width: 150px; }
+@media (max-width: 820px) {
+  #vctrl.rv { left: 10px; bottom: calc(10px + var(--sab)); gap: 6px; }
+  #vctrl .pm-pp { width: 46px; height: 46px; } #vctrl .pm-state { display: none; }
+  #vctrl .pm-pv { width: 32px !important; height: 32px !important; }
+  #vctrl .dd-b { height: 36px; padding: 0 8px; }
+  .progress { bottom: calc(70px + var(--sab)); }
+}
+
+/* rev8: keep the centred era progress clear of the new bottom-left control cluster on wide screens */
+@media (min-width: 821px) { .progress { left: calc(50% + 120px); width: min(760px, calc(100vw - 800px)); } }
+@media (min-width: 821px) and (max-width: 1280px) { .progress { left: calc(50% + 150px); width: calc(100vw - 620px); } }

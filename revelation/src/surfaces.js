@@ -129,7 +129,10 @@ export function polishedMaps() {
 }
 
 // Daniel 2 starry sky (merged/src/scene.js skyVert/skyFrag), same noise, Milky Way band and star layers.
-export const skyVert = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
+export const skyVert = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`
+// rev8: rotates the star field so the Milky Way band arcs across the sky straight ahead down the corridor (-Z),
+// rising from the left horizon, cresting high in the forward view and falling toward the right.
+export const SKY_ROT = [-0.62, 0.0, 0.36]; // Euler XYZ radians applied to the sampling direction;
 export const skyFrag = `
 uniform float uTime; uniform float uGain; varying vec3 vDir;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
@@ -138,18 +141,81 @@ float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 float fbm3(vec3 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*n3(p); p=p*2.07+vec3(1.7,9.2,3.1); a*=.5; } return v; }
 float stars(vec3 d, float sc, float th){ vec3 p = d*sc; vec3 i = floor(p); vec3 f = fract(p) - .5; float r = h3(i); if (r < th) return 0.;
   vec3 o = vec3(h3(i+1.3), h3(i+2.7), h3(i+5.1)) - .5; float dd = length(f - o*.6); return smoothstep(.09, 0., dd) * (r - th) / (1. - th); }
+uniform mat3 uRot;
 void main(){
-  vec3 d = normalize(vDir); float h = d.y;
+  vec3 dw = normalize(vDir); float h = dw.y;
+  vec3 d = uRot * dw;
   vec3 col = mix(vec3(.0015,.0011,.0009), vec3(.004,.0038,.0042), smoothstep(.0,.4,h));
   float v = fbm3(d*3.2 + vec3(uTime*.004, 0., uTime*.002));
-  col += vec3(.007,.006,.007) * smoothstep(.5,.85,v) * smoothstep(.05,.35,h) * (1. - smoothstep(.75,1.,h)*.5);
-  vec3 bn = normalize(vec3(.55, .35, .76)); float bd = dot(d, bn);
+  col += vec3(.010,.009,.010) * smoothstep(.5,.85,v) * smoothstep(.05,.35,h) * (1. - smoothstep(.75,1.,h)*.5);
+  vec3 bn = normalize(vec3(.10, .30, .95)); float bd = dot(d, bn); // band plane tilted so it spans the forward sky
   float band = exp(-bd*bd*18.); float dust = fbm3(d*7.) ; float core = exp(-bd*bd*70.);
   float mw = band * (.55 + .6*fbm3(d*4.3 + 7.)) * (1. - .75*smoothstep(.45,.7,dust)*core);
-  float up = smoothstep(.08, .5, h);
-  col += vec3(.020,.017,.016) * mw * up + vec3(.028,.020,.014) * core * smoothstep(.5,.8,fbm3(d*9.+3.)) * up;
-  float s = stars(d, 260., .965) * (.35 + .9*band) + stars(d, 90., .985) * 1.6;
-  col += vec3(.75,.7,.62) * s * .16 * up;
+  float up = smoothstep(-.04, .2, h); // rev8: stars and the band reach down to the corridor horizon
+  col += vec3(.062,.054,.050) * mw * up + vec3(.070,.054,.038) * core * smoothstep(.5,.8,fbm3(d*9.+3.)) * up;
+  float s = stars(d, 260., .955) * (.45 + 1.1*band) + stars(d, 90., .982) * 1.8;
+  float cr = stars(d, 150., .988);
+  col += vec3(.80,.76,.70) * s * .70 * up + vec3(1.,.94,.84) * cr * .9 * up; // rev8: denser, crisper, brighter stars
   col *= smoothstep(-.2, .0, h) * .85 + .15;
   gl_FragColor = vec4(col * uGain, 1.);
 }`;
+
+// ---------- rev8: side-aisle stone plates — rough Surface 1 stone laid as plates that sit tightly together,
+// separated by narrow but deep, dark recessed gaps (tile = 1024 px covering 8 x 8 world units).
+export function sidePlateMaps() {
+  const S = 1024, U = 8, ppu = S / U, [c, x] = cnv(S), [hc, hx] = cnv(S); const R = lcg(77);
+  const rr = (a, b) => a + R() * (b - a);
+  // rough Surface 1 stone as the plate face (same noise + cracks as roughStoneMaps)
+  const s1 = roughStoneMaps();
+  x.drawImage(s1.map.image, 0, 0, S, S);
+  noiseLayer(x, S, S, 11, .18, 'multiply');
+  // deep gap bed: almost black
+  const gap = document.createElement('canvas'); gap.width = gap.height = S;
+  // plate layout: irregular running-bond plates ~1.9 x 1.25 units, gaps ~0.11 units
+  const G = .11 * ppu;
+  hx.fillStyle = g(8); hx.fillRect(0, 0, S, S);
+  const rows = 6, rh = S / rows; // 1.333 units per row
+  const plates = [];
+  for (let row = 0; row < rows; row++) {
+    const y0 = row * rh; let xx = -((row * 0.37) % 1) * 2.2 * ppu - ppu;
+    while (xx < S + ppu) {
+      const w = rr(1.55, 2.35) * ppu;
+      plates.push([xx, y0, w, rh, rr(-1, 1)]);
+      xx += w;
+    }
+  }
+  // draw plates into a mask; plates drawn 3x3 wrapped so the tile repeats seamlessly
+  const tone = [.92, 1.0, .86, 1.05, .96];
+  for (const [px, py, w, h, t] of plates) for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+    const x0 = px + G / 2 + ox, y0 = py + G / 2 + oy, pw = w - G, ph = h - G;
+    const k = tone[Math.floor(R() * tone.length)];
+    // plate height: high plateau, slightly uneven top
+    hx.fillStyle = g(205 + t * 14); hx.fillRect(x0, y0, pw, ph);
+    // subtle worn edges: lighter rim just inside the edge
+    hx.strokeStyle = g(232); hx.lineWidth = 2; hx.strokeRect(x0 + 2, y0 + 2, pw - 4, ph - 4);
+    void k;
+  }
+  // bevel: blur height a little so plate edges slope down into the gap, then a wider blur for gap AO
+  const [hb, hbx] = cnv(S); hbx.filter = 'blur(2.2px)'; hbx.drawImage(hc, 0, 0); hbx.filter = 'none';
+  const [wb, wbx] = cnv(S); wbx.filter = 'blur(9px)'; wbx.drawImage(hc, 0, 0); wbx.filter = 'none';
+  noiseLayer(hbx, S, S, 3, .16); noiseLayer(hbx, S, S, 14, .12);
+  for (let i = 0; i < 30; i++) { const px = R() * S, py = R() * S; hbx.strokeStyle = g(90); hbx.lineWidth = 1.8; crackPath(hbx, px, py, 30 + R() * 90, R() * 6.3, R); }
+  const hd = hbx.getImageData(0, 0, S, S).data, wd = wbx.getImageData(0, 0, S, S).data;
+  const ai = x.getImageData(0, 0, S, S); const ad = ai.data;
+  const [nc, nx] = cnv(S), [rc, rx] = cnv(S); const ni = nx.createImageData(S, S), ri = rx.createImageData(S, S);
+  const hv = (xx, yy) => hd[(((yy + S) % S) * S + ((xx + S) % S)) * 4] / 255;
+  for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
+    const i = (yy * S + xx) * 4;
+    const dx = (hv(xx + 1, yy) - hv(xx - 1, yy)) * 4.2, dy = (hv(xx, yy + 1) - hv(xx, yy - 1)) * 4.2; const l = Math.hypot(dx, dy, 1);
+    ni.data[i] = (-dx / l * .5 + .5) * 255; ni.data[i + 1] = (dy / l * .5 + .5) * 255; ni.data[i + 2] = (1 / l * .5 + .5) * 255; ni.data[i + 3] = 255;
+    const hgt = hd[i] / 255;
+    const gapK = Math.min(1, Math.max(0, (hgt - .06) / .62));           // 0 in the deep gap, 1 on the plate face
+    const ao = .5 + .5 * Math.min(1, wd[i] / 170);
+    const m = (.07 + .93 * gapK * gapK) * ao;                           // gaps go very dark
+    ad[i] = ad[i] * m * 1.02; ad[i + 1] = ad[i + 1] * m; ad[i + 2] = ad[i + 2] * m * .98;
+    const r = gapK < .5 ? .98 : .9; ri.data[i] = ri.data[i + 1] = ri.data[i + 2] = r * 255; ri.data[i + 3] = 255;
+  }
+  x.putImageData(ai, 0, 0); nx.putImageData(ni, 0, 0); rx.putImageData(ri, 0, 0);
+  void gap;
+  return { map: tex(c, 1, 1, true), normalMap: tex(nc), roughnessMap: tex(rc), unitsPerTile: U };
+}

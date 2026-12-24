@@ -1,17 +1,18 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261224rev7';
-import { createScene } from './scene.js?v=20261224rev7';
-import { createCameraRig } from './camera.js?v=20261224rev7';
-import { createUI } from './ui.js?v=20261224rev7';
-import { loadFirstHorseman } from './horseman.js?v=20261224rev7';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev7';
+import { pickLang, installI18n } from './i18n.js?v=20261224rev8';
+import { createScene } from './scene.js?v=20261224rev8';
+import { createCameraRig } from './camera.js?v=20261224rev8';
+import { createUI } from './ui.js?v=20261224rev8';
+import { loadFirstHorseman } from './horseman.js?v=20261224rev8';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev8';
 
 const params = new URLSearchParams(location.search);
-// English-only for now (language files stay in data/i18n for later): ignore ?lang and any saved choice.
-const ENGLISH_ONLY = true;
-const LANG = ENGLISH_ONLY ? 'en' : pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
+// rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
+// switcher) or a choice previously made on this site (rev-lang) changes it; Daniel 2's saved language is not inherited.
+const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
+window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev7`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev8`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -50,13 +51,17 @@ function openPick(p) {
   if (p.type === 'station') ui.openStation(p.id); else if (p.type === 'church') ui.openChurch(p.id); else if (p.type === 'ring') ui.openRing(p.id);
 }
 
+let tour = null; // assigned below (guided Play tour)
+const userNav = () => { if (tour && tour.playing) tour.pause(); };
 ui = createUI({
   LANG,
-  onMode: m => setMode(m),
-  onStation: i => { rig.goStation(i); ui.openStation(STATIONS[i].id); },
-  onStep: d => { const i = Math.max(0, Math.min(STATIONS.length - 1, rig.cur + d)); rig.goStation(i); if (ui.openPick && ui.openPick.type !== 'church') ui.openStation(STATIONS[i].id); },
+  onMode: m => { userNav(); setMode(m); },
+  onStation: i => { userNav(); rig.goStation(i); ui.openStation(STATIONS[i].id); },
+  onStep: d => { userNav(); const i = Math.max(0, Math.min(STATIONS.length - 1, rig.cur + d)); rig.goStation(i); if (ui.openPick && ui.openPick.type !== 'church') ui.openStation(STATIONS[i].id); },
   onChurch: id => openPick({ type: 'church', id }),
   onRing: id => ui.openRing(id),
+  onPlay: () => tour && tour.toggle(),
+  onNarrator: on => tour && tour.setNarrator(on),
 });
 rig = createCameraRig({ world, onStationChange: i => ui.setStation(i) });
 
@@ -78,8 +83,10 @@ canvas.addEventListener('pointerup', e => {
 });
 
 addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight') rig.step(1);
-  else if (e.key === 'ArrowLeft') rig.step(-1);
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') { userNav(); rig.step(1); }
+  else if (e.key === 'ArrowLeft') { userNav(); rig.step(-1); }
+  else if (e.key === ' ') { if (e.target && e.target.closest && e.target.closest('button, a')) return; e.preventDefault(); tour && tour.toggle(); }
   else if (e.key === 'Escape') ui.close();
   else if (e.key.toLowerCase() === 'b') setMode(rig.mode === 'bird' ? 'eye' : 'bird');
 });
@@ -88,10 +95,85 @@ addEventListener('keydown', e => {
 let tx0 = null, ty0 = null;
 canvas.addEventListener('touchstart', e => { if (e.touches.length === 1) { tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; } }, { passive: true });
 canvas.addEventListener('touchend', e => { if (tx0 == null) return; const t = e.changedTouches[0]; const dx = t.clientX - tx0, dy = t.clientY - ty0; tx0 = null;
-  if (rig.mode === 'eye' && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) rig.step(dx < 0 ? 1 : -1); }, { passive: true });
+  if (rig.mode === 'eye' && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) { userNav(); rig.step(dx < 0 ? 1 : -1); } }, { passive: true });
 
 if (dict) installI18n(dict);
 world.redrawLabels();
+
+// ---------------------------------------------------------------- rev8: guided Play tour + narrator
+const synth = (() => { try { return window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null; } catch (e) { return null; } })();
+const SPEECH_LANG = { en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR' };
+let narrOn = false, speakSeq = 0;
+function narrationText(i) {
+  const s = STATIONS[i]; if (!s) return '';
+  return [s.name, s.date, s.verse, s.note, s.hist].filter(Boolean).map(x => T(x)).join('. ').replace(/\.\./g, '.');
+}
+function stopSpeech() { speakSeq++; try { synth && synth.cancel(); } catch (e) { } }
+function speak(text, done) {
+  const seq = ++speakSeq;
+  if (!synth || !text) { done && setTimeout(() => seq === speakSeq && done(), 0); return false; }
+  try {
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = SPEECH_LANG[LANG] || 'en-US'; u.rate = .96;
+    const vs = synth.getVoices ? synth.getVoices() : []; const v = vs.find(v => v.lang === u.lang) || vs.find(v => v.lang && v.lang.startsWith(LANG)); if (v) u.voice = v;
+    let finished = false; const fin = () => { if (finished) return; finished = true; if (seq === speakSeq && done) done(); };
+    u.onend = fin; u.onerror = fin;
+    synth.speak(u);
+    // safety: some browsers never fire onend; estimate from length
+    setTimeout(fin, Math.max(6000, text.length * 75));
+    return true;
+  } catch (e) { done && setTimeout(() => seq === speakSeq && done(), 0); return false; }
+}
+{
+  const DWELL = 6500, GLIDE_WAIT = 1700;
+  let playing = false, timer = 0, token = 0;
+  const clear = () => { clearTimeout(timer); timer = 0; token++; };
+  function schedule(i, my) {
+    const advance = () => {
+      if (!playing || my !== token) return;
+      if (i >= STATIONS.length - 1) { pause(); return; }
+      const n = i + 1; rig.goStation(n); ui.openStation(STATIONS[n].id);
+      timer = setTimeout(() => visit(n), GLIDE_WAIT);
+    };
+    if (narrOn && synth) speak(narrationText(i), () => { timer = setTimeout(advance, 900); });
+    else timer = setTimeout(advance, DWELL);
+  }
+  function visit(i) { if (!playing) return; const my = ++token; schedule(i, my); }
+  function play() {
+    if (playing) return;
+    playing = true; ui.setPlaying(true);
+    let i = rig.cur;
+    if (i >= STATIONS.length - 1) { i = 0; rig.goStation(0); }
+    if (rig.elev > .05) rig.setMode('eye');
+    ui.openStation(STATIONS[i].id);
+    timer = setTimeout(() => visit(i), rig.elev > .05 ? 1900 : 300);
+  }
+  function pause() { if (!playing) return; playing = false; clear(); ui.setPlaying(false); if (narrOn) stopSpeech(); }
+  tour = {
+    get playing() { return playing; },
+    play, pause,
+    toggle() { playing ? pause() : play(); },
+    setNarrator(on) {
+      narrOn = !!on;
+      if (!narrOn) { stopSpeech(); return; }
+      const p = ui.openPick;
+      if (playing) { clear(); visit(rig.cur); }
+      else if (p && p.type === 'station') speak(narrationText(STATIONS.findIndex(s => s.id === p.id)));
+      else speak(narrationText(rig.cur));
+    },
+  };
+  // narrate a card the visitor opens by hand while the narrator is on (and the tour is not running)
+  const wrap = (fn, getIdx) => (...a) => { const r = fn(...a); if (narrOn && !playing) { const i = getIdx(...a); if (i >= 0) speak(narrationText(i)); } return r; };
+  ui.openStation = wrap(ui.openStation.bind(ui), id => STATIONS.findIndex(s => s.id === id));
+  const oc = ui.openChurch.bind(ui); ui.openChurch = id => { const r = oc(id); if (narrOn && !playing) { const c = CHURCHES.find(x => x.id === id); if (c) speak([c.name, c.date, c.verse, c.note].filter(Boolean).map(x => T(x)).join('. ')); } return r; };
+  const cl = ui.close.bind(ui); ui.close = () => { if (narrOn && !playing) stopSpeech(); return cl(); };
+  // clicking a church/horseman/era in the scene is manual navigation
+  let navDown = null;
+  canvas.addEventListener('pointerdown', e => { navDown = { x: e.clientX, y: e.clientY }; }, { capture: true });
+  canvas.addEventListener('pointerup', e => { if (navDown && Math.hypot(e.clientX - navDown.x, e.clientY - navDown.y) <= 7) userNav(); navDown = null; }, { capture: true });
+  addEventListener('pagehide', stopSpeech);
+  window.__tour = tour;
+}
 
 // deep links for review: ?view=bird, ?elev=0.5, ?station=era4 (legacy ids: seals -> era1, sanctuary -> era6, jerusalem -> era7), ?card=ephesus
 const LEGACY = { churches: 'era1', seals: 'era1', trumpets: 'era3', beasts: 'era4', sanctuary: 'era6', jerusalem: 'era7' };

@@ -182,5 +182,20 @@
  "Daniel 2:44": "Daniel 2:44",
  "Close": "Cerrar",
  "HISTORIANS": "HISTORIADORES",
- "Language": "Idioma"
+ "Language": "Idioma",
+ "Previous era": "Era anterior",
+ "Next era": "Era siguiente",
+ "‹ Previous era": "‹ Era anterior",
+ "Next era ›": "Era siguiente ›",
+ "Play": "Reproducir",
+ "Pause": "Pausa",
+ "Play (Space)": "Reproducir (espacio)",
+ "Pause (Space)": "Pausa (espacio)",
+ "Playing": "Reproduciendo",
+ "Paused": "En pausa",
+ "Narration": "Narración",
+ "Narrator": "Narrador",
+ "Off": "Apagado",
+ "Previous era (←/→)": "Era anterior (←/→)",
+ "Next era (←/→)": "Era siguiente (←/→)"
 }

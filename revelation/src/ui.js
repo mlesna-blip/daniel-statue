@@ -1,5 +1,5 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev7';
-import { LANGS } from './i18n.js?v=20261224rev7';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev8';
+import { LANGS } from './i18n.js?v=20261224rev8';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7,9 +7,10 @@ const $ = h => { const t = document.createElement('template'); t.innerHTML = h.t
 const ICON = {
   lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg>',
   caret: '<svg class="cr" viewBox="0 0 10 10"><path d="M2 6.5 5 3.5 8 6.5"/></svg>',
+  narr: '<svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
 };
 
-export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) {
+export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, onPlay, onNarrator }) {
   const root = $(`<div id="ui">
     <header class="title"><div class="eyebrow">The Revelation of Jesus Christ</div><h1>The Revelation Timeline</h1><div class="sub">Revelation 1 : 1 – 3</div></header>
     <nav class="modes">
@@ -32,17 +33,30 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
   document.body.appendChild(root);
   const q = s => root.querySelector(s);
 
-  // language dropdown, same clay control as Daniel 2 (bottom-left)
-  const ENGLISH_ONLY = true; // hide the language switcher until translations resume
-  if (!ENGLISH_ONLY) {
-  const vctrl = $(`<div id="vctrl"></div>`); document.body.appendChild(vctrl);
-  const dd = $(`<div class="dd dd-lang"><button class="dd-b clayc" title="Language" aria-haspopup="listbox">${ICON.lang}<span class="dd-v">${LANG.toUpperCase()}</span>${ICON.caret}</button><ul class="dd-m" role="listbox">${Object.entries(LANGS).map(([k, n]) => `<li role="option" data-k="${k}" class="${k === LANG ? 'on' : ''}">${n}</li>`).join('')}</ul></div>`);
-  vctrl.appendChild(dd);
-  dd.querySelector('.dd-b').addEventListener('click', e => { e.stopPropagation(); dd.classList.toggle('open'); });
-  dd.querySelector('.dd-m').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const k = li.dataset.k; if (k === LANG) { dd.classList.remove('open'); return; }
-    try { localStorage.setItem('dan2-lang', k); } catch (e) { } const u = new URL(location.href); u.searchParams.set('lang', k); location.href = u.toString(); });
-  document.addEventListener('pointerdown', e => { if (!e.target.closest('.dd')) dd.classList.remove('open'); });
+  // rev8: bottom-left control cluster, same layout and clay styling as Daniel 2 Prophecy (merged/src/podium-live.js + v10.js):
+  // previous · play/pause · next · narration · language
+  const vctrl = $(`<div id="vctrl" class="rv"></div>`); document.body.appendChild(vctrl);
+  const mkPv = dir => $(`<button type="button" class="pv pm-pv" data-a="${dir}" title="${dir === 'prev' ? 'Previous era' : 'Next era'} (←/→)" aria-label="${dir === 'prev' ? 'Previous era' : 'Next era'}">${dir === 'prev' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>'}</button>`);
+  const prevB = mkPv('prev'), nextB = mkPv('next');
+  const ppWrap = $(`<span class="pm-ppw"><button class="pp pm-pp" data-a="play" title="Play (Space)" aria-label="Play"><svg viewBox="0 0 40 40"><circle class="ring" cx="20" cy="20" r="18.5"/><path class="i-play" d="M16 12.5 L28 20 L16 27.5Z"/><g class="i-pause"><rect x="14" y="12.5" width="4" height="15" rx="1"/><rect x="22" y="12.5" width="4" height="15" rx="1"/></g></svg></button><div class="pp-state pm-state">Paused</div></span>`);
+  const playB = ppWrap.querySelector('.pm-pp'), ppState = ppWrap.querySelector('.pm-state');
+  function dropdown(cls, icon, items, cur, pick, title) {
+    const el = $(`<div class="dd ${cls}"><button class="dd-b clayc" title="${esc(title)}" aria-label="${esc(title)}" aria-haspopup="listbox">${icon}<span class="dd-v"></span>${ICON.caret}</button><ul class="dd-m" role="listbox"></ul></div>`);
+    const render = () => { const c = cur(), it = items(); const f = it.find(x => x[0] === c) || it[0]; el.querySelector('.dd-v').textContent = f[2] || f[1]; el.querySelector('.dd-m').innerHTML = it.map(([k, n]) => `<li role="option" data-k="${esc(k)}" class="${k === c ? 'on' : ''}">${esc(n)}</li>`).join(''); el.classList.toggle('off', c === 'off'); };
+    el.querySelector('.dd-b').addEventListener('click', e => { e.stopPropagation(); vctrl.querySelectorAll('.dd.open').forEach(d => d !== el && d.classList.remove('open')); render(); el.classList.toggle('open'); });
+    el.querySelector('.dd-m').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; e.stopPropagation(); el.classList.remove('open'); pick(li.dataset.k); render(); });
+    render(); el.render = render; return el;
   }
+  let narrOn = false;
+  const narrDD = dropdown('dd-narr', ICON.narr, () => [['off', 'Off'], ['on', 'Narrator']], () => (narrOn ? 'on' : 'off'), k => { narrOn = k === 'on'; onNarrator && onNarrator(narrOn); }, 'Narration');
+  const langDD = dropdown('dd-lang', ICON.lang, () => Object.entries(LANGS).map(([k, n]) => [k, n, k.toUpperCase()]), () => LANG, k => {
+    if (k === LANG) return; try { localStorage.setItem('rev-lang', k); } catch (e) { } const u = new URL(location.href); u.searchParams.set('lang', k); location.href = u.toString();
+  }, 'Language');
+  vctrl.append(prevB, ppWrap, nextB, narrDD, langDD);
+  prevB.addEventListener('click', () => onStep(-1));
+  nextB.addEventListener('click', () => onStep(1));
+  playB.addEventListener('click', () => onPlay && onPlay());
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.dd')) vctrl.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
   document.documentElement.lang = LANG;
 
   root.addEventListener('click', e => {
@@ -98,6 +112,8 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
 
   return {
     root, openStation, openChurch, openRing, close, setHover, toast,
+    setPlaying(on) { playB.classList.toggle('on', !!on); playB.title = on ? 'Pause (Space)' : 'Play (Space)'; playB.setAttribute('aria-label', on ? 'Pause' : 'Play'); ppState.textContent = on ? 'Playing' : 'Paused'; },
+    get narrOn() { return narrOn; },
     get openPick() { return openPick; },
     setMode(mode) {
       root.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
@@ -107,6 +123,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
       root.querySelectorAll('.st').forEach((m, k) => { m.classList.toggle('on', k <= i); m.classList.toggle('cur', k === i); });
       q('.track .fill').style.width = ((i + .5) / STATIONS.length * 100) + '%';
       q('.prev').disabled = i <= 0; q('.next').disabled = i >= STATIONS.length - 1;
+      prevB.disabled = i <= 0; nextB.disabled = i >= STATIONS.length - 1;
     },
   };
 }

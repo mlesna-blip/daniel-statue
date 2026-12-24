@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev7';
-import { mountChurchBays } from './churchbays.js?v=20261224rev7';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev8';
+import { mountChurchBays } from './churchbays.js?v=20261224rev8';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, skyVert, skyFrag } from './surfaces.js?v=20261224rev7';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev8';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -42,7 +42,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030202); scene.fog = new THREE.FogExp2(0x050302, 0.0115);
-  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uGain: { value: 8.0 } } });
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uGain: { value: 9.5 }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(820, 64, 48), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900);
 
@@ -69,13 +69,13 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const s1 = roughStoneMaps(); [s1.map, s1.normalMap, s1.roughnessMap].forEach(t => t.repeat.set(90 / 7, (LEN + 40) / 7));
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, LEN + 40), new THREE.MeshStandardMaterial({ map: s1.map, normalMap: s1.normalMap, roughnessMap: s1.roughnessMap, color: 0x6e6258, roughness: 1, metalness: .05 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZMID - 10); floor.receiveShadow = true; scene.add(floor);
-  // Surface 2 (beveled square-ish pavers): the side aisles between the central runner and the walls
-  const s2 = paverMaps();
+  // rev8: side aisles are tight rough Surface 1 stone plates with deep dark gaps (was Surface 2 beveled pavers)
+  const s2 = sidePlateMaps();
   const aisleW = WALL_X - 4.8, aisleL = LEN + 30;
   for (const sd of [-1, 1]) {
     const m2 = s2.map.clone(), n2 = s2.normalMap.clone(), r2 = s2.roughnessMap.clone();
     [m2, n2, r2].forEach(t => { t.repeat.set(aisleW / 8, aisleL / 8); t.needsUpdate = true; });
-    const aisle = new THREE.Mesh(new THREE.PlaneGeometry(aisleW, aisleL), new THREE.MeshStandardMaterial({ map: m2, normalMap: n2, roughnessMap: r2, color: 0xa39a92, roughness: 1, metalness: .02 }));
+    const aisle = new THREE.Mesh(new THREE.PlaneGeometry(aisleW, aisleL), new THREE.MeshStandardMaterial({ map: m2, normalMap: n2, normalScale: new THREE.Vector2(1.35, 1.35), roughnessMap: r2, color: 0x9c9084, roughness: 1, metalness: .02 }));
     aisle.rotation.x = -Math.PI / 2; aisle.position.set(sd * (4.8 + aisleW / 2), 0.004, ZMID - 8); aisle.receiveShadow = true; scene.add(aisle);
   }
   // Surface 3 (dark polished speckled stone): the central hero runner under the horsemen and hero stations,
