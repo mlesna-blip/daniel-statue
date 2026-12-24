@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev9';
-import { mountChurchBays } from './churchbays.js?v=20261224rev9';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev10';
+import { mountChurchBays } from './churchbays.js?v=20261224rev10';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev9';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev10';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -201,6 +201,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   // ---------------------------------------------------------------- era centrepieces (X = 0)
   const stations = [];
   let horsemanAnchor = null;
+  const horsemanAnchors = {}; // rev10: 'white' (Era I), 'red' (Era II), 'black' (Era III), each dead centre on the floor
   const animated = [];
   function pedestal(r = 2.3, h = 1.0) {
     const g = new THREE.Group();
@@ -269,7 +270,11 @@ export function createScene({ canvas, T, onPick, onHover }) {
     if (st.centerpiece === 'white') {
       // no plinth/platform under the First Horseman: it stands directly on the corridor floor
       horsemanAnchor = { grp, x: 0, z: 0, top: 0, pick, stationZ: st.z };
-    } else if (['red', 'black', 'pale'].includes(st.centerpiece)) {
+      horsemanAnchors.white = horsemanAnchor;
+    } else if (['red', 'black'].includes(st.centerpiece)) {
+      // rev10: Red (Era II) and Black (Era III) Horsemen stand directly on the corridor floor like the First Horseman: no plinth, no placeholder figure, no floor seal disc/tag
+      horsemanAnchors[st.centerpiece] = { grp, x: 0, z: 0, top: 0, pick, stationZ: st.z };
+    } else if (st.centerpiece === 'pale') {
       const p = heroPlinth(5.4, 4.2, .6); grp.add(p);
       const col = { red: 0xb8412f, black: 0x3a3530, pale: 0x9aa07a }[st.centerpiece];
       const fig = horsePlaceholder(); fig.position.y = p.userData.top; grp.add(fig);
@@ -439,5 +444,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
   setElevation(0);
 
-  return { reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
+  return { reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, get horsemanAnchors() { return horsemanAnchors; }, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
 }

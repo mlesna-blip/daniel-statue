@@ -4,8 +4,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // First Horseman (white horse, Revelation 6:2) dead centre of Era I (Ephesus, AD 31–100), standing directly on the corridor floor.
 // Two seamless idle clips alternate: Idle_Poise x2 -> Idle_Survey x1 -> Idle_Poise x2 ... with 0.6 s cross-fades.
-export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 7.691, fade = 0.6 } = {}) {
-  const a = world.horsemanAnchor;
+export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 7.691, fade = 0.6, anchor = null, label = 'First Horseman', debugKey = '__horseman' } = {}) {
+  const a = anchor || world.horsemanAnchor;
   const state = { loaded: false, clip: null, error: null };
   if (!a) { state.error = 'no anchor'; return { state, update() {} }; }
 
@@ -53,8 +53,17 @@ export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', 
       }
     });
     state.loaded = true; state.clips = gltf.animations.map(c => `${c.name} ${c.duration.toFixed(2)}s`);
-    window.__horseman = { state, holder, root, mixer };
-  }, undefined, err => { state.error = String(err && err.message || err); console.error('First Horseman GLB failed to load', err); });
+    window[debugKey] = { state, holder, root, mixer };
+  }, undefined, err => { state.error = String(err && err.message || err); console.error(label + ' GLB failed to load', err); });
 
   return { state, holder, update(dt) { if (mixer) mixer.update(dt); } };
+}
+
+// rev10: Second (red, Era II Smyrna) and Third (black, Era III Pergamum) Horsemen, mounted exactly like the First Horseman.
+export function loadEraHorsemen(world, opts = {}) {
+  const A = world.horsemanAnchors || {};
+  return {
+    red: loadFirstHorseman(world, { ...opts, url: 'models/horseman-2-red.glb', anchor: A.red || null, label: 'Red Horseman', debugKey: '__horsemanRed' }),
+    black: loadFirstHorseman(world, { ...opts, url: 'models/horseman-3-black.glb', anchor: A.black || null, label: 'Black Horseman', debugKey: '__horsemanBlack' }),
+  };
 }
