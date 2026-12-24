@@ -53,6 +53,13 @@ export function createPresenter({ director, history, statue, v7 }) {
       steps.forEach(st => { if (st.sec === 'legs' && !st.cleave) st.extra = PR.legs_extra; if (st.stone) st.extra = PR.stone_extra; });
     } }
 
+  // eve29: Prophecy timeline main stops follow the statue slides; › turns the Prophecy drum to the next stop (same as clicking its chip)
+  { const NOWY = window.__pmNow || Math.max(new Date().getFullYear(), 2027);
+    const FB = { '-168': { era: '168 BC · Rome', title: 'The Kingdom of Iron', date: '168 BC', refs: 'Daniel 2:40', text: '“And the fourth kingdom shall be strong as iron: forasmuch as iron breaketh in pieces and subdueth all things.” (Daniel 2:40) At Pydna in 168 BC the legions broke Macedon (Livy 44; Polybius 29).' },
+      now: { era: 'Today', title: 'In the Days of These Kings', date: 'AD ' + NOWY, refs: 'Daniel 2:44', text: '“And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed.” (Daniel 2:44)' } };
+    const PM = [-605, -539, -331, -168, 31, 70, 538, 1798, 1844, 'now', 2120]; /* eve31: ends on The Stone */
+    PM.forEach(y => steps.push({ k: 'pm' + y, pm: y === 'now' ? NOWY : y, pmKey: String(y), title: '', ref: '', verse: '', line: '' }));
+    import('./podium-cards.js?v=20261224launch1').then(C => { for (const st of steps) if (st.pm !== undefined) { const c = (C.STOPS && C.STOPS[st.pmKey]) || (st.pmKey === '2120' && C.ERA && C.ERA.stone) || FB[st.pmKey]; if (!c) continue; st.title = c.title; st.ref = c.refs || ''; st.verse = c.text || ''; st.line = c.era || ''; st.year = c.date || ''; } if (on && steps[i] && steps[i].pm !== undefined) go(i, true); }).catch(() => {}); }
   const el = document.createElement('div'); el.id = 'presenter';
   el.innerHTML = `<div class="pr-black"></div>
     <div class="pr-years" aria-hidden="true"></div>
@@ -70,7 +77,7 @@ export function createPresenter({ director, history, statue, v7 }) {
       </div>
       <button class="pr-next" type="button" aria-label="Next">›</button>
     </div>
-    <div class="pr-bar"><span class="pr-n"></span><button class="pr-narr" title="Narration (N)"></button><button class="pr-x" title="Exit (Esc)">Esc · Exit</button></div>
+    <div class="pr-bar"><span class="pr-n"></span><div class="dd pr-dd"><button class="pr-narr" title="Narration (N)" aria-haspopup="listbox"></button><ul class="dd-m clayf pr-nm" role="listbox"></ul></div><button class="pr-x" title="Exit (Esc)">Esc · Exit</button></div>
     <div class="pr-hint">← → to step · Esc to exit</div>`;
   document.body.appendChild(el);
   const btn = document.createElement('button'); btn.id = 'presenter-btn'; btn.className = 'clayc'; btn.title = 'Presenter mode (P)'; btn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>`;
@@ -86,8 +93,9 @@ export function createPresenter({ director, history, statue, v7 }) {
   let on = false, i = 0, auto = true, prevChoice = null, speakT = null, speakTok = 0; // auto mirrors narr.choice !== 'off'
   function clearSpot() {
     if (!statue || !statue.sections) return;
-    director.list.forEach(sec => gsap.to(sec.userData, { hl: 0, dim: 0, duration: .9, overwrite: 'auto' }));
-    try { const key = director.world && director.world.key; if (key) gsap.to(key, { angle: key.userData._baseA || key.angle, duration: 1.2 }); } catch (e) {}
+    if (director.clearHighlight) director.clearHighlight(false);
+    else director.list.forEach(sec => gsap.to(sec.userData, { hl: 0, dim: 0, duration: .9, overwrite: 'auto' }));
+    if (director.syncLighting) director.syncLighting(false);
   }
   function spotSection(id, instant) {
     const sec = statue.sections[id]; if (!sec) return;
@@ -111,6 +119,7 @@ export function createPresenter({ director, history, statue, v7 }) {
   //  - opening: 'po1' · map slides: the matching event clip (0, 2, 5, 7, 12) · statue + stone slides: 'v-<view>' (recorded for every narrator in v20)
   function speakSlide(s) {
     if (!narr || !narr.on) return;
+    if (s.pm !== undefined) return; // eve29: Prophecy plays its own stop voice-over when the drum arrives
     const NR = window.__NARR, g = narr.guide || 'historian';
     try { history.spokenAt = null; } catch (e) {} // the History "never repeat the same event" guard must not swallow presenter re-visits
     if (s.open !== undefined) { narr.speak('', 'po' + s.open); return; }
@@ -124,7 +133,7 @@ export function createPresenter({ director, history, statue, v7 }) {
   }
 
   // v15: full guide picker (Historian / Daniel / Neb / KJV / Kids / Off) — not Auto/Off
-  const SHORT = { historian: 'Historian', daniel: 'Daniel', nebuchadnezzar: 'Neb', bible: 'KJV', kids: 'Kids', off: 'Off' };
+  const SHORT = { historian: 'Historian', daniel: 'Daniel', nebuchadnezzar: 'Neb', bible: 'KJV', kids: 'Kids', interp: 'Interpretation', off: 'Off' };
   function guideOrder() {
     const o = (narr && narr.order) ? narr.order.slice() : ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'];
     return o.concat(['off']);
@@ -159,7 +168,7 @@ export function createPresenter({ director, history, statue, v7 }) {
     if (auto) speakSlide(steps[i]); else narr.stop();
   };
   // v20: event card button (top-left of the bottom container) opens the History event card (+ "Well attested" / sources) on the map slides
-  const evb = q('.pr-evbtn'); const LG = window.__LANG || 'en'; evb.querySelector('b').textContent = { ru: 'Событие', es: 'Evento', pt: 'Evento' }[LG] || 'Event card';
+  const evb = q('.pr-evbtn'); const LG = window.__LANG || 'en'; evb.querySelector('b').textContent = { ru: 'Событие', es: 'Evento', pt: 'Evento', fr: 'Événement' }[LG] || 'Event card';
   const histCard = () => document.querySelector('#hist .card');
   const setTop = () => document.documentElement.style.setProperty('--pr-top', Math.max(120, Math.round(q('.pr-text').getBoundingClientRect().top)) + 'px');
   function closeEv() { document.body.classList.remove('pr-card-open'); evb.setAttribute('aria-pressed', 'false'); const c = histCard(); if (c) c.classList.remove('on', 'sheet-on'); const x = document.querySelector('#hist [data-a=evclose]'); if (x && document.querySelector('#hist .evidence.on')) x.click(); }
@@ -173,8 +182,29 @@ export function createPresenter({ director, history, statue, v7 }) {
   function go(n, instant) {
     i = Math.max(0, Math.min(steps.length - 1, n)); const s = steps[i];
     narr && narr.stop();
+    const P = window.__prophecy;
+    if (s.pm !== undefined) {
+      if (history.active) history.exit(); clearSpot();
+      if (!P || !P.active) { const b = document.querySelector('#ui .modes [data-act=prophecy]'); if (b) b.click(); }
+      const hold = s, toStop = (n = 0) => { if (!on || steps[i] !== hold || n > 300) return; const L = window.__pmLive, PP = window.__prophecy; if (!L || !PP || !PP.active || L.state.s < .97) return setTimeout(() => toStop(n + 1), 200);
+        try { PP.intro.close(); } catch (e) { } if (!hold.framed) { hold.framed = 1; try { gsap.killTweensOf(director.camera.position); gsap.killTweensOf(director.controls.target); } catch (e) { } L.setMode(true); } const c = document.querySelector(`#pm-ui [data-y="${hold.pm}"]`); if (c) c.click(); else L.setYear(hold.pm); };
+      toStop();
+    } else if (P && P.active) { const hold = s; P.leave(() => { toAssembled(); setTimeout(() => { if (on && steps[i] === hold) scene(hold, instant); }, 60); }); }
+    else scene(s, instant);
+    finish(s, instant); }
+  const toAssembled = () => { const b = document.querySelector('#ui .modes button[data-act=assembled]:not(.pm-back)'); if (b) b.click(); };
+  /* eve32: The Stone slide plays the Prophecy AD 31 (crucifixion) music; it fades out when the slide is left or Presenter closes */
+  let smA = null, smFade = null; function stoneMusic(on) {
+    if (on && on === !!(smA && !smA.paused && !smFade)) return;
+    if (on) { if (!(window.__v9 && window.__v9.on)) return; clearInterval(smFade); smFade = null; if (!smA) smA = Object.assign(new Audio('audio/sfx/crucifixion.mp3?v=20261224launch1'), { preload: 'auto' }); smA.currentTime = 0; smA.volume = .8; smA.play().catch(() => { }); return; }
+    if (!smA || smA.paused || smFade) return; const a = smA, v0 = a.volume, t0 = performance.now(); smFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 2500); a.volume = v0 * (1 - k); if (k >= 1) { clearInterval(smFade); smFade = null; a.pause(); } }, 50); }
+  function scene(s, instant) {
     if (s.ev !== undefined) {
-      if (!history.active) { if (director.state === 'stone') director.reset(true); director.reset(true); history.enter(!!instant); }
+      if (!history.active) { /* eve32: one smooth glide into the map - no intro arc, no snaps: keep the current camera and let History's own easing carry it to the event */
+        const cam = director.camera, ctl = director.controls; try { gsap.killTweensOf(cam.position); gsap.killTweensOf(ctl.target); } catch (e) { }
+        const p0 = cam.position.clone(), t0 = ctl.target.clone();
+        if (director.state === 'stone') director.reset(true); else director.reset(true); history.enter(true);
+        if (!instant) { cam.position.copy(p0); ctl.target.copy(t0); } }
       history.pause(); history.goTo(s.ev, instant);
     } else {
       if (history.active) history.exit();
@@ -188,6 +218,10 @@ export function createPresenter({ director, history, statue, v7 }) {
         if (s.sec) spotSection(s.sec, instant); else clearSpot();
       }
     }
+  }
+  function finish(s, instant) {
+    stoneMusic(!!s.stone);
+    { const px = q('.pr-x'), pmS = s.pm !== undefined; px.dataset.x24 = '1'; px.textContent = pmS ? T('Back') : '✕ ' + T('Exit'); px.classList.toggle('pr-back', pmS); } /* eve31: on the Prophecy slides the exit reads Back, styled like the pages' Back */
     // Speak once after the camera settles (map slides glide slower); cancel any prior pending
     clearTimeout(speakT); speakT = null; closeEv();
     { const tok = ++speakTok; const hold = s;
@@ -217,13 +251,17 @@ export function createPresenter({ director, history, statue, v7 }) {
     t.classList.add('in'); q('.pr-n').textContent = `${i + 1} / ${steps.length}`;
   }
   function open() { if (on) return; on = true; window.__presenter = true; prevChoice = narr ? narr.choice : null; document.body.classList.add('presenting'); el.classList.add('on'); setNarr(); go(0); }
-  function close() { if (!on) return; closeEv(); on = false; window.__presenter = false; el.classList.remove('on', 'black'); document.body.classList.remove('presenting'); narr && narr.stop(); clearTimeout(speakT); clearSpot();
+  function close() { if (!on) return; closeEv(); stoneMusic(false); if (window.__prophecy && window.__prophecy.active) window.__prophecy.leave(toAssembled); on = false; window.__presenter = false; el.classList.remove('on', 'black'); document.body.classList.remove('presenting'); narr && narr.stop(); clearTimeout(speakT); clearSpot();
     if (narr && prevChoice && narr.choice !== prevChoice) narr.set(prevChoice, true); if (history.active) history.exit(); if (director.state === 'stone') director.reset(); else if (director.focused) director.unfocus(); }
   btn.addEventListener('click', () => (on ? close() : open()));
   q('.pr-x').addEventListener('click', close);
   q('.pr-prev').addEventListener('click', () => { if (i <= 0) return; el.classList.remove('black'); go(i - 1); });
   q('.pr-next').addEventListener('click', () => { if (i >= steps.length - 1) return; el.classList.remove('black'); go(i + 1); });
-  q('.pr-narr').addEventListener('click', () => cycleNarr());
+  /* eve32: the narrator is a dropdown (same menu style as the pages), not a click-to-cycle toggle; N still cycles */
+  const dd = q('.pr-dd'), nm = q('.pr-nm');
+  const renderNM = () => { const c = narr ? (narr.choice || 'off') : 'off'; nm.innerHTML = guideOrder().map(g => `<li role="option" data-k="${g}" class="${g === c ? 'on' : ''}"></li>`).join(''); nm.querySelectorAll('li').forEach(li => { li.textContent = labelFor(li.dataset.k); }); };
+  q('.pr-narr').addEventListener('click', e => { e.stopPropagation(); if (!narr) return; renderNM(); document.querySelectorAll('.dd.open').forEach(d => d !== dd && d.classList.remove('open')); dd.classList.toggle('open'); });
+  nm.addEventListener('click', e => { const li = e.target.closest('li'); if (!li || !narr) return; e.stopPropagation(); dd.classList.remove('open'); const k = li.dataset.k; narr.set(k, true); auto = k !== 'off'; try { localStorage.setItem('dan2-pres-narr', k); } catch (er) { } setNarr(); if (auto) speakSlide(steps[i]); else narr.stop(); });
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName)) return;
     if (!on) { if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); open(); } return; }

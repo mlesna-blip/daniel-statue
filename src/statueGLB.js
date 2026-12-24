@@ -1,43 +1,101 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { SECTIONS } from './data.js?v=20261215root2';
+import { SECTIONS } from './data.js?v=20261224launch1';
 
 // GLB node name -> section id
 const NODE = { head: 'head_gold', chest: 'chest_silver', belly: 'belly_bronze', legs: 'legs_iron', feet: 'feet_clay' };
 // subtle multipliers on the baked albedo so the metals separate a touch more (head -> gold, chest -> cool silver)
 const COLOR_NEW = { head: 0xffffff, chest: 0xffffff, belly: 0xffffff, legs: 0xffffff, feet: 0xffffff }; // v10: metals are graded into the texture
+const COLOR_V12 = { ...COLOR_NEW, belly: 0xffd6c0 }; // warm antique bronze with a subtle touch of red on Lamassu belly_bronze
 const COLOR_CLASSIC = { head: 0xffffff, chest: 0xeef3ff, belly: 0xd9c6b2, legs: 0xe4e8ee, feet: 0xffffff }; // v9 tints
-// v11: statue switcher. 'new' = v10 statue (default), 'classic' = the original v9 statue (unlockable), 'v11d' = the v11d design (open), 'v11f' = the v11f lamassu design (open)
-export const ASSET_V = '20261215root2';
+// launch: statue switcher. classic = The Four Beasts (default), v11o = The Ziggurat, v12 = The Royal Lamassu (quiz unlock)
+export const ASSET_V = '20261224launch1';
 const asset = (p) => p + (p.includes('?') ? '&' : '?') + 'v=' + ASSET_V;
-export const STATUES = { new: { hd: 'models/statue_hd.glb', lod: 'models/statue_lod.glb', color: COLOR_NEW, fx: true }, classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_CLASSIC, fx: false },
-  // v11d: Hunyuan 'v11d-A' design (griffin kilt), processed in /workspace/gt/v11d (same 5 nodes, 0..1 height -> 112 units; feet/legs/belly cuts on the v10 heights, belly/chest on the kilt's top edge; capped)
-  v11d: { hd: 'models/statue_v11d_hd.glb', lod: 'models/statue_v11d_lod.glb', color: COLOR_NEW, fx: true },
-  // v11f: Hunyuan 'v11f take 1' (lamassu-style beard, tall cap, hands on chest), processed in /workspace/gt/v11f (same rig: feet/legs/belly on the v10 heights, belly/chest on the kilt top, gold head incl. the long beard; capped)
-  v11f: { hd: 'models/statue_v11f_hd.glb', lod: 'models/statue_v11f_lod.glb', color: COLOR_NEW, fx: true },
-  // v11o: Hunyuan 'v11o-2' (waist wings, hilt-style rod, ziggurat backer), processed in /workspace/gt/v11o (same rig + an unsliced 'backer_stone' node behind the figure)
-  v11o: { hd: 'models/statue_v11o_hd.glb', lod: 'models/statue_v11o_lod.glb', color: COLOR_NEW, fx: true } };
-// v23: rewards on. The Ziggurat (v11o, default) and The First Image (classic) are open; the other three unlock by play:
-//   v11f Lamassu = pass a quiz level · v11d Griffin = catch every number in the Number Codex · new Great Image = find all ten hidden wedge-signs.
-// localStorage 'dan2-unlock-<id>' = earned; 'dan2-unlock-all' = Shift+U override (toggle, for Victor). A locked saved choice falls back to the Ziggurat.
-export const UNLOCK_REQ = { v11f: 'quiz', v11d: 'codex', new: 'tablet' };
+export const STATUES = { classic: { hd: 'models/statue_classic_hd.glb', lod: 'models/statue_classic_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
+  // v11o slot: the Tripo H3.5 polished ziggurat statue (5 metal sections + separated 'backer_stone', native brushed/stone caps)
+  v11o: { hd: 'models/statue_zigh35_hd.glb', lod: 'models/statue_zigh35_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
+  // v12: Tripo H3.5 Lamassu statue (smooth 3D contoured Boolean per-metal slicing, native 4K WebP PBR + brushed cast-metal cross-section caps)
+  v12: { hd: 'models/statue_v12_hd.glb', lod: 'models/statue_v12_lod.glb', color: COLOR_V12, fx: true, nativeCaps: true },
+  // astral: Tripo flat-halo Babylonian king ("The Astral King", unlocked by finding all 10 hidden star signs on The Hidden Tablet)
+  astral: { hd: 'models/statue_astral_hd.glb', lod: 'models/statue_astral_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true },
+  // monolith: Tripo H3.5 Monolith Stele ("The Monolith", Babylonian temple stele), sliced into the 5 metal sections; hidden-pool statue
+  monolith: { hd: 'models/statue_monolith_hd.glb', lod: 'models/statue_monolith_lod.glb', color: COLOR_NEW, fx: true, nativeCaps: true } };
+// launch: The Four Beasts (classic, default landing statue) and The Ziggurat (v11o) are open by default.
+// mono2: the 3 hidden statues (v12 Royal Lamassu, astral Astral King, monolith The Monolith) form one random unlock pool. The first time the
+// visitor completes any eligible activity (quiz = pass a level 7/8+, stars = all 10 hidden star signs, history = all 5 empires, prophecy = every
+// timeline stop) it unlocks ONE random still-locked hidden statue. Completed activities and unlocks persist in localStorage.
+// localStorage 'dan2-unlock-<id>' = earned; 'dan2-unlock-all' = Shift+U override (toggle, for Victor). A locked saved choice falls back to the default.
+// Back-compat: saves from before the pool keep what they earned (dan2-unlock-v12 / dan2-unlock-astral, quiz best scores, tablet signs) and those
+// earlier completions are recorded as done activities, so they never award a second statue.
+export const DEFAULT_STATUE = 'classic';
+export const HIDDEN_POOL = ['v12', 'astral', 'monolith'];
+export const ACTIVITIES = ['quiz', 'stars', 'history', 'prophecy'];
+export const UNLOCK_REQ = { v12: 'pool', astral: 'pool', monolith: 'pool' };
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+const lsJSON = (k, d) => { try { const v = JSON.parse(lsGet(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+function hasAllTabletSigns() { const arr = lsJSON('dan2-tablet-v1', []); return Array.isArray(arr) && new Set(arr).size >= 10; }
+function quizPassedBefore() { return ['young', 'scholar', 'prophecy', 'all'].some(l => (+lsGet('dan2-quiz-best-' + l) || 0) >= 7); }
 export function isUnlocked(id) {
-  if (id === 'v11o' || id === 'classic') return true;
-  try { return localStorage.getItem('dan2-unlock-all') === '1' || localStorage.getItem('dan2-unlock-' + id) === '1'; } catch (e) { return false; }
+  if (!(id in STATUES)) return false;
+  if (!(id in UNLOCK_REQ)) return true;
+  if (lsGet('dan2-unlock-all') === '1' || lsGet('dan2-unlock-' + id) === '1') return true;
+  if (id === 'astral' && hasAllTabletSigns()) { lsSet('dan2-unlock-astral', '1'); return true; }
+  return false;
 }
-// earned: store it; announce (toast) only when it wasn't open before, unless quiet (progress that was already complete on load)
+const lockedPool = () => HIDDEN_POOL.filter(id => lsGet('dan2-unlock-' + id) !== '1' && !(id === 'astral' && hasAllTabletSigns()));
+export function poolRemaining() { return lsGet('dan2-unlock-all') === '1' ? 0 : lockedPool().length; }
+export function doneActivities() { const a = lsJSON('dan2-activities-v1', []); return Array.isArray(a) ? a.filter(x => ACTIVITIES.includes(x)) : []; }
+// one-time migration of pre-pool progress (runs quietly on load)
+function migratePool() {
+  if (lsGet('dan2-pool-v2') === '1') return;
+  const done = new Set(doneActivities());
+  if (lsGet('dan2-unlock-v12') === '1' || quizPassedBefore()) { done.add('quiz'); if (quizPassedBefore()) lsSet('dan2-unlock-v12', '1'); }
+  if (lsGet('dan2-unlock-astral') === '1' || hasAllTabletSigns()) { done.add('stars'); lsSet('dan2-unlock-astral', '1'); }
+  lsSet('dan2-activities-v1', JSON.stringify([...done])); lsSet('dan2-pool-v2', '1');
+}
+migratePool();
+// earned: store it; announce (celebration dialog) only when it wasn't open before, unless quiet
 export function grantUnlock(id, quiet) {
-  if (!(id in UNLOCK_REQ)) return false; let had = false;
-  try { had = localStorage.getItem('dan2-unlock-' + id) === '1'; localStorage.setItem('dan2-unlock-' + id, '1'); } catch (e) { }
+  if (!(id in UNLOCK_REQ)) return false; const had = lsGet('dan2-unlock-' + id) === '1'; lsSet('dan2-unlock-' + id, '1');
   if (!had && !quiet) dispatchEvent(new CustomEvent('dan2-unlock', { detail: { id } }));
   return !had;
 }
-export function pickStatue(q) { let id = q.get('statue') || (() => { try { return localStorage.getItem('dan2-statue'); } catch (e) { return null; } })() || 'v11o'; if (!(id in STATUES)) id = 'v11o'; if (!isUnlocked(id)) id = 'v11o'; return id; }
+// first completion of an eligible activity: award one random still-locked hidden statue (or, when all are open, a quiet "All 5 statues unlocked" nod)
+export function completeActivity(act, quiet) {
+  if (!ACTIVITIES.includes(act)) return null;
+  const done = doneActivities(); if (done.includes(act)) return null;
+  done.push(act); lsSet('dan2-activities-v1', JSON.stringify(done));
+  const locked = lsGet('dan2-unlock-all') === '1' ? [] : lockedPool();
+  if (!locked.length) { if (!quiet) dispatchEvent(new CustomEvent('dan2-activity-done', { detail: { act, all: true } })); return { act, id: null }; }
+  const id = locked[Math.floor(Math.random() * locked.length)];
+  lsSet('dan2-unlock-' + id, '1'); lsSet('dan2-unlock-by-' + id, act);
+  if (!quiet) dispatchEvent(new CustomEvent('dan2-unlock', { detail: { id, act } }));
+  return { act, id };
+}
+// progress trackers (unique History empires / Prophecy stops), persisted
+const HIST_EMPIRES = ['head', 'chest', 'belly', 'legs', 'feet'];
+export function noteHistoryEmpire(metal) {
+  if (!HIST_EMPIRES.includes(metal)) return;
+  const seen = new Set(lsJSON('dan2-history-empires-v1', [])); if (seen.has(metal)) return;
+  seen.add(metal); lsSet('dan2-history-empires-v1', JSON.stringify([...seen]));
+  if (HIST_EMPIRES.every(m => seen.has(m))) completeActivity('history');
+}
+export const PROPHECY_STOPS = [-625, -605, -586, -539, -480, -457, -331, -323, -301, -168, 27, 31, 34, 70, 476, 508, 538, 1496, 1798, 1844, 'now', 2120];
+const prophecyStops = () => (typeof window !== 'undefined' && window.__pmStops) || PROPHECY_STOPS; // fix1: the live timeline's own list, so the count always matches the stops shown
+export function noteProphecyStop(y, isNow) {
+  const k = isNow ? 'now' : String(y); if (!prophecyStops().map(String).includes(k)) return;
+  const seen = new Set(lsJSON('dan2-prophecy-stops-v1', [])); if (seen.has(k)) return;
+  seen.add(k); lsSet('dan2-prophecy-stops-v1', JSON.stringify([...seen]));
+  if (prophecyStops().every(s => seen.has(String(s)))) completeActivity('prophecy');
+}
+// ?statue=<id> opens that statue directly (even when locked), e.g. ?statue=monolith for review on a phone
+export function pickStatue(q) { const qp = q.get('statue'); if (qp && qp in STATUES) return qp; let id = lsGet('dan2-statue') || DEFAULT_STATUE; if (!(id in STATUES) || !isUnlocked(id)) id = DEFAULT_STATUE; return id; }
 const TINT = { head: 0xffb84a, chest: 0xc8d4e6, belly: 0xd08040, legs: 0x8090a8, feet: 0xb06a3a };
 // v6: soft spotlight on one section. Everything outside the world-space band [uLo,uHi] sinks to a dark,
 // half-transparent silhouette; the boundary is warped by 3D noise so it never reads as a straight cut.
-export const STATUE_FX = { uLo: { value: -1e4 }, uHi: { value: 1e4 }, uDim: { value: 0 } };
+export const STATUE_FX = { uLo: { value: -1e4 }, uHi: { value: 1e4 }, uDim: { value: 0 }, uHeroSpot: { value: 0 }, uHeroLo: { value: 42 }, uHeroHi: { value: 78 }, uHeroFloor: { value: .17 } };
 function softSpot(mat, opt = {}) {
   // v10: per-material uniforms. uYMax clamps the highlight band for the silver section so the raised hand counts
   // with the silver (not the gold head); uHot softly limits hot specular spots and cools warm reflections on silver.
@@ -46,13 +104,20 @@ function softSpot(mat, opt = {}) {
     Object.assign(sh.uniforms, STATUE_FX, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvSWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vSWP; uniform float uLo, uHi, uDim, uYMax, uHot, uCool;
+varying vec3 vSWP; uniform float uLo, uHi, uDim, uHeroSpot, uHeroLo, uHeroHi, uHeroFloor, uYMax, uHot, uCool;
 float sh3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
 float sn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(sh3(i),sh3(i+vec3(1,0,0)),f.x), mix(sh3(i+vec3(0,1,0)),sh3(i+vec3(1,1,0)),f.x), f.y), mix(mix(sh3(i+vec3(0,0,1)),sh3(i+vec3(1,0,1)),f.x), mix(sh3(i+vec3(0,1,1)),sh3(i+vec3(1,1,1)),f.x), f.y), f.z); }`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
   if (uCool > 0.) { float l = dot(gl_FragColor.rgb, vec3(.299,.587,.114)); gl_FragColor.rgb = mix(gl_FragColor.rgb, l * vec3(.9,.97,1.08), uCool * smoothstep(.05, .6, l)); }
   if (uHot > 0.) { float m = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b); if (m > uHot) gl_FragColor.rgb *= (uHot + (m - uHot) * .18) / m; }
+  if (uHeroSpot > .001) {
+    float hn = sn3(vSWP * .05) * .6 + sn3(vSWP * .14) * .4;
+    float hy = vSWP.y + (hn - .5) * 6.0;
+    float pool = smoothstep(uHeroLo, uHeroHi, hy);
+    float shade = mix(uHeroFloor, 1.08, pow(pool, 1.15));
+    gl_FragColor.rgb *= mix(1.0, shade, uHeroSpot);
+  }
   if (uDim > .001) {
     float n = sn3(vSWP*.07)*.65 + sn3(vSWP*.19)*.35;
     float sy = min(vSWP.y, uYMax);
@@ -184,7 +249,7 @@ export async function loadStatue(envMap, mats, onProgress) {
       if (!o.isMesh) return;
       const isCap = /_cap$/.test(o.name) || (o.parent && /_cap$/.test(o.parent.name));
       if (isCap && q.has('nocaps')) return;
-      const sp = isCap ? splitCaps(o.geometry, o.matrixWorld, meta.id, nMid) : (q.has('nocaps') || hasCap) ? { body: o.geometry, caps: [] } : splitCaps(o.geometry, o.matrixWorld, meta.id);
+      const sp = S.nativeCaps ? { body: o.geometry, caps: [] } : isCap ? splitCaps(o.geometry, o.matrixWorld, meta.id, nMid) : (q.has('nocaps') || hasCap) ? { body: o.geometry, caps: [] } : splitCaps(o.geometry, o.matrixWorld, meta.id);
       if (isCap) { sp.caps.forEach(c => { const cm = capMaterial(meta.id, envMap); cm.color && cm.color.multiplyScalar(.35); cm.metalness = 0; cm.roughness = 1; cm.envMapIntensity = 0; softSpot(cm); capShader(cm); const k = new THREE.Mesh(c.geo, cm); k.scale.setScalar(s); k.position.y = -box.min.y * s; k.receiveShadow = true; k.name = 'cap_' + c.side; pivot.add(k); g.userData.mats.add(cm); g.userData.caps = (g.userData.caps || 0) + c.n; }); return; }
       const m = new THREE.Mesh(sp.body, o.material.clone());
       m.applyMatrix4(o.matrixWorld); m.position.multiplyScalar(s); m.scale.multiplyScalar(s);

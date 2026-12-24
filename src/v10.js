@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LANGS } from './i18n.js?v=20261215root2';
-import { grantUnlock } from './statueGLB.js?v=20261215root2';
+import { LANGS } from './i18n.js?v=20261224launch1';
+import { completeActivity } from './statueGLB.js?v=20261224launch1';
 // v10: corner controls everywhere (sound, narration dropdown, language), Bible readings for each view, recorded battle
 // sound ducked under narration, primary sources and staged event cards, Quiz, Tales of Daniel (furnace, tree, den and the
 // writing on the wall), and the camera turning to a beast when it is clicked.
@@ -23,8 +23,8 @@ export async function createV10({ world, director, history, v7, statue, params }
   if (params.has('static')) gsap.ticker.lagSmoothing(0); // headless test renders: let tweens run in real time
   const NR = window.__NARR, LANG = window.__LANG || 'en', narr = v7.narr, T = s => (window.__tr ? window.__tr(s) : s);
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261215root2').then(r => r.json()), fetch('data/quiz.json?v=20261215root2').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 6, questions: QUIZ }];
-  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 6))) grantUnlock('v11f', true); } catch (e) { } // v23: an earlier pass counts (silently)
+  const [SRC, QUIZ] = await Promise.all([fetch('data/sources.json?v=20261224launch1').then(r => r.json()), fetch('data/quiz.json?v=20261224launch1').then(r => r.json())]); const QLEVELS = QUIZ.levels || [{ id: 'all', name: 'Quiz', pass: 7, questions: QUIZ }];
+  try { if (QLEVELS.some(l => (+localStorage.getItem('dan2-quiz-best-' + l.id) || 0) >= (l.pass || 7))) completeActivity('quiz', true); } catch (e) { } // v23/mono2: an earlier pass counts as the quiz activity (silently; migration keeps its old Royal Lamassu reward)
   const hist = document.getElementById('hist'), hctrl = hist.querySelector('.h-ctrl');
   const pauseHist = () => history.active && history.st.playing && history.pause();
 
@@ -33,14 +33,14 @@ export async function createV10({ world, director, history, v7, statue, params }
     const el = $(`<div class="dd ${cls}"><button class="dd-b clayc" title="${esc(title)}" aria-haspopup="listbox">${icon}<span class="dd-v"></span>${ICON.caret}</button><ul class="dd-m clayf" role="listbox"></ul></div>`);
     const b = el.querySelector('.dd-b'), m = el.querySelector('.dd-m');
     const render = () => { const c = cur(), it = items(); el.querySelector('.dd-v').textContent = (it.find(x => x[0] === c) || it[0])[2] || (it.find(x => x[0] === c) || it[0])[1]; m.innerHTML = it.map(([k, n]) => `<li role="option" data-k="${esc(k)}" class="${k === c ? 'on' : ''}">${esc(n)}</li>`).join(''); el.classList.toggle('off', c === 'off'); };
-    b.addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.dd.open').forEach(d => d !== el && d.classList.remove('open')); el.classList.toggle('open'); });
+    b.addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.dd.open').forEach(d => d !== el && d.classList.remove('open')); render(); el.classList.toggle('open'); });
     m.addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; e.stopPropagation(); el.classList.remove('open'); pick(li.dataset.k); render(); });
     render(); el.render = render; return el;
   }
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.dd')) document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
   addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
-  const short = { historian: NR?.names?.historian, daniel: NR?.names?.daniel, nebuchadnezzar: NR?.names?.nebuchadnezzar, bible: { en: 'KJV Bible', ru: 'Библия', es: 'Biblia', pt: 'Bíblia' }[LANG], kids: NR?.names?.kids, off: { en: 'Off', ru: 'Выкл.', es: 'Apagado', pt: 'Desligado' }[LANG] };
-  const narrDD = dropdown('dd-narr', ICON.narr, () => { const n = narr.names(); return [['off', n.off, short.off], ...narr.order.map(g => [g, n[g], short[g]])]; }, () => narr.choice, k => { narr.set(k); if (!history.active && k !== 'off') readView(true); }, T('Narration'));
+  const short = { historian: NR?.names?.historian, daniel: NR?.names?.daniel, nebuchadnezzar: NR?.names?.nebuchadnezzar, bible: { en: 'KJV Bible', ru: 'Библия', es: 'Biblia', pt: 'Bíblia', fr: 'Bible' }[LANG], kids: NR?.names?.kids, interp: T('Interpretation'), off: { en: 'Off', ru: 'Выкл.', es: 'Apagado', pt: 'Desligado', fr: 'Arrêté' }[LANG] || T('Off') };
+  const narrDD = dropdown('dd-narr', ICON.narr, () => { const n = narr.names(); return [['off', n.off, short.off], ...narr.order.map(g => [g, n[g], short[g]])]; }, () => narr.choice, k => { narr.set(k); if (!history.active && !document.body.classList.contains('prophecy') && k !== 'off') readView(true); }, T('Narration'));
   narr.onChange(() => narrDD.render());
   const langDD = dropdown('dd-lang', ICON.lang, () => Object.entries(LANGS).map(([k, n]) => [k, n, k.toUpperCase()]), () => LANG, k => {
     if (k === LANG) return; try { localStorage.setItem('dan2-lang', k); } catch (e) { }
@@ -48,13 +48,18 @@ export async function createV10({ world, director, history, v7, statue, params }
   }, 'Language');
   const snd = hctrl.querySelector('.snd');
   const vctrl = $(`<div id="vctrl"></div>`); document.body.appendChild(vctrl);
-  function placeCtrls() { const host = history.active ? hctrl : vctrl; narrDD.style.display = ''; narrDD.classList.toggle('in-hist', !!history.active); if (snd.parentNode !== host || narrDD.parentNode !== host || langDD.parentNode !== host) { host.appendChild(snd); host.appendChild(narrDD); host.appendChild(langDD); } }
+  let lastNarrOrder = narr.order.join(',');
+  function placeCtrls() { const ord = narr.order.join(','); if (ord !== lastNarrOrder) { lastNarrOrder = ord; narrDD.render(); } const host = history.active ? hctrl : vctrl; narrDD.style.display = ''; narrDD.classList.toggle('in-hist', !!history.active); if (snd.parentNode !== host || narrDD.parentNode !== host || langDD.parentNode !== host) { host.appendChild(snd); host.appendChild(narrDD); host.appendChild(langDD); } }
   placeCtrls(); document.documentElement.lang = LANG;
 
   // ---------------------------------------------------------------- Bible reading in Assembled / Exploded / focus / Stone
-  let viewKey = null, viewArmed = false; addEventListener('pointerdown', () => (viewArmed = true), { once: true, capture: true });
+  let viewKey = null, viewArmed = false; const armView = () => (viewArmed = true); addEventListener('pointerdown', armView, { once: true, capture: true }); addEventListener('keydown', armView, { once: true, capture: true }); /* launch2: keyboard activation of Enter counts too */
+  /* launch2: called synchronously from the loading screen's Enter click, so the landing intro voiceover starts inside the user gesture
+     (browsers block audio started later from a frame/timer). Only on the landing Statue view, only if narration + sound are on. */
+  window.__enterIntro = () => { viewArmed = true; if (history.active || document.body.classList.contains('prophecy') || window.__presenter) return; if (curView() !== 'assembled') return; if (!narr.on || (window.__v9 && !window.__v9.on)) return; readView(); lastMode = 'assembled'; };
   const curView = () => director.state === 'focus' && director.focused ? director.focused.name : director.state === 'stone' ? 'stone' : director.base === 'exploded' || director.state === 'exploded' ? 'exploded' : 'assembled';
-  function readView(force) { const k = curView(), x = NR && NR.bible.views[k]; if (!x || !narr.on) return; narr.speak(x.text, 'v-' + k, 'bible'); showVerse(x); viewKey = k; }
+  let openingRead = false; /* eve37: the opening (Assembled) reading plays once per visit; reassembling or coming back from History / Prophecy does not repeat it (a narrator change or a section click still reads) */
+  function readView(force) { if (document.body.classList.contains('prophecy')) return; const k = curView(), x = NR && NR.bible.views[k]; if (!x || !narr.on) return; if (k === 'assembled') { if (openingRead && !force) return; openingRead = true; } const who = ['bible', 'kids', 'historian'].includes(narr.guide) ? narr.guide : 'bible'; /* eve36: each Statue-page narrator plays its own track (was KJV for all) */ narr.speak(x.text, 'v-' + k, who); showVerse(x); viewKey = k; }
   const verseEl = $(`<div id="vverse" class="clayf"><div class="vv-ref"></div><div class="vv-t"></div></div>`); document.body.appendChild(verseEl);
   function showVerse(x) { return; /* v11 fb: no Bible text overlay in assembled/exploded, voiceover only */ if (director.state === 'stone') return; verseEl.querySelector('.vv-ref').textContent = x.ref; verseEl.querySelector('.vv-t').textContent = x.text; verseEl.classList.add('on'); clearTimeout(showVerse._t); showVerse._t = setTimeout(() => verseEl.classList.remove('on'), 9000 + x.text.length * 45); }
 
@@ -66,9 +71,10 @@ export async function createV10({ world, director, history, v7, statue, params }
   // v26: the medieval clip (battle_med2.mp3, -15.2 LUFS, ~3.5 dB louder than the normal clip, peak -3.9 dBFS, played at 1.45x the normal level) REPLACES the normal clip on
   // an irregular set of battles. Every battle event: 605 Carchemish M, 586 Jerusalem N, 539 Babylon N, 334 Granicus M, 333 Issus N,
   // 331 Gaugamela M, 168 Pydna M, 63 Pompey N, 30 Alexandria M, AD 70 Jerusalem N, AD 476 Ravenna N.
-  const MED = new Set([-605, -334, -331, -168, -30]);
+  const MED = new Set([-605, -586, -334, -331, -168, -30]); /* eve34: 586 BC Jerusalem gets the medieval clip, as the Prophecy 586 BC stop does */
+  const HIST_SFX = { '-539': ['audio/sfx/stop-539.mp3', 1.7], 70: ['audio/sfx/stop-ad70.mp3', 1.75] }; /* eve34: Prophecy stop sounds on the same History events (writing on the wall at 539 BC, the temple burning AD 70), level-matched to the battle clips (~-30 LUFS in play, ducked under the voice) */
   const addBattle = (src, lvl, med) => { const a = new Audio(src); a.volume = 0; a.play().catch(() => { }); a.v = 0; a.lvl = lvl * .6 * .75; /* eve10: battle sounds -40% */ /* eve18: battle/war SFX a further -25% */ a.med = !!med; battles.push(a); window.__battleLog && window.__battleLog.push({ src, at: performance.now(), a }); a.onended = () => battles.splice(battles.indexOf(a), 1); };
-  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261215root2', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
+  history.onBattleSfx = (site, B) => { if (window.__presenter) return; /* v20: no battle/crowd SFX in Presenter */ if (!window.__v9 || !window.__v9.on) return; if (B && HIST_SFX[B.year]) { const h = HIST_SFX[B.year]; addBattle(h[0] + '?v=20261224launch1', h[1]); return; } if (B && MED.has(B.year)) addBattle('data/audio/battle_med2.mp3?v=20261224launch1', 1.45, true); else addBattle(`data/audio/battle_${bk++ % 2}.mp3`, 1); };
 
   // ---------------------------------------------------------------- sources + staged cards + tale glints
   const srcPan = $(`<aside id="srcpan" class="clayf"><button class="ghost sp-x">Close <kbd>Esc</kbd></button><div class="sp-eyebrow">Primary sources</div><h3 class="sp-title"></h3><div class="sp-list"></div></aside>`); document.body.appendChild(srcPan);
@@ -97,9 +103,10 @@ export async function createV10({ world, director, history, v7, statue, params }
   // ---------------------------------------------------------------- quiz
   const qz = $(`<div id="quiz"><div class="qz-tab clayf">
     <div class="qz-pick"><div class="qz-h">${esc(T('Interpret the dream'))}</div>
-      <p class="qz-pick-l">${esc(T('Choose a level · score 6 of 8 to pass'))}</p>
+      <p class="qz-pick-l">${esc(T('Choose a level · score 7 of 8 to pass'))}</p>
       <button data-lv="young" class="clayc qz-lv"><b>${esc(T('Young Explorer'))}</b><span>${esc(T('Clearer questions · a gentle start'))}</span></button>
       <button data-lv="scholar" class="clayc qz-lv"><b>${esc(T('Scholar'))}</b><span>${esc(T('Closer reading · denser details'))}</span></button>
+      <button data-lv="prophecy" class="clayc qz-lv"><b>${esc(T('Prophecy'))}</b><span>${esc(T('Daniel 7–9 · times, weeks and kingdoms'))}</span></button>
     </div>
     <div class="qz-play" hidden>
       <div class="qz-top"><span class="qz-h"></span><span class="qz-n"></span></div>
@@ -111,8 +118,8 @@ export async function createV10({ world, director, history, v7, statue, params }
   let order = [], qi = 0, score = 0, answered = false, curLv = null, QZ = [];
   function bestKey(id) { return 'dan2-quiz-best-' + id; }
   function renderBest() {
-    const ys = +localStorage.getItem(bestKey('young')) || 0, ss = +localStorage.getItem(bestKey('scholar')) || 0;
-    const best = Math.max(ys, ss); qBtn.querySelector('span').innerHTML = best ? `<em>${best}</em> / 8` : `<em>–</em>`;
+    const ys = +localStorage.getItem(bestKey('young')) || 0, ss = +localStorage.getItem(bestKey('scholar')) || 0, ps = +localStorage.getItem(bestKey('prophecy')) || 0; /* eve36: Prophecy level */
+    const best = Math.max(ys, ss, ps); qBtn.querySelector('span').innerHTML = best ? `<em>${best}</em> / 8` : `<em>–</em>`;
   }
   function openPick() { qz.querySelector('.qz-pick').hidden = false; qz.querySelector('.qz-play').hidden = true; qz.classList.remove('done', 'answered'); qz.classList.add('on'); pauseHist(); }
   function startQuiz(lv) {
@@ -150,8 +157,8 @@ export async function createV10({ world, director, history, v7, statue, params }
   });
   function finish() {
     qz.classList.add('done'); qz.classList.remove('answered');
-    const pass = score >= (curLv.pass || 6);
-    if (pass) grantUnlock('v11f'); // v23: passing any quiz level opens the Lamassu Image
+    const pass = score >= (curLv.pass || 7);
+    if (pass) completeActivity('quiz'); // mono2: passing any quiz level (first time) unlocks a random hidden statue
     try { const k = bestKey(curLv.id); if (score > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, String(score)); } catch (e) { }
     renderBest();
     qz.querySelector('.qz-n').textContent = pass ? T('Passed') : T('Try again');
@@ -159,7 +166,7 @@ export async function createV10({ world, director, history, v7, statue, params }
     qz.querySelector('.qz-q').textContent = `${score} / ${order.length}`;
     qz.querySelector('.qz-a').innerHTML = ''; qz.querySelector('.qz-fb').innerHTML = pass
       ? `<b>${T('Well done')}</b> ${esc(T('You passed this level.'))}`
-      : `<b>${T('Keep studying')}</b> ${esc(T('Score 6 of 8 to pass.'))}`;
+      : `<b>${T('Keep studying')}</b> ${esc(T('Score 7 of 8 to pass.'))}`;
     qz.querySelector('.qz-next').disabled = false; qz.querySelector('.qz-next').textContent = T('Choose level');
   }
   qBtn.onclick = e => { e.stopPropagation(); if (qz.classList.contains('on')) qz.classList.remove('on'); else openPick(); }; renderBest();
@@ -332,13 +339,16 @@ export async function createV10({ world, director, history, v7, statue, params }
   }
   const groundAll = () => ['furnace', 'tree', 'den'].forEach(groundProp);
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  function pickTale(e) { if (document.body.classList.contains('prophecy')) return null; /* eve28: on Prophecy the tree / furnace / lions' den / writing on the wall can't be hovered or clicked (like the statue slices, eve23a) */ ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera); const h = ray.intersectObjects(pickables, false)[0]; return h ? h.object.userData.tale : null; }
+  function pickTale(e) { const pmWall = document.body.classList.contains('prophecy'); /* eve33: on Prophecy only the writing on the wall can be clicked (eve28 had disabled all four) */ /* eve28: on Prophecy the tree / furnace / lions' den / writing on the wall can't be hovered or clicked (like the statue slices, eve23a) */ ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, world.camera); const h = ray.intersectObjects(pmWall ? pickables.filter(o => o.userData.tale === 'wall') : pickables, false)[0]; return h ? h.object.userData.tale : null; }
   const tip = $(`<div id="taletip"></div>`); document.body.appendChild(tip);
   let hoverTale = null;
-  world.renderer.domElement.addEventListener('pointermove', e => {
+  // launch: tale hover raycast at most once per animation frame
+  let tlPend = null, tlRAF = 0;
+  world.renderer.domElement.addEventListener('pointermove', ev => { tlPend = { clientX: ev.clientX, clientY: ev.clientY }; if (!tlRAF) tlRAF = requestAnimationFrame(() => { tlRAF = 0; const p = tlPend; tlPend = null; if (p) onTaleMove(p); }); });
+  function onTaleMove(e) {
     if (history.active || director.state === 'stone') { hoverTale = null; tip.classList.remove('on'); return; }
     hoverTale = pickTale(e); if (hoverTale) { world.renderer.domElement.style.cursor = 'pointer'; tip.textContent = NR.tales[hoverTale].title; tip.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 10}px)`; tip.classList.add('on'); } else tip.classList.remove('on');
-  });
+  }
 
   // overlay tablet
   const tale = $(`<aside id="tale" class="clayf"><img class="tl-img" alt=""><div class="tl-in"><div class="tl-ref"></div><h3 class="tl-title"></h3><blockquote class="tl-kjv"></blockquote><p class="tl-text"></p></div><button class="hsign tl-sign" title=""><svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg></button><button class="ghost tl-x">Close <kbd>Esc</kbd></button></aside>`); document.body.appendChild(tale);
@@ -356,8 +366,9 @@ export async function createV10({ world, director, history, v7, statue, params }
     tale.classList.remove('on'); void tale.offsetWidth; tale.classList.add('on'); pauseHist();
     if (narr.on) narr.speak(g === 'bible' ? kj.text : line, 't-' + k);
     if (!noCam && !history.active) focusTale(k);
+    if (k === 'wall' && (!window.__v9 || window.__v9.on)) { const a = new Audio('audio/sfx/stop-539.mp3?v=20261224launch1'); a.volume = .56; a.play().catch(() => { }); window.__wallSfx = a; } /* eve33: writing-on-the-wall sound when its story opens (History and Prophecy) */
   }
-  function closeTale() { if (!openK) return; const was = openK; openK = null; tale.classList.remove('on'); narr.stop(); release();
+  function closeTale() { if (window.__wallSfx) { const a = window.__wallSfx; window.__wallSfx = null; const v0 = a.volume, t0 = performance.now(); const iv = setInterval(() => { const q = (performance.now() - t0) / 800; a.volume = Math.max(0, v0 * (1 - q)); if (q >= 1) { clearInterval(iv); a.pause(); } }, 30); } /* eve33 */ if (!openK) return; const was = openK; openK = null; tale.classList.remove('on'); narr.stop(); release();
     const t = TALES[was]; if (t) { t.h = 0; if (t.hqLight) t.hqLight.intensity = .3; (t.glows || []).forEach(g => { if (g.material) g.material.opacity = Math.min(g.userData?.o ?? .08, .1); }); } }
   tale.addEventListener('click', e => { if (e.target.closest('.tl-x')) closeTale(); });
   document.addEventListener('pointerdown', e => { if (openK && !e.target.closest('#tale, #talelist, #tales-btn, .tale-chip, #vctrl, .h-ctrl') && e.target === world.renderer.domElement && !pickTale(e)) closeTale(); });

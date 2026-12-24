@@ -1585,7 +1585,7 @@ body.prologue #hist .h-modes .h-replay { opacity: .55; }
 #loadscr .ls-in { gap: 14px; }
 #loadscr .ls-strip { position: relative; width: min(920px, 94vw); aspect-ratio: 1.64; overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%); mask-composite: intersect; }
-#loadscr .ls-strip i { position: absolute; inset: 0; display: block; background: url(img/loading-wall.jpg?v=20261223vo1) no-repeat; background-size: auto 104%;
+#loadscr .ls-strip i { position: absolute; inset: 0; display: block; background: url(img/loading-wall.jpg?v=20261224launch1) no-repeat; background-size: auto 104%;
   background-position: calc(var(--p, 0) * 100%) 50%; filter: brightness(var(--b, .9)) saturate(1.05) contrast(1.04); }
 #loadscr .ls-strip::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(ellipse 38% 46% at calc(30% + var(--p, 0) * 40%) 8%, rgba(255,196,120,.42), rgba(255,160,80,.12) 55%, transparent 80%); }
@@ -1735,7 +1735,7 @@ body.no-title #ui .title { opacity: 0 !important; pointer-events: none !importan
 }
 /* 13. loading: a shallower window, so the relief is drawn at no more than about its sharpened size; it walks on a steady clock (loader.js) */
 #loadscr .ls-strip { width: min(900px, 94vw) !important; aspect-ratio: 2.05 !important; }
-#loadscr .ls-strip i { background-image: url(img/loading-wall.jpg?v=20261223vo1) !important; image-rendering: auto; }
+#loadscr .ls-strip i { background-image: url(img/loading-wall.jpg?v=20261224launch1) !important; image-rendering: auto; }
 @media (max-width: 600px) {
   body:has(#ui[data-mode=exploded]) #callouts .co-lbl.m24 { align-items: center !important; text-align: center !important; padding-left: 0 !important; }
 }

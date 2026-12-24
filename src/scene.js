@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261215root2';
-import { createPlume, createFire } from './fire.js?v=20261215root2';
+import { groundMaps, pavingMaps, radialSprite, rayTexture, rnd } from './textures.js?v=20261224launch1';
+import { createPlume, createFire } from './fire.js?v=20261224launch1';
 
 // Faint storm light sits behind the colossus' head.
 export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
@@ -89,10 +89,13 @@ function babylonWalls() {
 }
 
 export function createWorld(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); // launch: no preserveDrawingBuffer (same-frame snapshot read still works); prefer the discrete GPU
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // launch: the 4096x4096 shadow map is only re-rendered when something that casts or shapes a shadow changed (checked once per frame below),
+  // instead of every frame while the scene is idle. Same shadows, far less GPU work on every browser.
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x040302, .0027); scene.background = new THREE.Color(0x030202);
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .5, 6000);
@@ -111,14 +114,21 @@ export function createWorld(container) {
   card(50, 25, new THREE.Color(1.0, .78, .55), [-40, 60, 50]); card(120, 10, new THREE.Color(.9, .38, .12), [0, 4, -90]); card(30, 12, new THREE.Color(.8, .4, .15), [70, 5, 40]);
   const envMap = pmrem.fromScene(envScene, .02).texture;
 
-  // lights: one warm key spotlight; everything else recedes; braziers and a city glow add fire light
-  const hemi = new THREE.HemisphereLight(0x3a3440, 0x0a0706, .18); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0x8070a0, .18); sun.position.copy(SUN_DIR).multiplyScalar(300); scene.add(sun);
-  const key = new THREE.SpotLight(0xffd8aa, 10, 0, THREE.MathUtils.degToRad(17), .6, 0); key.position.set(-95, 240, 175); key.target.position.set(0, 52, 0); scene.add(key.target);
+  // lights: dramatic top-down Babylonian hero spotlight (head & chest gleam, bronze transitions, legs & feet fall into atmospheric shadow)
+  const lightBase = {
+    hemiHex: 0x3a3440, hemiI: .10,
+    sunI: .10,
+    keyHex: 0xffd8aa, keyI: 14.0, keyA: THREE.MathUtils.degToRad(12.0), keyP: .92, keyTY: 96,
+    topKeyI: 3.0, topKeyA: THREE.MathUtils.degToRad(11), topKeyTY: 104,
+    fogHex: 0x040302,
+  };
+  const hemi = new THREE.HemisphereLight(lightBase.hemiHex, 0x0a0706, lightBase.hemiI); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0x8070a0, lightBase.sunI); sun.position.copy(SUN_DIR).multiplyScalar(300); scene.add(sun);
+  const key = new THREE.SpotLight(lightBase.keyHex, lightBase.keyI, 0, lightBase.keyA, lightBase.keyP, 0); key.position.set(-68, 275, 145); key.target.position.set(0, lightBase.keyTY, 0); scene.add(key.target);
   key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.00012; key.shadow.normalBias = .04; key.shadow.radius = 6; key.shadow.camera.near = 80; key.shadow.camera.far = 600; scene.add(key);
-  // v11h: exploded-view head light: a soft warm spot from high in front, faded in only while the sections are apart
-  const topKey = new THREE.SpotLight(0xffe2b8, 0, 0, THREE.MathUtils.degToRad(13), .85, 0); topKey.position.set(-40, 330, 150); topKey.target.position.set(0, 150, 6); scene.add(topKey, topKey.target);
-  const rim = new THREE.DirectionalLight(0xff8a40, .9); rim.position.set(120, 40, -200); scene.add(rim);           // city fire rim from behind
+  // overhead crown/head accent (active subtly in Assembled hero view, rises & strengthens in Exploded view)
+  const topKey = new THREE.SpotLight(0xffe2b8, lightBase.topKeyI, 0, lightBase.topKeyA, .95, 0); topKey.position.set(-35, 310, 130); topKey.target.position.set(0, lightBase.topKeyTY, 4); scene.add(topKey, topKey.target);
+  const rim = new THREE.DirectionalLight(0xff8a40, 2.2); rim.position.set(120, 40, -200); /* rim2: warm orange side rim 1.65 -> 2.2 (Victor: a touch more) */ scene.add(rim);           // city fire rim from behind
   const rim2 = new THREE.DirectionalLight(0x6c6a90, .35); rim2.position.set(-150, 40, -100); scene.add(rim2);
   const impact = new THREE.PointLight(0xffd090, 0, 300, 1.5); impact.position.set(0, 10, 15); scene.add(impact);
 
@@ -242,15 +252,40 @@ export function createWorld(container) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .3, .6, .9); composer.addPass(bloom); composer.addPass(new OutputPass());
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); controls.update(); });
 
-  const world = { renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 } };
+  const world = { renderer, scene, camera, controls, composer, bloom, envMap, impact, skyMat, rays, hemi, sun, key, topKey, rim, fires, brazierLights, torches, PLAT_TOP, plat, ground: null, groundAt: null, mood: { level: 1 }, lightBase };
+  // shadow dirty check: hash of every shadow caster's world matrix + visibility, geometry, shadow-casting lights and their targets
+  let shSig = NaN, shBuf = [];
+  const markShadowsDirty = () => { renderer.shadowMap.needsUpdate = true; }; world.markShadowsDirty = markShadowsDirty;
+  function shadowSignature() {
+    scene.updateMatrixWorld();
+    let h = 2166136261 | 0, n = 0;
+    const mix = v => { h = Math.imul(h ^ (Math.round(v * 1000) | 0), 16777619); };
+    scene.traverseVisible(o => {
+      if (o.isMesh || o.isInstancedMesh) {
+        if (!o.castShadow && !o.receiveShadow) return;
+        const e = o.matrixWorld.elements; for (let i = 0; i < 16; i++) mix(e[i]);
+        mix(o.castShadow ? 1 : 0); mix(o.geometry ? o.geometry.id : 0);
+        if (o.isInstancedMesh) { mix(o.count); const a = o.instanceMatrix.array; for (let i = 0; i < a.length; i += 4) mix(a[i] + a[i + 1] * 3 + a[i + 2] * 7); mix(o.instanceMatrix.version); }
+        if (o.morphTargetInfluences) for (const v of o.morphTargetInfluences) mix(v);
+        n++;
+      } else if (o.isLight && o.castShadow) {
+        mix(o.position.x); mix(o.position.y); mix(o.position.z); mix(o.intensity > 0 ? 1 : 0);
+        if (o.target) { o.target.updateWorldMatrix(true, false); const e = o.target.matrixWorld.elements; mix(e[12]); mix(e[13]); mix(e[14]); }
+        if (o.shadow && o.shadow.camera) { mix(o.angle || 0); mix(o.shadow.camera.near); mix(o.shadow.camera.far); }
+      }
+    });
+    mix(n); return h;
+  }
+  world.updateShadowMap = function () { const sig = shadowSignature(); if (sig !== shSig) { shSig = sig; renderer.shadowMap.needsUpdate = true; } };
   world.update = function (t, dt) {
+    world.updateShadowMap();
     skyMat.uniforms.uTime.value = t; torchMat.uniforms.uTime.value = t; torchMat.uniforms.uPx.value = innerHeight;
     const gy = world.groundAt ? world.groundAt(camera.position.x, camera.position.z) : 0;
     if (camera.position.y < gy + 1.6) camera.position.y = gy + 1.6; // never below the ground or the map relief
     rays.quaternion.copy(camera.quaternion);
     rays.children.forEach(p => { if (p.userData.base) p.material.opacity = p.userData.base * (.85 + .15 * Math.sin(t * p.userData.sp * .4 + p.userData.ph)); });
     fires.forEach(f => f.userData.tick(t)); wisps.userData.tick(t); nearWisps.userData.tick(t);
-    brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 125 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
+    brazierLights.forEach((L, i) => (L.intensity = world.mood.level * 60 * (.95 + .04 * Math.sin(t * 1.7 + i * 2) + .015 * Math.sin(t * 4.1 + i))));
     for (const [p, sp] of [[embers, 1], [ash, .7]].filter(x => x[0])) { const a = p.geometry.attributes.position.array, DN = a.length / 3; for (let i = 0; i < DN; i++) { a[i * 3] += dt * (1.5 + (i % 7) * .45) * sp; a[i * 3 + 1] += (Math.sin(t * .5 + i) * .4 + .25) * dt; if (a[i * 3] > 160) a[i * 3] = -160; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 150; if (a[i * 3 + 1] > 150) a[i * 3 + 1] = 0; } p.geometry.attributes.position.needsUpdate = true; }
     { const hist = document.body.classList.contains('history'); if (hist && !hEmbers.visible) hOrigin.set(1e9, 0, 0); hEmbers.visible = hAsh.visible = hist;
       if (hist) { const c = controls.target, jump = hOrigin.distanceTo(c) > 600; hOrigin.copy(c);

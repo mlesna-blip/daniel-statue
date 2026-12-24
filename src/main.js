@@ -1,36 +1,39 @@
-import { createPresenter } from './presenter.js?v=20261215root2';
+import { installEve35 } from './eve35.js?v=20261224launch1';
+import { installEve36 } from './eve36.js?v=20261224launch1';
+import { installEve37 } from './eve37.js?v=20261224launch1';
+import { createPresenter } from './presenter.js?v=20261224launch1';
 import * as THREE from 'three';
-import { createWorld } from './scene.js?v=20261215root2';
-import { makeMaterials } from './statue.js?v=20261215root2';
-import { loadStatue } from './statueGLB.js?v=20261215root2';
-import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261215root2';
-import { createCallouts } from './callouts.js?v=20261215root2';
-import { createGlyphs } from './glyphs.js?v=20261215root2';
-import { createV7 } from './v7.js?v=20261215root2';
-import { createBeasts } from './beasts.js?v=20261215root2';
-import { createV8 } from './v8.js?v=20261215root2';
-import { createV9 } from './v9.js?v=20261215root2';
-import { createV10 } from './v10.js?v=20261215root2';
-import { createV11, resumeAfterSwap } from './v11.js?v=20261215root2';
-import { pickLang, installI18n } from './i18n.js?v=20261215root2';
-import { createLoader } from './loader.js?v=20261215root2';
+import { createWorld } from './scene.js?v=20261224launch1';
+import { makeMaterials } from './statue.js?v=20261224launch1';
+import { loadStatue } from './statueGLB.js?v=20261224launch1';
+import { createStone, createMountain, createShards, createDebrisFX } from './effects.js?v=20261224launch1';
+import { createCallouts } from './callouts.js?v=20261224launch1';
+import { createGlyphs } from './glyphs.js?v=20261224launch1';
+import { createV7 } from './v7.js?v=20261224launch1';
+import { createBeasts } from './beasts.js?v=20261224launch1';
+import { createV8 } from './v8.js?v=20261224launch1';
+import { createV9 } from './v9.js?v=20261224launch1';
+import { createV10 } from './v10.js?v=20261224launch1';
+import { createV11, resumeAfterSwap } from './v11.js?v=20261224launch1';
+import { pickLang, installI18n } from './i18n.js?v=20261224launch1';
+import { createLoader } from './loader.js?v=20261224launch1';
 let beasts = null;
 let v7 = null;
-import { Director } from './transitions.js?v=20261215root2';
-import { createUI } from './ui.js?v=20261215root2';
-import { STATUE_FX } from './statueGLB.js?v=20261215root2'; window.STATUE_FX = STATUE_FX;
-import { createHistory } from './history/history.js?v=20261215root2';
-import { createV16 } from './v16.js?v=20261215root2';
-import { createV17 } from './v17.js?v=20261215root2';
-import { createV18 } from './v18.js?v=20261215root2';
-import { createV24 } from './v24.js?v=20261215root2';
+import { Director } from './transitions.js?v=20261224launch1';
+import { createUI } from './ui.js?v=20261224launch1';
+import { STATUE_FX } from './statueGLB.js?v=20261224launch1'; window.STATUE_FX = STATUE_FX;
+import { createHistory } from './history/history.js?v=20261224launch1';
+import { createV16 } from './v16.js?v=20261224launch1';
+import { createV17 } from './v17.js?v=20261224launch1';
+import { createV18 } from './v18.js?v=20261224launch1';
+import { createV24 } from './v24.js?v=20261224launch1';
 
 const params = new URLSearchParams(location.search);
 // v10: language first (UI strings, narration text and recordings all follow it)
 const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
-window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261215root2`).then(r => r.json()).catch(() => null);
-if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261215root2`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
-window.__V16 = await fetch('data/v16.json?v=20261215root2').then(r => r.json()).catch(() => ({}));
+window.__NARR = await fetch(`data/narr/${LANG}.json?v=20261224launch1`).then(r => r.json()).catch(() => null);
+if (LANG !== 'en') { const dict = await fetch(`data/i18n/${LANG}.json?v=20261224launch1`).then(r => r.ok ? r.json() : null).catch(() => null); if (dict) installI18n(dict); }
+window.__V16 = await fetch('data/v16.json?v=20261224launch1').then(r => r.json()).catch(() => ({}));
 const world = createWorld(document.getElementById('app'));
 const mats = makeMaterials(world.envMap);
 const loader = createLoader(); // v11o: clay-tablet loading screen (mini after a statue swap)
@@ -38,6 +41,13 @@ const statue = await loadStatue(world.envMap, mats, f => loader.set(f * .9)); st
 const stone = createStone(world.envMap), mountain = createMountain(world.envMap); world.scene.add(stone, mountain);
 const shards = createShards(statue, world.scene);
 const ui = createUI();
+// launch2: Landing / The Statue bottom guide (same quiet serif as Prophecy's hint), shown only on the landing Statue view
+{ const g = document.createElement('div'); g.id = 'statue-guide'; const touch = matchMedia('(pointer: coarse)').matches;
+  /* launch3: two lines - 'Explore History & Prophecy' on its own second line; the block keeps its bottom baseline aligned with the bottom controls */
+  const mk = t => { const e = document.createElement('span'); e.textContent = t; return e; };
+  g.append(mk(touch ? 'Drag to rotate · Pinch to zoom · Click any metal' : 'Drag to rotate · Scroll to zoom · Click any metal'), mk('Explore History & Prophecy'));
+  document.body.appendChild(g); setTimeout(() => g.classList.add('on'), 400); }
+
 const debris = createDebrisFX(world.scene), callouts = createCallouts((b) => v7 && v7.openBeast(b)), glyphs = createGlyphs(world.scene, params.has('glyphs')); window.glyphs = glyphs;
 const director = new Director({ debris, camera: world.camera, controls: world.controls, statue, mats, shards, stone, mountain, world, ui });
 director.static = params.has('static');
@@ -60,7 +70,7 @@ createV24({ director, history });
 if (params.has('present')) presenter.open(), params.get('present') && presenter.go(+params.get('present') - 1, params.has('static'));
 ui.on('history', () => { director.reset(true); director.ui.setScrub(0, false); history.enter(); });
 ui.on('prophecy', () => { if (window.__prophecy) window.__prophecy.enter(); else { window.__prophecyWant = true; ui.setMode('prophecy'); try { director.camTo({ pos: [0, 60, 214], target: [0, 72, 0] }, false, 2.2); } catch (e) { } loadProphecy(); } }); // eve7c: if the podium module is not in yet, the click is remembered and the rise starts the moment it is
-const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261215root2').catch(e => console.error('prophecy', e)));
+const loadProphecy = () => (window.__prophecyP = window.__prophecyP || import('./podium-live.js?v=20261224launch1').catch(e => console.error('prophecy', e)));
 // eve7c: the round podium is built right after first paint (idle), so entering Prophecy has nothing left to build
 { const go = () => (window.requestIdleCallback ? requestIdleCallback(loadProphecy, { timeout: 3000 }) : setTimeout(loadProphecy, 1500)); const w = setInterval(() => { if (window.__beastsReady) { clearInterval(w); setTimeout(go, 1200); } }, 300); }
 ui.on('back', () => director.unfocus());
@@ -68,8 +78,9 @@ ui.on('toes', () => director.toggleToes());
 // v24: a highlighted kingdom (from the timeline) can be cleared again: tap the same mark, tap empty space, or the small "Show all" chip.
 let hlIdx = -1; const showAll = document.createElement('button'); showAll.id = 'show-all'; showAll.type = 'button'; showAll.innerHTML = '<span>◎</span> <b></b>'; document.body.appendChild(showAll);
 const syncShowAll = () => { showAll.querySelector('b').textContent = window.__tr ? window.__tr('Show all') : 'Show all'; showAll.classList.toggle('on', hlIdx >= 0 && !history.active && director.state !== 'stone' && !window.__presenter); };
-function clearHL() { if (hlIdx < 0) return; hlIdx = -1; director.highlight(99); director.ui.setScrub(0, true); if (director.state !== "focus") ui.hidePanel(); syncShowAll(); }
+function clearHL() { if (hlIdx < 0) return; hlIdx = -1; director.clearHighlight(false); director.syncLighting(false); director.ui.setScrub(0, true); if (director.state !== "focus") ui.hidePanel(); syncShowAll(); }
 window.__clearHL = clearHL;
+window.__onClearHL = () => { if (hlIdx >= 0) { hlIdx = -1; syncShowAll(); } };
 showAll.addEventListener('click', e => { e.stopPropagation(); clearHL(); });
 ui.on('mark', i => { if (i === hlIdx && i < 5 && director.state !== 'stone') { clearHL(); return false; } });
 ui.on('scrub', i => { if (director.state !== 'stone') { director.highlight(i); hlIdx = i < 5 ? i : -1; syncShowAll(); } });
@@ -85,13 +96,17 @@ function pickHit(e) {
 }
 const pick = e => { const h = pickHit(e); return h ? h.sec : null; };
 const canvas = world.renderer.domElement;
-canvas.addEventListener('pointermove', e => {
+// launch: raycast against the statue at most once per animation frame (latest pointer position wins)
+let pmPend = null, pmRAF = 0;
+canvas.addEventListener('pointermove', e => { pmPend = { clientX: e.clientX, clientY: e.clientY }; if (!pmRAF) pmRAF = requestAnimationFrame(() => { pmRAF = 0; const p = pmPend; pmPend = null; if (p) onHoverMove(p); }); });
+canvas.addEventListener('pointerleave', () => { pmPend = null; });
+function onHoverMove(e) {
   if (history.active) return;
   if (director.state === 'stone') return ui.hover(null);
   const s = document.body.classList.contains('prophecy') ? null : pick(e); if (hovered && hovered !== s) hovered.userData.hover = 0; hovered = s;
   const bh = !s && beasts ? beasts.pick(e) : null; window.__hoverBeast = bh; // (statue first, matching the click order)
   if (s) { s.userData.hover = 1; canvas.style.cursor = 'pointer'; } else { canvas.style.cursor = bh ? 'pointer' : ''; }
-});
+}
 canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; director.userActive = true; });
 addEventListener('pointerup', e => {
   setTimeout(() => (director.userActive = false), 2500);
@@ -127,7 +142,7 @@ const clock = new THREE.Clock(); let t = 0;
 world.renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05); t += dt;
   world.controls.update(); director.update(t, dt); history.update(t, dt); world.update(t, dt); v7 && v7.update(t); v9.update(t, dt); v10.update(t, dt); v16.update(t, dt); v17.update(t, dt);
-  glyphs.update(t, dt, world.camera, director.state !== 'stone');
+  glyphs.update(t, dt, world.camera, true); /* launch4: drifting glyph particles stay on during The Stone */
   const show = {}, opts = {}; let active = null;
   if (!history.active && director.state === 'exploded') { director.list.forEach(sec => (show[sec.name] = { sec, desc: true })); opts.succ = statue.sections; active = hovered && hovered.name; if (innerWidth <= 600) { opts.mobileX = true; opts.succ = null; } }
   else if (!history.active && director.state === 'assembled') { if (hovered) { show[hovered.name] = { sec: hovered, desc: true }; active = hovered.name; } }
@@ -149,7 +164,7 @@ world.renderer.setAnimationLoop(() => {
 // secondary = click-soft.mp3 (close X, menu/list items, dropdown openers, tabs, toggles, links, timeline marks, small icon buttons).
 // Prophecy's own bar (#pm-ui) already plays its clicks in podium-live.js, so only its close buttons are handled here. Real clicks only
 // (scripted .click() replays stay silent), one sound per click, and the site sound toggle is respected.
-{ const V22 = '20261215root2', SOFT = new Audio('audio/sfx/click-soft.mp3?v=' + V22), MAIN = new Audio('audio/sfx/click.mp3?v=' + V22); SOFT.preload = MAIN.preload = 'auto';
+{ const V22 = '20261224launch1', SOFT = new Audio('audio/sfx/click-soft.mp3?v=' + V22), MAIN = new Audio('audio/sfx/click.mp3?v=' + V22); SOFT.preload = MAIN.preload = 'auto';
   const isClose = b => b && b.tagName === 'BUTTON' && (b.getAttribute('aria-label') === 'Close' || [...b.classList].some(c => /(^|-)x(24)?$/.test(c)) || /^\s*(✕|×)/.test(b.textContent || ''));
   const SEL = 'button, a[href], [role=button], [role=tab], [role=menuitem], [role=option], [role=switch], summary, select, input[type=checkbox], input[type=radio], label, li[data-k], .dd-m li, .mark, [data-tale], [data-act]';
   const clickable = t => { let el = t.closest && t.closest(SEL); if (el) return el; for (let n = t, d = 0; n && n !== document.body && d < 4; n = n.parentElement, d++) { if (n.tagName === 'CANVAS') return null; if (getComputedStyle(n).cursor === 'pointer') return n; } return null; };
@@ -158,3 +173,6 @@ world.renderer.setAnimationLoop(() => {
   document.addEventListener('click', e => { if (!e.isTrusted || (window.__v9 && !window.__v9.on)) return; const el = clickable(e.target); if (!el || el.disabled || el.closest('.pl-skip')) return;
     if (el.closest('#pm-ui') && !isClose(el)) return; const now = performance.now(); if (now - last < 60) return; last = now;
     const s2 = soft(el); try { const a = (s2 ? SOFT : MAIN).cloneNode(); a.volume = s2 ? .26 : .5; a.play().catch(() => { }); } catch (er) { } }, true); }
+installEve35({ director, ui }); /* eve35 */
+installEve36(); /* eve36 */
+installEve37(); /* eve37 */

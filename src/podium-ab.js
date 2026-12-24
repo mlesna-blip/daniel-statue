@@ -3,13 +3,17 @@ import * as THREE from 'three';
 // eve12: line-art illustrations for the main ring's lower band (engraved decals, see engraveDecal)
 // eve13: Russian ring texts (page language switch). Engraved text is drawn on canvas and the 3D names use outline glyphs, so both are handled here, not by the DOM translator.
 const LANG_RU = (window.__LANG || 'en') === 'ru'; let RU = null;
-if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261215root2')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261215root2', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
-const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, '$1 н. э.').replace(/\bBC\b/g, 'до н. э.').replace(/\btoday\b/, 'сегодня').replace(/\bTODAY\b/, 'СЕГОДНЯ'));
+// eve38: Spanish / Portuguese ring texts, same mechanism as Russian
+const LANG_LAT = ['es', 'pt', 'fr'].includes(window.__LANG) ? window.__LANG : null;
+if (LANG_RU) { try { RU = (await import('./podium-ru.js?v=20261224launch1')).RING; window.__ruGlyphs = await fetch(new URL('./glyphs-ru.json?v=20261224launch1', import.meta.url)).then(r => r.json()); await document.fonts.load('700 40px "Cormorant Garamond"', 'ЁАЯабв').catch(() => { }); } catch (e) { console.warn('ru ring', e); } }
+else if (LANG_LAT) { try { RU = (await import(`./podium-${LANG_LAT}.js?v=20261224launch1`)).RING; window.__latGlyphs = await fetch(new URL('./glyphs-lat.json?v=20261224launch1', import.meta.url)).then(r => r.json()); } catch (e) { console.warn(LANG_LAT + ' ring', e); } }
+const ERAS = { ru: ['н. э.', 'до н. э.', 'сегодня', 'СЕГОДНЯ'], es: ['d. C.', 'a. C.', 'hoy', 'HOY'], pt: ['d.C.', 'a.C.', 'hoje', 'HOJE'], fr: ['apr. J.-C.', 'av. J.-C.', 'aujourd’hui', 'AUJOURD’HUI'] }[window.__LANG] || ['н. э.', 'до н. э.', 'сегодня', 'СЕГОДНЯ']; /* eve38 */
+const L = s => !RU || !s ? s : (RU[s] ?? s.replace(/AD (\d+)/g, `$1 ${ERAS[0]}`).replace(/\bBC\b/g, ERAS[1]).replace(/\btoday\b/, ERAS[2]).replace(/\bTODAY\b/, ERAS[3]));
 // eve21: writing on the wall right at 539 (end of Babylon), Cyrus Cylinder (538 decree) just after it, the 457 decree scroll centred on 457, the Daniel 8 goat on 331
 const STONE_UP = 1.7; // eve21: the Stone section's title, verses, text line and dotted line move up together so its dotted line matches the other sections (6.9)
 const NOW = window.__pmNow = Math.max(new Date().getFullYear(), 2027); // eve21: the present-day stop is this year, never earlier than 2027
 const ILLS = [['babylon', -597, 3.2], ['jerusalem', -581, 3.0], ['wall', -548, 3.1], ['persia', -523, 2.2], ['ram', -483, 3.0], ['scroll', -457, 1.9], ['goat', -333, 2.8], ['alexander', -297, 2.9], ['legion', -135, 3.0], ['baptism', 27, 3.2], ['stephen', 34, 2.6], ['temple70', 70, 2.7], ['crown538', 538, 2.7], ['hands', 1496, 3.0], ['book1798', 1798, 3.0], ['books1844', 1844, 3.0], ['stone', 2125, 2.0]]; const ILL_BASE = 2.7;
-const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261215root2'; })));
+const ILL = {}; await Promise.all([...new Set(ILLS.map(a => a[0]))].map(k => new Promise(res => { const im = new Image(); im.onload = () => { ILL[k] = im; res(); }; im.onerror = () => res(); im.src = 'data/relief3d/ill_' + k + '.png?v=20261224launch1'; })));
 const D = window.director, world = D.world, scene = world.scene, TOP = world.PLAT_TOP, CZ = 2, I = window.__bsh.items, statue = D.statue.root;
 if (window.__pm) window.__pm.teardown();
 if (window.__ab) window.__ab.teardown();
@@ -46,7 +50,8 @@ function brazierRing(r, y, startDeg = 45) { const n = O.bowls.length;
   O.fires.forEach((f, i) => { const a = (startDeg + i * 360 / n) * Math.PI / 180; f.position.set(Math.sin(a) * r, y + 6.2, CZ + Math.cos(a) * r); });
   O.lights.forEach((L, i) => { const a = (startDeg + i * 360 / n) * Math.PI / 180; L.position.set(Math.sin(a) * r, y + 9.8, CZ + Math.cos(a) * r); }); }
 // ---------- the site's own time scale (data/prophecy.json "scale"): year -> position 0..1; the drum covers ARC degrees, the rest is the gap before 605 BC
-const SC = [[-625, -.03636], [-605, 0], [-539, .085], [-457, .145], [-331, .215], [-168, .28], [27, .36], [31, .397], [34, .432], [70, .468], [476, .54], [508, .56], [538, .58], [1798, .78], [1844, .85], [2050, .935], [2200, 1]];
+const OPEN = 2050, EDGE = 2200; // fix1: NOT dates. Layout positions only: the open, undated stretch after today (OPEN) and the outer rim of the dial (EDGE). Never shown to the visitor.
+const SC = [[-625, -.03636], [-605, 0], [-539, .085], [-457, .145], [-331, .215], [-168, .28], [27, .36], [31, .397], [34, .432], [70, .468], [476, .54], [508, .56], [538, .58], [1798, .78], [1844, .85], [OPEN, .935], [EDGE, 1]];
 const ARC = 330;
 const fOf = y => { if (y <= SC[0][0]) return SC[0][1]; for (let i = 1; i < SC.length; i++) if (y <= SC[i][0]) { const [a, fa] = SC[i - 1], [b, fb] = SC[i]; return fa + (y - a) / (b - a) * (fb - fa); } return 1; };
 const phiOf = y => fOf(y) * ARC;
@@ -56,8 +61,8 @@ const KING = [
   { id: 'persia', y0: -539, y1: -331, name: 'MEDO-PERSIA', yrs: '539 – 331 BC', part: 'chest & arms of silver', c: SILV, beast: 'bear', short: 'Medo-Persia' },
   { id: 'greece', y0: -331, y1: -168, name: 'GREECE', yrs: '331 – 168 BC', part: 'belly & thighs of bronze', c: BRON, beast: 'leopard', short: 'Greece' },
   { id: 'rome', y0: -168, y1: 476, name: 'ROME', yrs: '168 BC – AD 476', part: 'legs of iron', c: IRON, beast: 'fourth', short: 'Rome' },
-  { id: 'divided', y0: 476, y1: 2050, name: 'DIVIDED KINGDOMS', yrs: 'AD 476 – today', part: 'feet of iron & clay', c: CLAY, beast: 'fourth', short: 'Divided kingdoms' },
-  { id: 'stone', y0: 2050, y1: 2200, name: 'THE STONE', yrs: 'Daniel 2:34–35, 44', part: '', c: STONE, beast: null, short: 'The stone', fade: true },
+  { id: 'divided', y0: 476, y1: OPEN, name: 'DIVIDED KINGDOMS', yrs: 'AD 476 – today', part: 'feet of iron & clay', c: CLAY, beast: 'fourth', short: 'Divided kingdoms' },
+  { id: 'stone', y0: OPEN, y1: EDGE, name: 'THE STONE', yrs: 'Daniel 2:34–35, 44', part: '', c: STONE, beast: null, short: 'The stone', fade: true },
 ];
 if (RU) KING.forEach(k => { k.name = L(k.name); k.yrs = L(k.yrs); k.short = L(k.short); k.part = L(k.part); });
 const kingAt = y => y < -605 ? KING[0] : KING.find(k => y >= k.y0 && y < k.y1) || KING[5];
@@ -65,10 +70,11 @@ const yrTxt = y => y < 0 ? Math.abs(y) + ' BC' : 'AD ' + y;
 // ================= v3 LOOK: aged bronze, muted tones, real relief =================
 import GLYPHS from './glyphs-cinzel.json' with { type: 'json' };
 if (window.__ruGlyphs) Object.assign(GLYPHS, window.__ruGlyphs); // eve13: Cyrillic capitals for the raised ring names
+if (window.__latGlyphs) Object.assign(GLYPHS, window.__latGlyphs); // eve38: accented capitals (Á É Í Ó Ô Ã Ç …) for the raised Spanish / Portuguese names
 let SEED = 7; const rnd = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647; const rr = (a, b) => a + (b - a) * rnd();
 // muted metal tints (albedo of a metal = its specular colour); eras differ by tone/patina, not hue
 const T = { base: '#4a3826', dark: '#2a2017', gold: '#a08245', silver: '#857f72', bronze: '#7c6248', iron: '#5e5a52', clay: '#6e5a48', stone: '#9a937f',
-  brass: '#9c8248', copper: '#7a5a44', verd: '#6f7258', verd2: '#7c6e58', pew: '#7a7466' };
+  brass: '#9c8248', copper: '#7a5a44', verd: '#567060', verd2: '#657564' /* launch6: antique oxidized copper verdigris, distinct from the neighbouring metals */, pew: '#7a7466' };
 const ERA_T = { babylon: T.gold, persia: T.silver, greece: T.bronze, rome: T.iron, divided: T.clay, stone: T.stone };
 const L_H = 22, S_H = 4.4, GAP = .7, R_L = 48, R_S = 46;
 const PXW = 8192;
@@ -145,7 +151,7 @@ function rough(u, x0, x1) { const { hx, ax, H } = u; const g = ax.createLinearGr
   hx.save(); hx.beginPath(); hx.rect(x0, 0, x1 - x0, H); hx.clip(); for (let i = 0; i < (x1 - x0) * H / 260; i++) { const v = Math.round(rr(70, 200)); hx.fillStyle = `rgb(${v},${v},${v})`; hx.beginPath(); hx.ellipse(rr(x0, x1), rr(0, H), rr(4, 26), rr(3, 18), rr(0, 3), 0, 7); hx.fill(); } hx.restore();
   ax.save(); ax.globalAlpha = .5; for (let i = 0; i < (x1 - x0) * H / 900; i++) { ax.fillStyle = rnd() < .5 ? '#2e2a24' : '#8a8270'; ax.beginPath(); ax.ellipse(rr(x0, x1), rr(0, H), rr(3, 14), rr(2, 9), rr(0, 3), 0, 7); ax.fill(); } ax.restore(); }
 // ---- ring content
-const MARKS = [[-605, '605 BC'], [-539, '539'], [-457, '457'], [-331, '331'], [-168, '168'], [31, 'AD 31'], [476, '476'], [538, '538'], [1798, '1798'], [1844, '1844'], [NOW, 'TODAY']];
+const MARKS = [[-605, '605 BC'], [-539, '539'], [-457, '457'], [-331, '331'], [-168, '168'], [31, 'AD 31'], [476, '476'], [508, '508'], [538, '538'], [1798, '1798'], [1844, '1844'], [NOW, 'TODAY']];
 const METALW = { babylon: L('GOLD'), persia: L('SILVER'), greece: L('BRONZE'), rome: L('IRON'), divided: L('IRON & CLAY') }; // eve12: the band line shows just the metal
 function paintMain(chips) {
   return u => {
@@ -178,7 +184,8 @@ function paintMain(chips) {
       g.fillStyle = 'rgb(62,62,62)'; g.fillRect(0, 0, t.width, t.height); hx.drawImage(t, cx, cy); g.fillStyle = '#d8b872'; g.fillRect(0, 0, t.width, t.height); ax.drawImage(t, cx, cy); });
     { const X = px(31), cw = ppu * .34, vh = ppu * 2.5, bw = ppu * 1.5, y0 = yOf(6.0); /* eve12: small engraved cross at AD 31, same recessed look as the lettering */ /* eve22: Golgotha - three engraved crosses here (the centre one as before, two smaller ones either side on the same ground); the light cross in front stays single */
       for (const [dx, k] of [[-1.45, .74], [1.45, .74], [0, 1]]) { const xc = X + dx * ppu, w = cw * (k < 1 ? .85 : 1), h = vh * k, b = bw * k, t = y0 + vh - h; for (const [c, f] of [[hx, 'rgb(58,58,58)'], [ax, '#d8b872']]) { c.fillStyle = f; c.fillRect(xc - w / 2, t, w, h); c.fillRect(xc - b / 2, t + h * .26, b, w); } } }
-    for (let y = -600; y <= 2100; y += 50) { const X = px(y); hx.fillStyle = 'rgb(80,80,80)'; hx.fillRect(X - 1, yOf(1.1), 2, ppu * .6); }
+    { engrave(u, L('TIME NOT REVEALED'), px(OPEN) * .37 + px(EDGE) * .63, yOf(1.5), ppu * 1.25, { align: 'center', maxW: (px(EDGE) - px(OPEN)) * .66, weight: 700, col: '#d8b872' }); } // fix1: after TODAY the year row carries no years, only this
+    for (let y = -600; y <= NOW; y += 50) { const X = px(y); hx.fillStyle = 'rgb(80,80,80)'; hx.fillRect(X - 1, yOf(1.1), 2, ppu * .6); }
     const g0 = END0 / 360 * W, g1 = END1 / 360 * W; rough(u, g0, g1 + 30); ax.fillStyle = T.dark; ax.fillRect(g1 + 30, 0, W - g1 - 30, H);
   };
 }
@@ -186,18 +193,18 @@ const SPANS = { // S rings: [y0, y1, label, tone, half]
   w70: { title: '70 WEEKS', cells: [[-457, 27, '70 WEEKS · Dan 9:24–27 · 457 BC → AD 34', T.gold], [27, 31, '½ wk', T.copper], [31, 34, '½ wk', T.copper]] },
   d2300: { title: '2,300 DAYS', cells: [[-457, 1844, '2,300 DAYS · Dan 8:14 · 457 BC → AD 1844', T.brass]] },
   y1260: { title: '1,260 YEARS', cells: [[538, 1798, '1,260 YEARS · Dan 7:25 · AD 538 → 1798', T.verd]] },
-  y1290: { title: '1,290 / 1,335', cells: [[508, 1798, '1,290 · Dan 12:11 · 508 → 1798', T.verd2, 0], [508, 1844, '1,335 · Dan 12:12 · 508 → 1844', T.pew, 1]] },
-  d7: { title: 'DANIEL 7', cells: [[-605, -539, 'Lion', T.gold], [-539, -331, 'Bear', T.silver], [-331, -168, 'Leopard', T.bronze], [-168, 476, 'Fourth beast', T.iron], [476, 538, '10 horns', T.clay], [538, 1798, 'Little horn · 1,260 yrs', T.verd], [1844, 2050, 'Judgment sits', T.brass], [2050, 2200, 'Son of man', T.stone]] },
-  d8: { title: 'DANIEL 8', cells: [[-539, -331, 'Ram', T.silver], [-331, -168, 'Goat · four horns', T.bronze], [-168, 1798, 'Little horn “exceeding great”', T.iron], [1798, 2050, 'Sanctuary cleansed · 8:14', T.brass], [2050, 2200, 'Broken without hand', T.stone]] },
-  rev: { title: 'REVELATION', cells: [[-168, 476, 'Dragon · Rev 12:3–4', T.iron], [538, 1798, 'Sea beast · 42 months · Rev 13', T.verd], [1844, 2050, 'Hour of judgment · Rev 14:7', T.brass], [2050, 2200, 'Every eye · Rev 1:7', T.stone]] }, // eve26: Revelation parallels (top ring), from the linear timeline's Revelation lane
-  d11: { title: 'DANIEL 11–12', cells: [[-539, -331, 'Persian kings', T.silver], [-331, -168, 'Alexander', T.bronze], [-168, 476, 'Rome · prince of the covenant', T.iron], [476, 1798, 'Abomination · persecution', T.clay], [1798, 2050, 'Time of the end · 12:4', T.brass], [2050, 2200, 'Michael stands up', T.stone]] },
+  y1290: { title: '1,290 / 1,335', cells: [[508, 1798, '1,290 · Dan 12:11 · 508 → 1798', T.verd2, 0], [508, 1843, '1,335 · Dan 12:12 · 508 → 1843', T.pew, 1]] },
+  d7: { title: 'DANIEL 7', cells: [[-605, -539, 'Lion', T.gold], [-539, -331, 'Bear', T.silver], [-331, -168, 'Leopard', T.bronze], [-168, 476, 'Fourth beast', T.iron], [476, 538, '10 horns', T.clay], [538, 1798, 'Little horn · 1,260 yrs', T.verd], [1844, OPEN, 'Judgment sits', T.brass], [OPEN, EDGE, 'Son of man', T.stone]] },
+  d8: { title: 'DANIEL 8', cells: [[-539, -331, 'Ram', T.silver], [-331, -168, 'Goat · four horns', T.bronze], [-168, 1798, 'Little horn “exceeding great”', T.iron], [1844, OPEN, 'Sanctuary cleansed · 8:14', T.brass], [OPEN, EDGE, 'Broken without hand', T.stone]] },
+  rev: { title: 'REVELATION', cells: [[-168, 476, 'Dragon · Rev 12:3–4', T.iron], [538, 1798, 'Sea beast · 42 months · Rev 13', T.verd], [1844, OPEN, 'Hour of judgment · Rev 14:7', T.brass], [OPEN, EDGE, 'Every eye · Rev 1:7', T.stone]] }, // eve26: Revelation parallels (top ring), from the linear timeline's Revelation lane
+  d11: { title: 'DANIEL 11–12', cells: [[-539, -331, 'Persian kings', T.silver], [-331, -168, 'Alexander', T.bronze], [-168, 508, 'Rome · prince of the covenant', T.iron], [538, 1798, 'Abomination · persecution', T.clay], [1798, OPEN, 'Time of the end · 12:4', T.brass], [OPEN, EDGE, 'Michael stands up', T.stone]] },
 };
 function paintS(id) {
   const sp = SPANS[id];
   return u => {
     const { W, H, ppu, px, hx, ax } = u; const lip = ppu * .5, top = lip + 3, bot = H - lip - 3;
     ax.fillStyle = T.dark; ax.fillRect(0, 0, W, H); noiseLayer(hx, W, H, 6, .12);
-    for (let y = -600; y <= 2200; y += 100) { const X = px(y); hx.fillStyle = 'rgb(90,90,90)'; hx.fillRect(X - 1, bot - ppu * .7, 2, ppu * .7); }
+    for (let y = -600; y <= NOW; y += 100) { const X = px(y); hx.fillStyle = 'rgb(90,90,90)'; hx.fillRect(X - 1, bot - ppu * .7, 2, ppu * .7); }
     const cells = sp.cells;
     cells.forEach(([y0, y1, txt, tone, half]) => {
       const X0 = px(y0) + 3, X1 = px(y1) - 3; let a = top, b = bot; if (half !== undefined) { const m = (top + bot) / 2; if (half === 0) b = m - 2; else a = m + 2; }
@@ -247,7 +254,7 @@ function relMat(tone, light = 0) {
 }
 // ---------- v11: kingdom reliefs baked from the reference art (data/relief3d): bronze albedo + normal + height + alpha cut-out, ~1024 px each, displaced plane bent onto the ring above the name
 const RELIEFS = { dove: 1.609, divided: 5.629, babylon: 1024 / 526, persia: 1024 / 312, greece: 918 / 360, rome: 1024 / 264 }; // width / height of each baked image
-let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261215root2', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+let relTL = null; const relTex = (f, srgb, cb) => { relTL = relTL || new THREE.TextureLoader(); const t = relTL.load('data/relief3d/' + f + '?v=20261224launch1', cb); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 function engraveDecal(im, R, a0, yc, w, h) { // eve12: dark recessed line drawing (alpha = line mask) with a normal map so each line has a lit lower lip, like the engraved lettering
   const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const src = x.getImageData(0, 0, W, H).data;
   const hgt = new Float32Array(W * H); for (let i = 0; i < W * H; i++) hgt[i] = src[i * 4 + 3] / 255;
@@ -328,12 +335,15 @@ function plaqueTexture(yr, king, note) {
 }
 
 // v7: floating year text only (no plate), with a soft dark shadow for legibility
+// launch: one persistent canvas + texture for the floating year label (was a new canvas + GPU texture on every year tick)
+let FL_C = null, FL_T = null;
 function floatLabelTexture(yr, king, note) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const c = FL_C || (FL_C = document.createElement('canvas')); c.width = 1024; c.height = 300; const x = c.getContext('2d'); x.clearRect(0, 0, 1024, 300); x.textAlign = 'center'; x.textBaseline = 'middle';
   x.shadowColor = 'rgba(0,0,0,.95)'; x.shadowBlur = 18;
   const draw = (t, y, size, w, col, st = '') => { x.fillStyle = col; fitText(x, t, 960, size, w, st); for (let i = 0; i < 3; i++) x.fillText(t, 512, y); };
   draw(yr, note ? 80 : 98, note ? 128 : 140, 700, '#f6dc9a'); draw(king, note ? 168 : 204, 50, 600, '#ecd9ad'); if (note) draw(note, 243, 58, 500, '#e8c27a', 'italic'); /* eve21: same beige as the card's verse reference */ // eve9: third line 36 -> 58 px (+60%), brighter
-  const t = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+  if (FL_T) { FL_T.needsUpdate = true; return FL_T; }
+  const t = FL_T = mkTex(c); t.anisotropy = 16; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
@@ -422,7 +432,7 @@ function daisTexture(R) {
   const S = 3072, ppu = S / (2 * R), c = document.createElement('canvas'), hc = document.createElement('canvas'); c.width = c.height = hc.width = hc.height = S; const x = c.getContext('2d'), hx = hc.getContext('2d');
   x.fillStyle = '#080605'; x.fillRect(0, 0, S, S); hx.fillStyle = 'rgb(12,12,12)'; hx.fillRect(0, 0, S, S); /* eve24: joint floors deeper */
   const cx = S / 2, cy = S / 2, G = .7 * ppu; /* eve24: joints .5 -> .7 units wide */
-  const tonesD = ['#221d19', '#1d1916', '#26201b', '#201b17', '#1a1613'], GOLD = ['#a07c3c', '#8f6e34', '#aa8644'];
+  const tonesD = ['#221d19', '#1d1916', '#26201b', '#201b17', '#1a1613'], GOLD = ['#64502e', '#5a4729', '#6a5432']; /* eve29: step-pyramid / border stones darker, about midway between the old gold (#a07c3c, #8f6e34, #aa8644) and the dark pavers */
   const blocks = []; // [r0, r1, a0, a1, col, hv]
   const gm = document.createElement('canvas'); gm.width = gm.height = 1024; const gx = gm.getContext('2d'); gx.fillStyle = '#000'; gx.fillRect(0, 0, 1024, 1024); const gk = 1024 / S;
   // centre disc split by a faint cross (mostly under the drum)
@@ -448,7 +458,7 @@ function daisTexture(R) {
   blocks.forEach(([r0, r1, a0, a1, col, hv]) => { const worn = rnd() < .06; hv = Math.round(worn ? hv - 25 : hv); tiles.push([r0, r1, a0, a1, worn]);
     const ga0 = G / 2 / (r0 * ppu), ga1 = G / 2 / (r1 * ppu), R0 = (r0 + .25) * ppu, R1 = (r1 - .25) * ppu;
     for (const [c2, f] of [[x, col], [hx, `rgb(${hv},${hv},${hv})`]]) { c2.fillStyle = f; c2.beginPath(); c2.arc(cx, cy, R1, a0 + ga1, a1 - ga1); c2.arc(cx, cy, R0, a1 - ga0, a0 + ga0, true); c2.closePath(); c2.fill(); }
-    if (GOLD.includes(col)) { const v = Math.round(rr(150, 230)); gx.fillStyle = `rgb(${v},${v},${v})`; gx.beginPath(); gx.arc(cx * gk, cy * gk, R1 * gk, a0 + ga1, a1 - ga1); gx.arc(cx * gk, cy * gk, R0 * gk, a1 - ga0, a0 + ga0, true); gx.closePath(); gx.fill(); }
+    if (GOLD.includes(col)) { const v = Math.round(rr(82, 126)); /* eve29: their glow scaled to match (was 150-230) */ gx.fillStyle = `rgb(${v},${v},${v})`; gx.beginPath(); gx.arc(cx * gk, cy * gk, R1 * gk, a0 + ga1, a1 - ga1); gx.arc(cx * gk, cy * gk, R0 * gk, a1 - ga0, a0 + ga0, true); gx.closePath(); gx.fill(); }
     if (rnd() < .16) { const useOuter = rnd() < .5, useEnd = rnd() < .5, rC = useOuter ? R1 : R0, aC = useEnd ? a1 - (useOuter ? ga1 : ga0) : a0 + (useOuter ? ga1 : ga0); chipsAt.push([cx + Math.cos(aC) * rC, cy + Math.sin(aC) * rC, rr(.5, 1.1) * ppu]); }
   });
   chipsAt.forEach(([px, py, s]) => { const pts = Array.from({ length: 6 }, (_, k) => [px + Math.cos(k / 6 * 6.28 + rr(-.3, .3)) * s * rr(.5, 1), py + Math.sin(k / 6 * 6.28 + rr(-.3, .3)) * s * rr(.5, 1)]);
@@ -624,10 +634,13 @@ function build() {
   const mkPerson = () => { /* eve22: present-day stop - an OUTLINED standing person of light (glowing contour, not filled), arms down at the sides */ const c = document.createElement('canvas'); c.width = CROSS_W; c.height = CROSS_H; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
     const cx = 512, top = 120, bot = 610, cy = top + (bot - top) * .4;
     const halo = x.createRadialGradient(cx, cy, 0, cx, cy, 250); halo.addColorStop(0, 'rgba(255,180,90,.42)'); halo.addColorStop(.35, 'rgba(240,145,55,.2)'); halo.addColorStop(.75, 'rgba(220,120,40,.05)'); halo.addColorStop(1, 'rgba(220,120,40,0)'); x.fillStyle = halo; x.fillRect(0, 0, CROSS_W, CROSS_H);
-    const P = [[14, 78], [60, 98], [76, 116], [90, 205], [98, 285], [90, 304], [76, 298], [72, 210], [62, 150], [48, 262], [44, 474], [42, 486], [16, 486], [10, 474], [4, 296]]; // right half of the contour (dx, dy from the top), mirrored for the left
-    const contour = () => { x.beginPath(); x.moveTo(cx - P[0][0], top + P[0][1]); P.forEach(([dx, dy]) => x.lineTo(cx + dx, top + dy)); for (let q = P.length - 1; q >= 0; q--) x.lineTo(cx - P[q][0], top + P[q][1]); x.closePath(); };
+    /* eve30: Victor's reference - a young man seen from behind, standing straight, arms at his sides, loose short-sleeve shirt and trousers, head tilted up a little */
+    /* eve31: less stiff - the two sides differ (right arm hangs a touch away from the body, shirt tail flares a little more on the right, left foot slightly in), head a little off-centre and tilted */
+    const P = [[12, 74], [17, 86], [50, 94], [66, 101], [77, 117], [84, 170], [75, 176], [74, 212], [71, 250], [74, 264], [69, 280], [60, 282], [56, 264], [57, 218], [58, 186], [58, 236], [55, 246], [48, 250], [46, 334], [44, 440], [50, 466], [46, 480], [16, 480], [12, 466], [8, 334], [3, 264]];
+    const PL = [[12, 74], [16, 86], [46, 96], [62, 103], [72, 119], [78, 172], [69, 177], [66, 214], [64, 252], [66, 266], [61, 280], [53, 281], [51, 264], [53, 218], [55, 186], [55, 234], [52, 242], [46, 246], [44, 332], [40, 440], [42, 466], [38, 480], [12, 480], [9, 466], [7, 332], [3, 262]];
+    const contour = () => { x.beginPath(); x.moveTo(cx - P[0][0], top + P[0][1]); P.forEach(([dx, dy]) => x.lineTo(cx + dx, top + dy)); for (let q = PL.length - 1; q >= 0; q--) x.lineTo(cx - PL[q][0], top + PL[q][1]); x.closePath(); };
     const fig = (blur, col, w) => { x.save(); x.filter = `blur(${blur}px)`; x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round';
-      x.beginPath(); x.arc(cx, top + 40, 34, 0, Math.PI * 2); x.stroke(); /* head */ contour(); x.stroke(); x.restore(); };
+      /* head: slightly tall oval (tilted up), short tousled hair breaking the top outline */ x.beginPath(); const HD = 32; for (let q = 0; q <= 48; q++) { const t = q / 48 * Math.PI * 2, top_ = Math.cos(t) < -.15 ? 0 : 0; const tuft = Math.sin(t) < -.2 ? 3.5 * Math.max(0, Math.sin(q * 1.9)) * (-Math.sin(t)) : 0; const rx = 29 + tuft, ry = 37 + tuft + top_; const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry, rt = -.09, px = cx + 4 + ex * Math.cos(rt) - ey * Math.sin(rt), py = top + 37 + ex * Math.sin(rt) + ey * Math.cos(rt); q ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.stroke(); contour(); x.stroke(); x.restore(); };
     fig(22, 'rgba(255,170,70,.55)', 26); fig(8, 'rgba(255,196,110,.85)', 11); fig(1.5, 'rgba(255,240,200,.95)', 4);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const crossH = 15.6, mkG = d => { const g = new THREE.PlaneGeometry(crossH * CROSS_W / CROSS_H * d, crossH * d); g.translate(0, yL + L_H * .66, 0); return g; }; /* eve20: crossing point sits above the raised ROME title */ /* eve19: +25% and lower, still above the ROME label */ /* eve17: bigger, flat, centred on the beam but floating in front of it (between the beam and the viewer) */ /* eve16: floats just off the ring above the ROME name (turns with the ring), away from the beam */ // eve7c: fixed to the front (where the beam falls), not to the turning ring: it stays visible at every stop from AD 31 on
@@ -635,7 +648,7 @@ function build() {
   const lightCross = new THREE.Mesh(mkG(1), new THREE.MeshBasicMaterial({ map: mkCross('rgba(255,240,210,.95)', '#ffffff'), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
   const under = new THREE.Mesh(mkG(1.06), new THREE.MeshBasicMaterial({ map: mkCross('rgba(8,5,3,.95)', 'rgba(8,5,3,.95)'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false })); under.renderOrder = 43; under.visible = false; under.userData.off = true; crossFix.add(under); lightCross.userData.under = under;
   lightCross.material.color.setRGB(1.35, 1.15, .9); /* eve17: brighter (not tone-mapped, additive) */ lightCross.renderOrder = 44; lightCross.visible = false; crossFix.add(lightCross);
-  /* eve21: present-day figure: same treatment as the cross, lower than the cross (yL is the TOP of the stack, so .66 put it up by the statue's feet; .40 puts it on the main band, just below where the cross sits) */ const pg = new THREE.PlaneGeometry(crossH * CROSS_W / CROSS_H * .8, crossH * .8); pg.translate(0, yL + L_H * .40 - crossH * .2, 0); const lightNow = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: mkPerson(), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); lightNow.material.color.setRGB(1.35, 1.15, .9); lightNow.renderOrder = 44; lightNow.frustumCulled = false; /* eve21b: the plane's vertices are shifted in the geometry, so the stale bounding sphere culled it */ lightNow.visible = false; lightNow.userData.k = 0; crossFix.add(lightNow);
+  /* eve21: present-day figure: same treatment as the cross, lower than the cross (yL is the TOP of the stack, so .66 put it up by the statue's feet; .40 puts it on the main band, just below where the cross sits) */ const pg = new THREE.PlaneGeometry(crossH * CROSS_W / CROSS_H * .8, crossH * .8); pg.translate(0, yL + L_H * .40 - crossH * .3, 0); /* eve30: a little lower (was - crossH * .2) */ const lightNow = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: mkPerson(), color: 0xfff4e2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); lightNow.material.color.setRGB(1.35, 1.15, .9); lightNow.renderOrder = 44; lightNow.frustumCulled = false; /* eve21b: the plane's vertices are shifted in the geometry, so the stale bounding sphere culled it */ lightNow.visible = false; lightNow.userData.k = 0; crossFix.add(lightNow);
   // hook for the crucifixion cross (not built yet): an empty group on the 70-weeks ring at AD 31
   const crossSlot = new THREE.Group(); crossSlot.name = 'crossSlot'; if (W70) { const u = W70.userData, a = phiOf(31) * D2R; crossSlot.position.set(Math.sin(a) * (u.R + 1), u.y0 + u.h, Math.cos(a) * (u.R + 1)); crossSlot.rotation.y = a; W70.add(crossSlot); }
   return { root, spin, H, mk, mkGlow, hair, lbl, lblMat, glow, dai, key, hpl, rings, fogs: [], hl, beamL, dove, crossSlot, lightCross, lightNow, rimL, core };
@@ -702,9 +715,11 @@ function apply(s, year, phiShown, offs) {
   b.mk.visible = on || lv; b.mkGlow.visible = b.hair.visible = b.lbl.visible = b.glow.visible = b.key.visible = b.beamL.visible = lv; if (b.rimL) b.rimL.visible = lv;
   b.key.intensity = 16 * lks; if (b.rimL) b.rimL.intensity = 1.3 * lks; b.beamL.intensity = (b.beamI || 170) * lks; b.glow.intensity = (b.glowI || 14) * lks; b.mkGlow.material.opacity = .9 * lks; b.lblMat.opacity = lks;
   b.hair.children.forEach(m => { if (m.userData.op0 !== undefined) m.material.opacity = Math.min(1, (m.userData.opT !== undefined ? m.userData.opT : m.userData.op0) * lks); });
-  if (on && b._lk !== year) { b._lk = year; const k = kingAt(year); const note = L(year >= 2050 ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''); if (b.lblMat.map) b.lblMat.map.dispose(); b.lblMat.map = year < -605 ? floatLabelTexture(L('DANIEL 2'), L('THE DREAM'), L('Nebuchadnezzar dreams · Dan 2:1')) : floatLabelTexture(year >= 2050 ? L('THE STONE') : L(yrTxt(year)), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; }
+  // launch: redraw at most ~20 Hz while the year is scrubbing fast; once the year has settled (~90 ms unchanged) the final year is always drawn
+  if (on && b._lk !== year) { const nowL = performance.now(); if (b._lkPend !== year) { b._lkPend = year; b._lkPendT = nowL; }
+    if (b._lk === undefined || nowL - (b._lkT || 0) >= 50 || nowL - b._lkPendT >= 90) { b._lk = year; b._lkT = nowL; clearTimeout(b._lkTimer); b._lkTimer = 0; const k = kingAt(year); const note = L(year >= OPEN ? 'day and hour unknown · Matt 24:36' : EVENT[year] || ''); b.lblMat.map = year < -605 ? floatLabelTexture(L('DANIEL 2'), L('THE DREAM'), L('Nebuchadnezzar dreams · Dan 2:1')) : floatLabelTexture(year >= OPEN ? L('THE STONE') : year > NOW ? L('TIME NOT REVEALED') : L(yrTxt(year)), k.short.toUpperCase() + (k.part ? ' · ' + k.part : ''), note); b.lblMat.needsUpdate = true; } else if (!b._lkTimer) b._lkTimer = setTimeout(() => { b._lkTimer = 0; const pp = b._lkPend; b._lkPend = undefined; if (on && b._lk !== pp) { b._lkPend = pp; apply(s, pp, phiShown, offs); } }, 95); /* launch: if the year settles inside the throttle window, draw the final year once apply() stops being called */ }
   if (b._lkSeen !== b.lblMat.map) { b._lkSeen = b.lblMat.map; b._lkF = 3; } else if (b._lkF > 0) b._lkF--;
-  b.lbl.visible = lv && on && !!b.lblMat.map && !(b._lkF > 0) && !!(b.lblMat.map.image && b.lblMat.map.image.width); /* eve16: the plaque only shows once the podium is up and its new texture has had a few frames to upload (no white flash during the raise) */ /* eve15: never draw the label plane before its texture exists (an untextured MeshBasicMaterial is a plain white rectangle over the belly) */
+  b.lbl.visible = lv && on && !document.body.classList.contains('presenting') /* eve32: Presenter shows the year at the top, not on the beam */ && !!b.lblMat.map && !(b._lkF > 0) && !!(b.lblMat.map.image && b.lblMat.map.image.width); /* eve16: the plaque only shows once the podium is up and its new texture has had a few frames to upload (no white flash during the raise) */ /* eve15: never draw the label plane before its texture exists (an untextured MeshBasicMaterial is a plain white rectangle over the belly) */
   // v12: entering Prophecy (s: 0 -> 1) the outer dais (with its braziers) turns with the L ring and the four beasts slide from their old spots to the dais angle of their kingdom's name,
   // so each stands centred under its name and stays there while the stack rotates. s = 0 keeps the previous layout exactly.
   // v13: alignment travel is kept short. Dais angle D and beast angles are unwrapped continuously (never the long way round).
@@ -740,7 +755,7 @@ function apply(s, year, phiShown, offs) {
   { const lc = b.lightCross, want = on && (window.__crossWant ? window.__crossWant() : year === 31) ? 1 : 0; /* eve9: cross only at the AD 31 stop (see __crossWant in podium-live) */ lc.userData.k = (lc.userData.k || 0) + (want - (lc.userData.k || 0)) * .08; if (!want && lc.userData.k < .3) lc.userData.k = 0; /* eve21b: crosses fully gone once faded, never a dim copy away from AD 31 */ lc.material.opacity = Math.min(1, lc.userData.k * 1.25); if (lc.userData.under && !lc.userData.under.userData.off) { lc.userData.under.material.opacity = .55 * lc.userData.k; lc.userData.under.visible = lc.visible = lc.userData.k > .01; } lc.visible = lc.userData.k > .01; b.crossK = lc.userData.k; } if (b.lightNow) { const ln = b.lightNow, w2 = on && window.__nowWant ? window.__nowWant() : 0; ln.userData.k += (w2 - ln.userData.k) * .08; ln.material.opacity = Math.min(1, ln.userData.k * 1.25); ln.visible = ln.userData.k > .01; } /* eve21: present-day figure */
   if (s <= .001) restore(); else { beastLight(on ? kingAt(year).beast : null, on); { const mk = lks * lks * (3 - 2 * lks); O.map.position.z = O.mapZ + 64 * mk; O.map.visible = mk < .995; /* eve13: the map slides away/back smoothly with the rise instead of vanishing */ } } // eve10: no map in Prophecy (was pushed back 64 units and slid in/out) return true;
 }
-const EVENT = { '-539': 'Babylon falls to Cyrus · Dan 5:30–31', '-480': 'the ram pushes west · Dan 8:4', '-457': 'decree to rebuild Jerusalem · Ezra 7', '-331': 'Gaugamela · Dan 8:5, 21', 1496: 'alliances by marriage · Dan 2:43', '-605': "Nebuchadnezzar's accession · Dan 1:1", '-586': 'Jerusalem falls · 2 Kings 25:8–9', '-323': 'Alexander dies · Dan 8:8', 34: 'Stephen stoned · Acts 7:59–60', 70: 'Jerusalem destroyed · Luke 21:20', 538: 'the 1,260 years begin', 1844: 'the 2,300 days end · Daniel 8:14', 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', [NOW]: 'you are here' };
+const EVENT = { '-539': 'Babylon falls to Cyrus · Dan 5:30–31', '-480': 'the ram pushes west · Dan 8:4', '-457': 'decree to rebuild Jerusalem · Ezra 7', '-331': 'Gaugamela · Dan 8:5, 21', 1496: 'alliances by marriage · Dan 2:43', '-605': "Nebuchadnezzar's accession · Dan 1:1", '-586': 'Jerusalem falls · 2 Kings 25:8–9', '-323': 'Alexander dies · Dan 8:8', '-301': 'four kingdoms after Ipsus · Dan 8:22', 508: 'the 1,290 and 1,335 years begin · Dan 12:11–12', 34: 'Stephen stoned · Acts 7:59–60', 70: 'Jerusalem destroyed · Luke 21:20', 538: 'the 1,260 years begin', 1844: 'the 2,300 days end · Daniel 8:14', 27: 'baptism · Luke 3:21–22', 31: 'the cross · Daniel 9:26–27', 1798: 'the 1,260 years end', [NOW]: 'you are here' };
 function fogTick(t) { if (!built) return; built.fogs.forEach(sp => { const u = sp.userData, a = (u.a + t * u.w) * D2R; sp.position.x = Math.sin(a) * u.r; sp.position.z = Math.cos(a) * u.r; }); }
 const hlLineMat = new LineMaterial({ color: 0xf0cc82, linewidth: 2.2, transparent: true, opacity: .4, depthTest: true, depthWrite: false, toneMapped: false, fog: false, worldUnits: false }); hlLineMat.resolution.set(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
 function setHL(rg, a0, a1) { const hl = built.hl; if (!rg) { hl.visible = false; return; } const u = rg.userData; hl.children.slice().forEach(c => { c.geometry.dispose(); hl.remove(c); });

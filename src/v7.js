@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { makeTex } from './glyphs.js?v=20261215root2';
-import { grantUnlock } from './statueGLB.js?v=20261215root2';
+import { makeTex } from './glyphs.js?v=20261224launch1';
+import { completeActivity } from './statueGLB.js?v=20261224launch1';
 // v7: prophecy beasts + clay tablet, number codex, guides, discovery tablet, share links + snapshot.
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -24,7 +24,7 @@ function dingirTex(col = 'rgba(255,205,140,1)') {
 const DINGIR_SVG = `<svg viewBox="-50 -50 100 100" class="dg"><g>${[0, 45, 90, 135].map(a => `<path transform="rotate(${a})" d="M-12 -46 L12 -46 L2 -34 L1.4 44 L-1.4 44 L-2 -34Z"/>`).join('')}</g></svg>`;
 
 export async function createV7({ world, director, history, callouts, glyphs, statue, params }) {
-  const D = await fetch('data/v7.json?v=20261215root2').then(r => r.json());
+  const D = await fetch('data/v7.json?v=20261224launch1').then(r => r.json());
   const canvas = world.renderer.domElement;
 
   // ---------- discovery tablet
@@ -32,7 +32,8 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const dBtn = $(`<button id="dtab-btn" class="clay-btn" title="The hidden tablet">${DINGIR_SVG}<b>Tablet</b><span></span></button>`); document.body.appendChild(dBtn);
   const dPan = $(`<aside id="dtab"><div class="dt-h">The Hidden Tablet</div><div class="dt-sub">Ten wedge-signs are hidden around the vision. Find them all.</div><div class="dt-grid">${SPOTS.map(([id, n, d]) => `<div class="dt-slot" data-id="${id}">${DINGIR_SVG}<b>${esc(n)}</b><i>${esc(d)}</i></div>`).join('')}</div><div class="dt-done">“The God of heaven shall set up a kingdom, which shall never be destroyed.” · Daniel 2:44</div><button class="ghost dt-x">Close</button></aside>`); document.body.appendChild(dPan);
   function renderTablet() { dBtn.querySelector('span').innerHTML = `<em>${found.size}</em> / ${SPOTS.length}`; dPan.querySelectorAll('.dt-slot').forEach(s => s.classList.toggle('on', found.has(s.dataset.id))); dPan.classList.toggle('complete', found.size === SPOTS.length); }
-  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); if (found.size === SPOTS.length) setTimeout(() => grantUnlock('new'), 2900); /* v23: all ten wedge-signs open the Great Image */ dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); return true; }
+  function discover(id) { if (found.has(id)) return false; found.add(id); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch (e) { } renderTablet(); dBtn.classList.remove('pulse'); void dBtn.offsetWidth; dBtn.classList.add('pulse'); toast(`Wedge-sign found: ${SPOTS.find(s => s[0] === id)[1]} · ${found.size}/${SPOTS.length}`); if (found.size >= SPOTS.length) completeActivity('stars'); return true; }
+  if (found.size >= SPOTS.length) completeActivity('stars', true);
   dBtn.onclick = e => { e.stopPropagation(); dPan.classList.toggle('on'); };
   dPan.querySelector('.dt-x').onclick = () => dPan.classList.remove('on');
   document.addEventListener('pointerdown', e => {
@@ -40,7 +41,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
     if (e.target.closest('#dtab, #dtab-btn')) return;
     dPan.classList.remove('on');
   }, true);
-  renderTablet(); if (found.size === SPOTS.length) grantUnlock('new', true); // v23: progress from before the locks counts (silently)
+  renderTablet();
   const toastEl = $(`<div id="v7toast"></div>`); document.body.appendChild(toastEl);
   function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('on'), 2600); }
   // 3D hidden signs: platform corner, Ur on the map, above the head (exploded only)
@@ -93,7 +94,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   const cxBtn = $(`<button id="codex-btn" class="clay-btn" title="Number codex: catch the drifting numbers"><i>𒐕</i><b>Codex</b><span></span></button>`); document.body.appendChild(cxBtn);
   const texCache = {};
   function openCodex(n) {
-    n = String(n); const c = D.codex[n]; if (!c) return; const qa = c.kind === 'qa'; if (!qa) { caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } if (Object.keys(D.codex).every(k => D.codex[k].kind === 'qa' || caught.has(k))) grantUnlock('v11d'); /* v23: a full codex opens the Griffin Image */ } renderCodexBtn();
+    n = String(n); const c = D.codex[n]; if (!c) return; const qa = c.kind === 'qa'; if (!qa) { caught.add(n); try { localStorage.setItem(CK, JSON.stringify([...caught])); } catch (e) { } } renderCodexBtn();
     const ill = cx.querySelector('.cx-ill'); ill.innerHTML = ''; if (qa) ill.innerHTML = '<div class="cx-q">?</div>'; else { const t = texCache[n] || (texCache[n] = makeTex([[+n]], n)); const im = t.image; im.className = 'cx-num'; ill.appendChild(im); } cx.classList.toggle('qa', qa);
     cx.querySelector('.cx-title').textContent = c.title; cx.querySelector('.cx-refs').textContent = c.refs; cx.querySelector('.cx-lead').textContent = c.lead; 
     cx.querySelector('.cx-h').textContent = qa ? c.head : 'Readings';
@@ -106,7 +107,7 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   function closeCodex() { cx.classList.remove('on'); paused = false; }
   cx.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && (caught.has(b.dataset.n) || (D.codex[b.dataset.n] && D.codex[b.dataset.n].kind === 'qa'))) openCodex(b.dataset.n); if (e.target.closest('.cx-x') || e.target === cx) closeCodex(); });
   function renderCodexBtn() { cxBtn.querySelector('span').innerHTML = `<em>${caught.size}</em> / 7`; }
-  cxBtn.onclick = e => { e.stopPropagation(); if (cx.classList.contains('on')) closeCodex(); else openCodex([...caught][0] || '7'); }; renderCodexBtn(); if (Object.keys(D.codex).every(k => D.codex[k].kind === 'qa' || caught.has(k))) grantUnlock('v11d', true);
+  cxBtn.onclick = e => { e.stopPropagation(); if (cx.classList.contains('on')) closeCodex(); else openCodex([...caught][0] || '7'); }; renderCodexBtn();
   // tap outside closes codex
   document.addEventListener('pointerdown', e => {
     if (!cx.classList.contains('on')) return;
@@ -119,12 +120,18 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
   // Lines, KJV passages and recordings exist per language (data/narr/<lang>.json, data/voices/manifest10.json).
   const LANG = window.__LANG || 'en'; const NR = window.__NARR || null;
   if (NR) { for (const g in NR.guides) { D.guides[g] = D.guides[g] || { name: g, hint: '' }; D.guides[g].lines = NR.guides[g]; } D.guides.bible = { name: NR.bibleName || 'King James Bible', hint: 'Scripture read aloud', lines: NR.bible.events.map(x => x.text) }; D.guides.kids = Object.assign(D.guides.kids || {}, { name: NR.kidsName || 'Kids', hint: 'For young listeners' }); for (const g in NR.names || {}) if (D.guides[g]) D.guides[g].name = NR.names[g]; }
-  const ORDER = ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'].filter(g => D.guides[g]);
+  D.guides.interp = { name: (window.__tr ? window.__tr('Interpretation') : 'Interpretation'), hint: 'The historical (day-for-year) reading explained', lines: [] };
+  const ORDER_ALL = ['historian', 'daniel', 'nebuchadnezzar', 'bible', 'kids'].filter(g => D.guides[g]), ORDER_PM = ['bible', 'interp', 'kids'].filter(g => D.guides[g] && !(g === 'interp' && !['en', 'ru', 'es', 'pt', 'fr'].includes(LANG))); /* eve34: Interpretation (historical day-for-year reading, Historian's voice) on Prophecy only */ /* eve31: History (and the rest of the site) keep every narrator; only Prophecy offers Bible / Kids / Off */
+  /* eve36: the Statue (landing) page offers Off · KJV · Kids · Historian, each with its own recording (Daniel / Nebuchadnezzar stay on History) */
+  const ORDER_ST = ['bible', 'kids', 'historian'].filter(g => D.guides[g]);
+  const isStatue = () => !document.body.classList.contains('prophecy') && !history.active && !document.body.classList.contains('presenting') && !window.__presenter;
+  const isPM = () => document.body.classList.contains('prophecy'); const ORDER = ORDER_ALL;
   const GK = 'dan2-narr10'; let guide = localStorage.getItem('dan2-guide') || 'historian', choice = localStorage.getItem(GK) || (localStorage.getItem('dan2-narr') === 'off' ? 'off' : guide);
   if (params.get('guide') in D.guides) choice = params.get('guide'); if (choice !== 'off' && !D.guides[choice]) choice = 'historian'; if (choice !== 'off') guide = choice;
+  if (choice === 'interp' && !document.body.classList.contains('prophecy')) { choice = 'historian'; guide = 'historian'; } /* eve34 */
   let narrate = choice !== 'off'; const synth = window.speechSynthesis;
-  let VO = null; fetch('data/voices/manifest10.json?v=20261215root2').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
-  function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f : null; }
+  let VO = null; fetch('data/voices/manifest10.json?v=20261224launch1').then(r => r.ok ? r.json() : null).then(j => (VO = j && (j[LANG] || j.en))).catch(() => {}); let voEl = null, pending = 0;
+  function voFile(key) { const g = VO && VO[guide]; const f = g && g[String(key)]; return f ? 'data/voices/' + f + '?v=20261224launch1' : null; } /* eve33b: voice clips cache-busted with the build stamp */
   function stop() { synth && synth.cancel(); if (voEl) { voEl.pause(); voEl = null; window.__vo = null; } pending = 0; }
   // key: event index, 't-<tale>' or 'v-<view>'; who: force a narrator (views always read the KJV)
   function speak(text, key = Math.round(history.st.s), who) {
@@ -137,13 +144,13 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
     stop(); const g0 = guide; if (who) guide = who; const f = voFile(key); guide = g0; if (typeof key === 'number') history.spokenAt = key;
     try { console.info('[narr] Audio.play', { key, who: who || guide, file: !!f }); window.__narrPlays = (window.__narrPlays || []).concat([{ t: performance.now(), key, file: f || null }]); } catch (e) {}
     if (f) { const el = voEl = new Audio(f); window.__vo = el; pending = performance.now(); el.volume = 1; el.muted = !!(window.__v9 && !window.__v9.on); el.play().then(() => (pending = 0)).catch(() => { pending = 0; if (voEl === el) voEl = null; }); el.onended = () => { if (voEl === el) { voEl = null; window.__vo = null; } }; el.onerror = () => { pending = 0; if (voEl === el) voEl = null; }; return; }
-    if (synth && text && !(window.__v9 && !window.__v9.on)) { const u = new SpeechSynthesisUtterance(text); u.lang = { en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR' }[LANG]; synth.speak(u); }
+    if (synth && text && !(window.__v9 && !window.__v9.on)) { const u = new SpeechSynthesisUtterance(text); u.lang = { en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR' }[LANG]; synth.speak(u); }
   }
   const busy = () => (pending && performance.now() - pending < 4000) || !!(voEl && !voEl.paused && !voEl.ended) || !!(synth && synth.speaking);
   history.narrBusy = busy; history.narrOn = () => narrate;
   history.guideLine = idx => { const g = D.guides[guide]; if (!g || !g.lines[idx]) return null; return { text: g.lines[idx], who: guide === 'bible' ? (NR ? NR.bible.events[idx].ref : 'KJV') : g.name }; };
   history.onEvent = idx => { const l = history.guideLine(idx); if (l) speak(l.text, idx); };
-  const NAMES = () => Object.fromEntries([['off', NR && NR.offName || 'Off'], ...ORDER.map(g => [g, D.guides[g].name])]);
+  const NAMES = () => Object.fromEntries([['off', NR && NR.offName || 'Off'], ...[...new Set([...ORDER_ALL, ...ORDER_PM])].map(g => [g, D.guides[g].name])]);
   const listeners = [];
   function setChoice(c, silent) {
     choice = c; narrate = c !== 'off'; if (narrate) guide = c; try { localStorage.setItem(GK, c); if (narrate) localStorage.setItem('dan2-guide', c); } catch (e) { }
@@ -154,7 +161,11 @@ export async function createV7({ world, director, history, callouts, glyphs, sta
     // Do NOT speak here — refreshCard → showEvent owns the single restart after camera settle
   }
   if (!synth && !window.fetch) narrate = false;
-  const narr = { get choice() { return choice; }, get guide() { return guide; }, get on() { return narrate; }, order: ORDER, names: NAMES, set: setChoice, onChange: f => listeners.push(f), speak, stop, busy, voFile };
+  /* eve31: entering Prophecy with a narrator it does not offer switches to Bible for the visit; leaving restores the visitor's narrator */
+  { let was = false, saved = null; new MutationObserver(() => { const p = isPM(); if (p === was) return; was = p;
+      if (p) { if (choice !== 'off' && !ORDER_PM.includes(choice)) { saved = choice; setChoice('bible', true); } }
+      else if (saved) { const c = saved; saved = null; if (choice === 'bible' || choice === 'interp') setChoice(c, true); } else if (choice === 'interp') setChoice('historian', true); /* eve34: Interpretation exists only on Prophecy */ }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+  const narr = { get choice() { return choice; }, get guide() { return guide; }, get on() { return narrate; }, get order() { return isPM() ? ORDER_PM : isStatue() ? ORDER_ST : ORDER_ALL; }, names: NAMES, set: setChoice, onChange: f => listeners.push(f), speak, stop, busy, voFile };
   // ---------- share link + cinematic snapshot
   const sh = $(`<div id="share"><button class="more" title="More" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button><div class="sh-pop"><button data-v7="link" title="Copy a link to this view"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Copy link</span></button><button data-v7="snap" title="Save a cinematic snapshot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Snapshot</span></button></div></div>`);
   sh.querySelector('.more').onclick = e => { e.stopPropagation(); sh.classList.toggle('open'); }; document.addEventListener('pointerdown', e => { if (!e.target.closest('#share')) sh.classList.remove('open'); }); document.body.appendChild(sh);

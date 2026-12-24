@@ -1,5 +1,5 @@
 // Live viewer for the v3 podium mock: boots from plain index.html, starts in History, History/Prophecy switch, year scrubbing, drum turns, camera orbit.
-const V = '20261223vo1';
+const V = '20261224launch1';
 const waitFor = (fn, ms = 240000) => new Promise((res, rej) => { const t0 = performance.now(); const k = () => { if (fn()) res(); else if (performance.now() - t0 > ms) rej(new Error('timeout')); else setTimeout(k, 200); }; k(); });
 await waitFor(() => window.__ready && window.__beastsLoaded && window.director && window.__bsh && window.__bsh.items);
 await import('./podium-ab.js?v=' + V); const CARDS = await import('./podium-cards.js?v=' + V);
@@ -667,4 +667,4 @@ body.pm-intro-on #pm-rl{opacity:0!important;pointer-events:none!important}
       lay.style.setProperty('--rlo', Math.round(75 * H / 1080) + 'px');
       if (vis) el.style.transform = `translate(${Math.round((v.x + 1) / 2 * W + 8)}px, ${Math.round((1 - v.y) / 2 * H)}px) translate(0,-50%)`; } })();
   window.__ringLabels = { get on() { return on; }, set(x) { if (!!x !== on) btn.click(); } }; }
-import('./rev-glow.js?v=20261223vo1').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));
+import('./rev-glow.js?v=20261224launch1').then(m => m.installRevGlow({ ab, PM, state })).catch(e => console.warn('rev glow', e));

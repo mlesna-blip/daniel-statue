@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rnd } from './textures.js?v=20261215root2';
+import { rnd } from './textures.js?v=20261224launch1';
 
 // Smooth value noise for rock displacement
 function h3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
@@ -14,22 +14,43 @@ export function createStone(envMap) {
   stone.castShadow = true; stone.visible = false; return stone;
 }
 export function createMountain(envMap) {
-  // v6: smooth-shaded rock with soft strata and crevice darkening baked into vertex colours (no texture download)
-  const geo = new THREE.SphereGeometry(1, 160, 80, 0, Math.PI * 2, 0, Math.PI / 2);
-  displace(geo, 0, 2.2, (v, n) => { const ridge = 1 - Math.abs(n3(v.x * 5, v.y * 5, v.z * 5) - .5) * 2; return .78 + n * .35 + ridge * .12 * v.y; });
-  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.pow(Math.max(p.getY(i), 0), 1.35) * 1.15);
-  geo.computeVertexNormals();
-  const col = new Float32Array(p.count * 3), nrm = geo.attributes.normal;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const strata = .5 + .5 * Math.sin(y * 38 + fbm(x * 3, y * 3, z * 3) * 6);
-    const cav = Math.pow(n3(x * 14, y * 14, z * 14), 1.6), slope = 1 - nrm.getY(i);
-    const k = .55 + .2 * strata + .25 * cav - .18 * slope;
-    col.set([.62 * k + .04, .55 * k + .03, .47 * k + .02], i * 3);
-  }
+  /* eve30: a real rock massif instead of the smooth dome - polar heightfield (unit disk) with ridged multi-octave noise, a dominant crag and
+     secondary peaks, terraced strata cliffs and flat-shaded facets; vertex colours carry strata / crevices. It GROWS out of the ground through a
+     shader uniform (uGrow: the centre rises first, the flanks follow), so the shape never scales like a balloon. One mesh, one draw call. */
+  const RINGS = 90, SEG = 180, pos = [], idx = [];
+  const ridged = (x, z) => { let a = 0, amp = .55, f = 2.2; for (let o = 0; o < 5; o++) { const n = 1 - Math.abs(n3(x * f + 11, o * 7.3, z * f - 4) * 2 - 1); a += n * n * amp; amp *= .5; f *= 2.05; } return a; };
+  const peaks = [[0.06, -0.04, 1.0, .30], [-0.36, 0.12, .62, .22], [0.34, 0.22, .55, .2], [0.12, 0.42, .42, .18], [-0.2, -0.38, .48, .2]];
+  /* launch4: less repetitive summit. The domain is warped by low-frequency noise before the ridged fbm, so ridges meander instead of running in
+     regular bands; the strata terraces are broken up by irregular warped ledges, and asymmetric rocky crags / shoulders are added (strongest on the upper massif). */
+  const warp = (x, z) => [x + .16 * (fbm(x * 1.3 + 4.1, 2.3, z * 1.3 - 1.7) - .5) * 2 + .05 * (n3(x * 3.7 - 2, 5.1, z * 3.7 + 3) - .5) * 2,
+                          z + .16 * (fbm(x * 1.3 - 3.3, 7.9, z * 1.3 + 2.2) - .5) * 2 + .05 * (n3(x * 3.7 + 6, 1.7, z * 3.7 - 5) - .5) * 2];
+  const crags = [[0.17, 0.09, .075, .085], [-0.09, 0.2, .06, .07], [0.02, -0.21, .065, .075], [-0.24, -0.1, .05, .08], [0.3, -0.12, .045, .07], [-0.02, 0.02, .05, .06]];
+  const H = (x, z) => { const r = Math.hypot(x, z); if (r >= 1) return 0; const fall = Math.pow(1 - r, 1.25);
+    const [wx, wz] = warp(x, z);
+    let pk = 0; for (const [px, pz, ph, pw] of peaks) { const d = Math.hypot(x - px, z - pz) / pw; pk = Math.max(pk, ph * Math.exp(-d * d * .9)); }
+    let h = fall * (.38 + .5 * pk) + fall * .42 * ridged(wx * 1.6 + .37 * (n3(wz * 2.3, 3.3, wx * 2.3) - .5), wz * 1.6) * (.45 + pk);
+    const t = h * 9, st = Math.floor(t) + Math.pow(t - Math.floor(t), 3), brk = fbm(wx * 3.1 + 1.3, h * 2.2, wz * 3.1 - .7); /* strata ledges, broken by irregular warped noise */
+    h = h * .62 + (st / 9) * (.38 * (.35 + .65 * brk)) + fall * .05 * (brk - .5);
+    let cr = 0; for (const [cx, cz, ch, cw] of crags) { const dx = (wx - cx) / cw, dz = (wz - cz) / (cw * 1.35); cr = Math.max(cr, ch * Math.exp(-(dx * dx + dz * dz) * .8)); }
+    h += fall * cr * (.55 + .45 * ridged(wx * 3.3 + 2, wz * 3.3 - 1));
+    h += fall * .035 * (fbm(wx * 6.5 - 8, 4.2, wz * 6.5 + 5) - .5) * 2; /* fine rocky roughness */
+    return h * Math.min(1, (1 - r) * 9); };
+  pos.push(0, H(0, 0), 0);
+  for (let i = 1; i <= RINGS; i++) { const r = Math.pow(i / RINGS, 1.15); for (let j = 0; j < SEG; j++) { const a = j / SEG * Math.PI * 2, wob = 1 + .06 * (n3(Math.cos(a) * 3, 1, Math.sin(a) * 3) - .5); const x = Math.cos(a) * r * wob, z = Math.sin(a) * r * wob; pos.push(x, H(x, z), z); } }
+  for (let j = 0; j < SEG; j++) idx.push(0, 1 + (j + 1) % SEG, 1 + j);
+  for (let i = 1; i < RINGS; i++) for (let j = 0; j < SEG; j++) { const a = 1 + (i - 1) * SEG + j, b = 1 + (i - 1) * SEG + (j + 1) % SEG, c = 1 + i * SEG + j, d = 1 + i * SEG + (j + 1) % SEG; idx.push(a, b, d, a, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const p = geo.attributes.position, nrm = geo.attributes.normal, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const strata = .5 + .5 * Math.sin(y * 55 + fbm(x * 4, y * 4, z * 4) * 5) * (.45 + .55 * fbm(x * 7 + 2, y * 3, z * 7 - 3)) + .25 * (fbm(x * 9, y * 9, z * 9) - .5), cav = Math.pow(n3(x * 22, y * 22, z * 22), 1.5), slope = 1 - nrm.getY(i);
+    const k = .5 + .16 * strata + .24 * cav - .22 * slope + .12 * Math.min(1, y * 1.6);
+    const low = .70 + .30 * Math.min(1, y * 2.2); /* launch6: lower slopes dark and moody again; only the summit is lit */ col.set([(.62 * k + .05) * low, (.55 * k + .04) * low, (.47 * k + .03) * low], i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb3a490, vertexColors: true, roughness: .85, envMap, envMapIntensity: 2.4, emissive: 0x2a170c, emissiveIntensity: 1 }));
-  m.scale.setScalar(.001); m.visible = false; m.receiveShadow = m.castShadow = true; return m;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xb3a490, vertexColors: true, roughness: .9, flatShading: true, envMap, envMapIntensity: 2.0, emissive: 0x2a170c, emissiveIntensity: 1 });
+  const uGrow = { value: 0 };
+  mat.onBeforeCompile = sh => { sh.uniforms.uGrow = uGrow; sh.vertexShader = 'uniform float uGrow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float rr = length(position.xz); float gk = clamp(uGrow * 1.45 - rr * .45, 0., 1.); gk = gk * gk * (3. - 2. * gk); transformed.y = transformed.y * gk - (1. - gk) * .02;'); };
+  const m = new THREE.Mesh(geo, mat); m.userData.grow = uGrow; m.userData.tris = idx.length / 3;
+  m.scale.setScalar(.001); m.visible = false; m.receiveShadow = true; m.castShadow = false; /* the shadow pass would not see uGrow */ return m;
 }
 
 // Pre-sampled shards: one InstancedMesh per section material, positions sampled from the assembled statue's surface.

@@ -3,7 +3,7 @@
 // Launch: three shipping statues. I = The Four Beasts (classic, default, open), II = The Ziggurat (v11o, open), III = The Royal Lamassu (v12, locked until a quiz level is passed).
 // Launch4: whisper pill removed; a light beige dot (and, after the quiz unlock, the paused-Play pulse ring) on the statue button marks a design not yet looked at.
 // Swapping fades to black, stores the choice and the current view, reloads, and fades back in on the same view.
-import { isUnlocked, poolRemaining, doneActivities, noteHistoryEmpire, noteProphecyStop, HIDDEN_POOL } from './statueGLB.js?v=20261223vo1';
+import { isUnlocked, poolRemaining, doneActivities, noteHistoryEmpire, noteProphecyStop, HIDDEN_POOL } from './statueGLB.js?v=20261224launch1';
 const $ = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const ICON = '<svg viewBox="0 0 24 24" class="qi"><circle cx="12" cy="4.2" r="2.1"/><path d="M9.2 7.6h5.6l.6 5.2h-6.8z"/><path d="M9.6 12.8h4.8l-.3 5.4h-4.2z"/><path d="M8 20.6h8"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" class="lk"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
@@ -11,7 +11,7 @@ export function createV11({ statue, director, history }) {
   const T = s => (window.__tr ? window.__tr(s) : s);
   const LOCK_HINT = 'Complete any activity to unlock';
   const SLOTS = [
-    { id: 'classic', name: 'The Four Beasts', sub: 'Daniel 7 beasts in armor' },
+    { id: 'classic', name: 'The Four Beasts', sub: 'Prophetic beasts' },
     { id: 'v11o', name: 'The Ziggurat', sub: 'Temple relief' },
     { id: 'v12', name: 'The Royal Lamassu', sub: 'Babylonian winged guardian', lock: LOCK_HINT },
     { id: 'astral', name: 'The Astral King', sub: 'Sun-disc sovereign', lock: LOCK_HINT },

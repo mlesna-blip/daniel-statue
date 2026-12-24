@@ -1,0 +1,331 @@
+{
+ "lang": "fr",
+ "names": {
+  "historian": "L’Historien",
+  "daniel": "Daniel",
+  "nebuchadnezzar": "Nebucadnetsar",
+  "bible": "Bible (Louis Segond 1910)",
+  "kids": "Pour les enfants",
+  "off": "Sans narration"
+ },
+ "bibleName": "Bible (Louis Segond 1910)",
+ "kidsName": "Pour les enfants",
+ "offName": "Sans narration",
+ "guides": {
+  "historian": [
+   "Carkemisch, 605 av. J.-C. : la Chronique babylonienne rapporte la déroute de l’Égypte par Nebucadnetsar. Quelques semaines plus tard, son père mourut et il monta sur le trône. Les critiques ont autrefois qualifié le « troisième année de Jojakim » dans Daniel d’erreur, puisque Jérémie parle de la quatrième. La méthode babylonienne de comptage de l’année d’accession, désormais bien connue grâce aux chroniques, explique cette différence.",
+   "Les textes babyloniens et 2 Rois s’accordent : après un siège de dix-huit mois, Jérusalem tomba en 587 ou 586 av. J.-C. L’année exacte fait encore débat. Des tablettes de ration excavées à Babylone mentionnent même Jojakin, le roi exilé de Juda, tout comme le rapporte 2 Rois. Et les briques estampillées de Nebucadnetsar font écho à sa fierté dans Daniel 4 : « la grande Babylone, que j’ai bâtie ».",
+   "La Chronique de Nabonide indique que Babylone tomba sans combat en octobre 539 av. J.-C. Le Cylindre de Cyrus est de la propagande royale, mais il confirme que les peuples déportés furent renvoyés chez eux. Pendant des siècles, Belschatsar n’était connu que par Daniel, et les critiques du XIXe siècle le disaient inventé. Puis, des cylindres découverts à Ur en 1854 le nommèrent comme le fils aîné de Nabonide, laissé à la tête de Babylone pendant l’absence de son père. C’est pourquoi la meilleure récompense que Belschatsar put offrir à Daniel fut d’être le troisième dans le royaume.",
+   "En 334 av. J.-C., Alexandre franchit l’Hellespont. La Perse avait régné de l’Indus à l’Égypte pendant deux siècles. Daniel 8 nomme explicitement ce bélier et ce bouc : les rois des Mèdes et des Perses, et le roi de Grèce.",
+   "À Issos en 333 av. J.-C., Darius III quitta le champ de bataille. Arrien et Quinte-Curce le décrivent ; les chiffres qu’ils donnent sont exagérés. Daniel avait représenté un bouc brisant les deux cornes du bélier. Issos fut le premier grand coup.",
+   "Tyr, l’Égypte, puis Gaugamèles en 331 av. J.-C. Babylone ouvrit ses portes ; un journal astronomique babylonien mentionne même la bataille.",
+   "Alexandre mourut à Babylone en 323 av. J.-C. En une génération, son empire se transforma en royaumes ptolémaïque, séleucide, antigonide et d’autres. Après la bataille d’Ipsos en 301 av. J.-C., quatre royaumes principaux subsistaient, comme l’avaient annoncé les quatre cornes de Daniel.",
+   "Après la mort d’Alexandre, ses généraux se disputèrent l’empire pendant vingt ans. À Ipsos en Phrygie, en 301 av. J.-C., Antigone fut tué, et les vainqueurs partagèrent les terres en quatre : Cassandre, Lysimaque, Séleucus et Ptolémée. Diodore et Plutarque racontent l’histoire.",
+   "À Pydna en 168 av. J.-C., la légion vainquit la phalange. Polybe y vit le moment où Rome devint maîtresse de la Méditerranée. Beaucoup de chercheurs critiques datent la rédaction finale de Daniel vers 165 av. J.-C. Même selon cette hypothèse, la longue domination de Rome, sa division et sa chute étaient encore à venir. Des copies de Daniel parmi les manuscrits de la mer Morte datent de la fin du IIe siècle av. J.-C.",
+   "Pompée entra dans le Temple en 63 av. J.-C., et Josèphe rapporte la stupeur. Dès lors, la Judée devint un client de Rome.",
+   "Actium et la chute d’Alexandrie en 30 av. J.-C. mirent fin au dernier royaume hellénistique. L’Égypte devint la province personnelle d’Auguste.",
+   "Josèphe, témoin oculaire, décrit l’incendie du Temple en 70 apr. J.-C. L’arc de Titus à Rome montre encore les dépouilles. Daniel 9 avait annoncé que le peuple d’un chef à venir détruirait la ville et le sanctuaire.",
+   "Après la mort de Théodose en 395 apr. J.-C., l’empire ne fut plus jamais gouverné comme un tout. Les historiens débattent du caractère « définitif » de la division.",
+   "En 476 apr. J.-C., Odoacre envoya les insignes impériaux à Constantinople. Les contemporains n’y prêtèrent guère attention ; les auteurs postérieurs en firent la fin de Rome. Et, fidèle aux paroles « ils ne se souderont point l’un à l’autre », aucun pouvoir depuis, de Charlemagne à Napoléon, n’a soudé l’Occident en un empire durable."
+  ],
+  "daniel": [
+   "J’étais encore jeune lorsque le roi de Babylone vint contre Jérusalem, et je fus emmené avec les ustensiles de la maison de Dieu. Mais je savais ceci : le Dieu des cieux renverse les rois et établit les rois.",
+   "La nouvelle nous parvint au bord du fleuve que la ville sainte avait été brûlée. J’ouvris ma fenêtre du côté de Jérusalem et je priai, car le Seigneur n’avait pas oublié son peuple. Un jour, les briques mêmes du roi, frappées de son nom, témoigneraient de sa vanterie.",
+   "Je me tins dans la salle de Belschatsar et je lus l’écriture : compté, pesé, divisé. Cette nuit-là, l’or tomba, et l’argent s’éleva, comme Dieu l’avait montré au roi. Plus tard, des sages doutèrent que Belschatsar eût jamais existé, jusqu’à ce que les cylindres de son père prononcent son nom hors de la poussière d’Ur.",
+   "Longtemps après mes jours, je le vis en vision : un bélier ayant deux cornes poussant vers l’ouest, le nord et le sud. Puis un bouc vint de l’occident, sans toucher le sol.",
+   "Le bouc courut contre le bélier avec la fureur de sa force et brisa ses deux cornes. Personne ne put délivrer le bélier de sa main.",
+   "Je vis un léopard avec quatre ailes d’oiseau, et la domination lui fut donnée. Le bronze dominait maintenant toute la terre. L’ange me les avait nommés clairement : le bélier, c’est la Médie et la Perse ; le bouc velu, c’est la Grèce.",
+   "Lorsque la grande corne fut forte, elle se brisa. Quatre s’élevèrent à sa place, vers les quatre vents des cieux, mais non avec sa puissance.",
+   "Je vis la grande corne brisée, et quatre montèrent à sa place, vers les quatre vents des cieux. Quatre royaumes sortiront de cette nation, mais non avec sa puissance.",
+   "Alors je vis une quatrième bête, terrible et épouvantable, extraordinairement forte ; elle avait de grandes dents de fer. Elle dévorait, brisait et foulait aux pieds ce qui restait ; elle était différente de toutes celles qui l’avaient précédée. Mes paroles furent copiées sur des rouleaux cachés près de la mer Morte, alors que Rome s’élevait encore.",
+   "Le fer posa son pied sur le pays glorieux. Pourtant il me fut dit : « Scelle la vision, car le temps fixé est dans la main de Dieu. »",
+   "Le dernier royaume du bouc passa à la main de fer. Pas un mot du songe n’a failli.",
+   "Il me fut montré que le Messie serait retranché, et que le peuple d’un chef qui viendra détruirait la ville et le sanctuaire. Ainsi la maison de Dieu fut de nouveau brûlée.",
+   "Les jambes de fer se tenaient séparées, l’une à l’est et l’autre à l’ouest. Encore fortes, mais déjà divisées.",
+   "Le fer mêlé à l’argile : ils se mêleront, mais ne seront point unis l’un à l’autre. Et dans les jours de ces rois, le Dieu des cieux suscitera un royaume qui ne sera jamais détruit. Chaque parole s’est accomplie en son temps. Ainsi, le reste est certain."
+  ],
+  "nebuchadnezzar": [
+   "À Carkemisch, j’ai brisé l’armée du Pharaon. De l’Euphrate jusqu’au Torrent d’Égypte, les nations se sont inclinées devant moi. Je suis la tête d’or. Les scribes de Babylone ont inscrit ce jour dans leur chronique, et les hommes le lisent encore.",
+   "Jérusalem s’est rebellée, alors j’ai brûlé son temple et emmené son peuple dans ma ville. N’est-ce pas là la grande Babylone, que j’ai bâtie par la puissance de ma force ? Mon nom est gravé sur chaque brique de mes murailles. Des hommes les ont tirées de la terre et ont lu ma fierté, mot pour mot.",
+   "J’ai vécu assez longtemps pour voir mon orgueil brisé ; sept temps ont passé sur moi dans les champs, jusqu’à ce que je reconnaisse que le Très-Haut règne. Maintenant, mon héritier est pesé et trouvé léger, et la Perse prend ma ville en une seule nuit. Les savants disaient autrefois que ce Belschatsar n’avait jamais existé. Les cylindres de Nabonide, extraits du sable d’Ur, leur ont donné tort.",
+   "De la poussière, je regarde les rois perses assis dans mes palais. De l’argent, moindre que l’or, exactement comme l’a dit l’Hébreu.",
+   "Un jeune roi venu de l’ouest s’avance contre l’argent. Même la Perse, qui a humilié ma maison, tremble devant lui.",
+   "Le bronze foule l’argent à Gaugamèles, et ma Babylone ouvre ses portes à un Grec. Les royaumes passent de main en main, et aucun d’eux n’est le mien.",
+   "Le conquérant du monde est mort dans mon palais à Babylone, à moins de trente-trois ans. Moi aussi, j’ai cru mon royaume éternel.",
+   "Même le Grec qui a pris le monde entier n’a pu le garder. Ses propres généraux l’ont partagé en quatre. Ainsi en est-il de tout roi qui pense que le royaume lui appartient.",
+   "Le fer se lève à l’ouest, plus fort que tout métal que j’ai connu. Il brise et soumet toutes choses.",
+   "Le fer entre dans Jérusalem, la ville que j’ai jadis brûlée. Tous les empires de mon rêve ont traversé cette petite terre.",
+   "L’Égypte, dernier des royaumes grecs, tombe devant Rome. La grande statue se tient presque entière, de la tête aux jambes. Quatre royaumes, dans l’ordre donné par l’Hébreu. Aucun n’est déplacé.",
+   "Rome brûle la maison du Dieu hébreu, comme je l’ai fait autrefois. Mais quelle main peut atteindre le Dieu qui m’a humilié ?",
+   "Même le fer se divise en deux, orient et occident. J’ai rêvé de deux jambes.",
+   "Voici maintenant les pieds, fer mêlé d’argile, royaumes qui ne tiendront pas. Puis une pierre détachée sans le secours d’aucune main. Je loue et j’exalte le Roi des cieux, car toutes ses œuvres sont vérité."
+  ],
+  "kids": [
+   "Il y a longtemps, un jeune prince nommé Nebucadnetsar remporta une grande bataille à un endroit appelé Carkemisch. Bientôt, il devint roi de Babylone, la tête d’or de la statue ! Et devine quoi ? Des tablettes d’argile rédigées par des scribes babyloniens nous parlent de cette bataille.",
+   "L’armée de Babylone a encerclé Jérusalem et brûlé le magnifique temple de Dieu. Beaucoup de personnes ont été emmenées très loin, jusqu’à Babylone. Des archéologues ont même retrouvé à Babylone des tablettes d’argile listant les rations alimentaires du roi captif de Juda, Jojakin. La Bible avait raison !",
+   "Une nuit, le roi Belschatsar donna une grande fête. Une main apparut et écrivit sur le mur ! Cette même nuit, les Perses prirent la ville. Pendant longtemps, certains spécialistes disaient que Belschatsar était inventé. Puis ils ont déterré un cylindre d’argile portant son nom !",
+   "Maintenant, un jeune roi nommé Alexandre sort de Grèce. Daniel l’a vu bien avant, comme un bouc courant si vite que ses pieds ne touchaient pas terre. Le livre de Daniel nomme même les royaumes : la Perse et la Grèce !",
+   "Le bouc fonce sur le bélier ! À un endroit appelé Issos, Alexandre bat le roi perse, Darius, qui s’enfuit. Comme dans la vision de Daniel, personne n’a pu délivrer le bélier.",
+   "Alexandre gagne encore et encore, jusqu’à Babylone. Maintenant, le ventre d’airain de la statue domine le monde. L’argent a cédé la place à l’airain, exactement dans l’ordre.",
+   "Alexandre meurt jeune, à Babylone, à seulement trente-deux ans. Son royaume se brise en morceaux, et quatre grands royaumes en sortent, comme les quatre cornes que Daniel a vues.",
+   "Les généraux d’Alexandre ne s’entendaient pas sur celui qui devait régner après lui, alors ils se sont battus ! Après une grande bataille à un endroit appelé Ipsos, son immense empire s’est divisé en quatre royaumes plus petits, exactement comme les quatre cornes dans la vision de Daniel.",
+   "Voici Rome, forte comme le fer ! Les soldats romains battent les Grecs lors d’une bataille appelée Pydna. Le fer est le métal le plus fort de tous, et Rome fut le royaume le plus puissant jusqu’alors.",
+   "Un général romain nommé Pompée entre dans Jérusalem. Maintenant, chaque royaume de la statue a régné sur cette petite terre, l’un après l’autre.",
+   "Rome prend l’Égypte, le dernier royaume grec. Or, argent, airain et fer, exactement dans l’ordre annoncé par Daniel, des centaines d’années auparavant !",
+   "L’armée romaine brûle Jérusalem et son temple. Daniel avait dit que la ville et le sanctuaire seraient détruits. À Rome, on peut encore voir une arche de pierre montrant des soldats emportant les trésors du temple.",
+   "L’Empire romain se divise en deux parties, orientale et occidentale, comme les deux jambes de fer de la statue.",
+   "Finalement, l’empire d’Occident se brise en de nombreux royaumes, comme les pieds de fer mêlé d’argile. Le fer et l’argile ne se mélangent pas, et ces royaumes ne se sont jamais unis en un seul. Ensuite vient la meilleure partie : le royaume de Dieu, la pierre qui remplit toute la terre !"
+  ]
+ },
+ "tales": {
+  "furnace": {
+   "title": "La Fournaise Ardente",
+   "ref": "Daniel 3",
+   "chapter_hint": "Babylone",
+   "historian": "Après le songe, Nebucadnetsar érigea une statue d'or dans la plaine de Dura, comme pour affirmer que son royaume ne passerait jamais. Trois jeunes Hébreux refusèrent de se prosterner et furent jetés dans une fournaise. Le supplice du feu comme châtiment royal est attesté : Jérémie 29:22 rapporte que ce même roi fit rôtir deux rebelles au feu.",
+   "daniel": "Mes amis Hanania, Mischaël et Azaria refusèrent de se prosterner devant l'image d'or. Le roi fit chauffer la fournaise sept fois plus, mais lorsqu'il regarda, il vit quatre hommes marcher au milieu du feu, et l'aspect du quatrième ressemblait à un fils des dieux.",
+   "nebuchadnezzar": "J'ai fait toute la statue en or, pas seulement la tête. Que tous se prosternent ! Trois Hébreux ont refusé, et je les ai jetés dans le feu. Alors j'ai vu quatre hommes marcher librement dans les flammes. Je me suis approché et les ai appelés à sortir : il n'y a aucun autre dieu qui puisse délivrer de cette manière.",
+   "kids": "Le roi Nebucadnetsar a construit une immense statue en or et a ordonné à tout le monde de se prosterner. Schadrac, Méschac et Abed-Nego ont dit non, ils n'adoraient que Dieu. Alors ils ont été jetés dans la fournaise brûlante ! Mais le roi a vu quatre personnes marcher dans le feu, libres et sans danger. Dieu était avec eux !"
+  },
+  "tree": {
+   "title": "Le Grand Arbre",
+   "ref": "Daniel 4",
+   "chapter_hint": "Babylone",
+   "historian": "Daniel 4 raconte un songe d'un grand arbre abattu, et d'un roi humilié pendant sept temps. Aucun document babylonien ne confirme la maladie de Nebucadnetsar. Mais parmi les manuscrits de la mer Morte, la Prière de Nabonide rapporte une histoire similaire concernant un roi babylonien postérieur frappé pendant sept ans à Téima.",
+   "daniel": "Le roi rêva d'un arbre qui atteignait le ciel, et un veilleur cria : abattez-le, mais laissez la souche. Je lui ai dit : l'arbre, c'est toi, ô roi. Romps avec tes péchés par la justice. Un an plus tard, il marchait sur le toit de son palais et se vanta, et la parole s'accomplit.",
+   "nebuchadnezzar": "Je marchais sur mon palais et j'ai dit : n'est-ce pas ici la grande Babylone que j'ai bâtie ? La parole était encore dans ma bouche que mon royaume me fut ôté. J'ai mangé de l'herbe comme les bœufs, jusqu'à ce que j'aie levé les yeux vers le ciel et que ma raison me soit revenue. Maintenant je loue le Roi des cieux.",
+   "kids": "Nebucadnetsar a rêvé d'un arbre géant qui a été coupé. Daniel a expliqué : l'arbre, c'est toi, roi ! Le roi est devenu très fier, et pendant sept ans il a vécu dehors comme un animal. Quand il a regardé vers Dieu, il a guéri et il a loué Dieu."
+  },
+  "wall": {
+   "title": "L'Écriture sur le Mur",
+   "ref": "Daniel 5",
+   "chapter_hint": "Chute de Babylone",
+   "historian": "Hérodote et Xénophon décrivent tous deux Babylone en fête la nuit où elle tomba devant Cyrus en 539 av. J.-C. Belschatsar, longtemps considéré comme fictif, est nommé sur le Cylindre de Nabonide d'Our. Mene, tekel, peres sont des poids araméens : compté, pesé, divisé.",
+   "daniel": "Le roi but dans les vases de la maison de l'Éternel, et des doigts d'une main d'homme écrivirent sur le plâtre du mur. Mene, Dieu a compté ton royaume. Tekel, tu as été pesé dans la balance. Peres, ton royaume est donné aux Mèdes et aux Perses. Cette nuit-là, Belschatsar fut tué.",
+   "nebuchadnezzar": "Mon héritier a festoyé avec les coupes d'or que j'avais prises à Jérusalem. Il savait ce qui m'était arrivé, mais il n'a pas humilié son cœur. La main a écrit, et le royaume d'argent est entré par mes portes cette même nuit.",
+   "kids": "Le roi Belschatsar a fait une grande fête et a utilisé les coupes d'or du temple de Dieu. Soudain, une main est apparue et a écrit sur le mur ! Seul Daniel a pu lire : ton royaume est fini. Cette nuit-là même, les Perses sont entrés et le royaume d'argent a commencé."
+  },
+  "den": {
+   "title": "La Fosse aux Lions",
+   "ref": "Daniel 6",
+   "chapter_hint": "Médo-Perse",
+   "historian": "Sous le nouvel ordre perse, un décret des Mèdes et des Perses ne pouvait être modifié. L'identité de « Darius le Mède » fait encore débat : aucune inscription ne le mentionne, et des chercheurs suggèrent le gouverneur Gubaru de Cyrus ou Cyrus lui-même. Les rois de la région détenaient effectivement des lions ; des bas-reliefs assyriens montrent des lions relâchés de cages pour la chasse royale.",
+   "daniel": "Des hommes jaloux ont fait signer au roi une loi interdisant de prier tout autre dieu que lui. Je me suis agenouillé à ma fenêtre ouverte trois fois par jour, comme je l'avais toujours fait. Ils m'ont jeté dans la fosse aux lions, mais mon Dieu a envoyé son ange et a fermé la gueule des lions.",
+   "nebuchadnezzar": "Maintenant la Perse règne sur ma ville, et Daniel, que j'avais établi sur les sages, sert toujours. Un roi perse l'a jeté aux lions et n'a pas pu dormir de la nuit. Au matin il a crié : ton Dieu a-t-il pu te délivrer ? Et Daniel a répondu depuis la fosse.",
+   "kids": "Daniel a continué de prier Dieu, même quand une nouvelle loi disait qu'il ne fallait pas. Alors il a été jeté dans une fosse pleine de lions affamés ! Le roi s'est inquiété toute la nuit. Au matin, Daniel allait bien : Dieu a envoyé un ange pour fermer la gueule des lions !"
+  }
+ },
+ "bible": {
+  "events": [
+   {
+    "ref": "Daniel 2:37–38",
+    "text": "Ô roi, tu es le roi des rois, car le Dieu des cieux t’a donné l’empire, la puissance, la force et la gloire ; il a remis entre tes mains, en quelque lieu qu’ils habitent, les enfants des hommes, les bêtes des champs et les oiseaux du ciel, et il t’a fait dominer sur eux tous : c’est toi qui es la tête d’or."
+   },
+   {
+    "ref": "Daniel 1:1–2",
+    "text": "La troisième année du règne de Jojakim, roi de Juda, Nebucadnetsar, roi de Babylone, marcha contre Jérusalem, et l’assiégea. Le Seigneur livra entre ses mains Jojakim, roi de Juda, et une partie des ustensiles de la maison de Dieu. Nebucadnetsar emporta les ustensiles au pays de Schinear, dans la maison de son dieu, il les mit dans la maison du trésor de son dieu."
+   },
+   {
+    "ref": "Daniel 5:25–28, 30–31",
+    "text": "Voici l’écriture qui a été tracée : Compté, compté, pesé, et divisé. Et voici l’explication de ces mots. Compté : Dieu a compté ton règne, et y a mis fin. Pesé : Tu as été pesé dans la balance, et tu as été trouvé léger. Divisé : Ton royaume sera divisé, et donné aux Mèdes et aux Perses. Cette même nuit, Belschatsar, roi des Chaldéens, fut tué. Et Darius, le Mède, s’empara du royaume, étant âgé de soixante-deux ans."
+   },
+   {
+    "ref": "Daniel 8:5",
+    "text": "Comme je regardais attentivement, voici, un bouc venait de l’occident, et parcourait toute la terre à sa surface, sans la toucher ; ce bouc avait une grande corne entre les yeux."
+   },
+   {
+    "ref": "Daniel 8:6–7",
+    "text": "Il arriva jusqu’au bélier qui avait des cornes, et que j’avais vu se tenant devant le fleuve, et il courut sur lui dans toute sa fureur. Je le vis qui s’approchait du bélier et s’irritait contre lui ; il frappa le bélier et lui brisa les deux cornes, sans que le bélier eût la force de lui résister ; il le jeta par terre et le foula, et il n’y eut personne pour délivrer le bélier ."
+   },
+   {
+    "ref": "Daniel 8:20–21, 2:39",
+    "text": "Le bélier que tu as vu, et qui avait des cornes, ce sont les rois des Mèdes et des Perses. Le bouc, c’est le roi de Javan, La grande corne entre ses yeux, c’est le premier roi. Après toi, il s’élèvera un autre royaume, moindre que le tien ; puis un troisième royaume, qui sera d’airain, et qui dominera sur toute la terre."
+   },
+   {
+    "ref": "Daniel 8:8, 22",
+    "text": "Le bouc devint très puissant ; mais lorsqu’il fut puissant, sa grande corne se brisa. Quatre grandes cornes s’élevèrent pour la remplacer, aux quatre vents des cieux. Les quatre cornes qui se sont élevées pour remplacer cette corne brisée, ce sont quatre royaumes qui s’élèveront de cette nation, mais qui n’auront pas autant de force."
+   },
+   {
+    "ref": "Daniel 8:22",
+    "text": "Les quatre cornes qui se sont élevées pour remplacer cette corne brisée, ce sont quatre royaumes qui s’élèveront de cette nation, mais qui n’auront pas autant de force."
+   },
+   {
+    "ref": "Daniel 2:40",
+    "text": "Il y aura un quatrième royaume, fort comme du fer ; de même que le fer brise et rompt tout, il brisera et rompra tout, comme le fer qui met tout en pièces."
+   },
+   {
+    "ref": "Daniel 7:7",
+    "text": "Après cela, je regardai pendant mes visions nocturnes, et voici, il y avait un quatrième animal, terrible, épouvantable et extraordinairement fort ; il avait de grandes dents de fer, il mangeait, brisait, et il foulait aux pieds ce qui restait ; il était différent de tous les animaux précédents, et il avait dix cornes."
+   },
+   {
+    "ref": "Daniel 7:23",
+    "text": "Il me parla ainsi : Le quatrième animal, c’est un quatrième royaume qui existera sur la terre, différent de tous les royaumes, et qui dévorera toute la terre, la foulera et la brisera."
+   },
+   {
+    "ref": "Daniel 9:26",
+    "text": "Après les soixante-deux semaines, un Oint sera retranché, et il n’aura pas de successeur. Le peuple d’un chef qui viendra détruira la ville et le sanctuaire, et sa fin arrivera comme par une inondation ; il est arrêté que les dévastations dureront jusqu’au terme de la guerre."
+   },
+   {
+    "ref": "Daniel 2:33, 41",
+    "text": "Ses jambes, de fer ; ses pieds, en partie de fer et en partie d’argile. Et comme tu as vu les pieds et les orteils en partie d’argile de potier et en partie de fer, ce royaume sera divisé ; mais il y aura en lui quelque chose de la force du fer, parce que tu as vu le fer mêlé avec l’argile."
+   },
+   {
+    "ref": "Daniel 2:42–44",
+    "text": "Et comme les doigts des pieds étaient en partie de fer et en partie d’argile, ce royaume sera en partie fort et en partie fragile. Tu as vu le fer mêlé avec l’argile, parce qu’ils se mêleront par des alliances humaines ; mais ils ne seront point unis l’un à l’autre, de même que le fer ne s’allie point avec l’argile. Dans le temps de ces rois, le Dieu des cieux suscitera un royaume qui ne sera jamais détruit, et qui ne passera point sous la domination d’un autre peuple ; il brisera et anéantira tous ces royaumes-là, et lui-même subsistera éternellement."
+   }
+  ],
+  "views": {
+   "assembled": {
+    "ref": "Daniel 2:31–33",
+    "text": "Ô roi, tu regardais, et tu voyais une grande statue ; cette statue était immense, et d’une splendeur extraordinaire ; elle était debout devant toi, et son aspect était terrible. La tête de cette statue était d’or pur ; sa poitrine et ses bras étaient d’argent ; son ventre et ses cuisses étaient d’airain ; ses jambes, de fer ; ses pieds, en partie de fer et en partie d’argile."
+   },
+   "exploded": {
+    "ref": "Daniel 2:36–40",
+    "text": "Voilà le songe. Nous en donnerons l’explication devant le roi. Ô roi, tu es le roi des rois, car le Dieu des cieux t’a donné l’empire, la puissance, la force et la gloire ; il a remis entre tes mains, en quelque lieu qu’ils habitent, les enfants des hommes, les bêtes des champs et les oiseaux du ciel, et il t’a fait dominer sur eux tous : c’est toi qui es la tête d’or. Après toi, il s’élèvera un autre royaume, moindre que le tien ; puis un troisième royaume, qui sera d’airain, et qui dominera sur toute la terre. Il y aura un quatrième royaume, fort comme du fer ; de même que le fer brise et rompt tout, il brisera et rompra tout, comme le fer qui met tout en pièces."
+   },
+   "stone": {
+    "ref": "Daniel 2:34–35, 44",
+    "text": "Tu regardais, lorsqu’une pierre se détacha sans le secours d’aucune main, frappa les pieds de fer et d’argile de la statue, et les mit en pièces. Alors le fer, l’argile, l’airain, l’argent et l’or, furent brisés ensemble, et devinrent comme la balle qui s’échappe d’une aire en été ; le vent les emporta, et nulle trace n’en fut retrouvée. Mais la pierre qui avait frappé la statue devint une grande montagne, et remplit toute la terre. Dans le temps de ces rois, le Dieu des cieux suscitera un royaume qui ne sera jamais détruit, et qui ne passera point sous la domination d’un autre peuple ; il brisera et anéantira tous ces royaumes-là, et lui-même subsistera éternellement."
+   },
+   "head": {
+    "ref": "Daniel 2:37–38",
+    "text": "Ô roi, tu es le roi des rois, car le Dieu des cieux t’a donné l’empire, la puissance, la force et la gloire ; il a remis entre tes mains, en quelque lieu qu’ils habitent, les enfants des hommes, les bêtes des champs et les oiseaux du ciel, et il t’a fait dominer sur eux tous : c’est toi qui es la tête d’or."
+   },
+   "chest": {
+    "ref": "Daniel 2:39, 8:20",
+    "text": "Après toi, il s’élèvera un autre royaume, moindre que le tien ; puis un troisième royaume, qui sera d’airain, et qui dominera sur toute la terre. Le bélier que tu as vu, et qui avait des cornes, ce sont les rois des Mèdes et des Perses."
+   },
+   "belly": {
+    "ref": "Daniel 2:39, 8:21",
+    "text": "Après toi, il s’élèvera un autre royaume, moindre que le tien ; puis un troisième royaume, qui sera d’airain, et qui dominera sur toute la terre. Le bouc, c’est le roi de Javan, La grande corne entre ses yeux, c’est le premier roi."
+   },
+   "legs": {
+    "ref": "Daniel 2:40",
+    "text": "Il y aura un quatrième royaume, fort comme du fer ; de même que le fer brise et rompt tout, il brisera et rompra tout, comme le fer qui met tout en pièces."
+   },
+   "feet": {
+    "ref": "Daniel 2:41–43",
+    "text": "Et comme tu as vu les pieds et les orteils en partie d’argile de potier et en partie de fer, ce royaume sera divisé ; mais il y aura en lui quelque chose de la force du fer, parce que tu as vu le fer mêlé avec l’argile. Et comme les doigts des pieds étaient en partie de fer et en partie d’argile, ce royaume sera en partie fort et en partie fragile. Tu as vu le fer mêlé avec l’argile, parce qu’ils se mêleront par des alliances humaines ; mais ils ne seront point unis l’un à l’autre, de même que le fer ne s’allie point avec l’argile."
+   }
+  },
+  "tales": {
+   "furnace": {
+    "ref": "Daniel 3:24–25",
+    "text": "Alors le roi Nebucadnetsar fut effrayé, et se leva précipitamment. Il prit la parole, et dit à ses conseillers : N’avons-nous pas jeté au milieu du feu trois hommes liés ? Ils répondirent au roi : Certainement, ô roi ! Il reprit et dit : Eh bien, je vois quatre hommes sans liens, qui marchent au milieu du feu, et qui n’ont point de mal ; et la figure du quatrième ressemble à celle d’un fils des dieux."
+   },
+   "tree": {
+    "ref": "Daniel 4:10–12, 34",
+    "text": "Voici les visions de mon esprit, pendant que j’étais sur ma couche. Je regardais, et voici, il y avait au milieu de la terre un arbre d’une grande hauteur. Cet arbre était devenu grand et fort, sa cime s’élevait jusqu’aux cieux, et on le voyait des extrémités de toute la terre. Son feuillage était beau, et ses fruits abondants ; il portait de la nourriture pour tous ; les bêtes des champs s’abritaient sous son ombre, les oiseaux du ciel faisaient leur demeure parmi ses branches, et tout être vivant tirait de lui sa nourriture. Après le temps marqué, moi, Nebucadnetsar, je levai les yeux vers le ciel, et la raison me revint. J’ai béni le Très-Haut, j’ai loué et glorifié celui qui vit éternellement, celui dont la domination est une domination éternelle, et dont le règne subsiste de génération en génération."
+   },
+   "wall": {
+    "ref": "Daniel 5:5, 25–28",
+    "text": "En ce moment, apparurent les doigts d’une main d’homme, et ils écrivirent, en face du chandelier, sur la chaux de la muraille du palais royal. Le roi vit cette extrémité de main qui écrivait. Voici l’écriture qui a été tracée : Compté, compté, pesé, et divisé. Et voici l’explication de ces mots. Compté : Dieu a compté ton règne, et y a mis fin. Pesé : Tu as été pesé dans la balance, et tu as été trouvé léger. Divisé : Ton royaume sera divisé, et donné aux Mèdes et aux Perses."
+   },
+   "den": {
+    "ref": "Daniel 6:22",
+    "text": "Mon Dieu a envoyé son ange et fermé la gueule des lions, qui ne m’ont fait aucun mal, parce que j’ai été trouvé innocent devant lui ; et devant toi non plus, ô roi, je n’ai rien fait de mauvais."
+   }
+  }
+ },
+ "opening": {
+  "_audio": "v19b: one crawl, narrator-specific text for historian/daniel/nebuchadnezzar/kids/bible; every narrator has a recording (data/voices/<lang>/<guide>/o-intro.mp3, manifest key \"o-intro\") with word-aligned paragraph marks.",
+  "eyebrow": "Avant le rêve · Daniel 1–2",
+  "skip": "Passer l’intro",
+  "title": "Le secret révélé",
+  "ref": "Daniel 1:1–2 · 2:1–28",
+  "crawl": {
+   "historian": [
+    "En 605 av. J.-C., Nebucadnetsar, roi de Babylone, vint contre Jérusalem. Il emporta les ustensiles de la maison de Dieu, ainsi que de jeunes nobles de Juda, dont Daniel.",
+    "La deuxième année de son règne, le roi fit un rêve, et son sommeil le quitta. Il exigea de ses sages qu’ils lui révèlent le rêve lui-même, et son explication, ou qu’ils meurent.",
+    "« Il n’y a pas un homme sur la terre qui puisse révéler la chose au roi », répondirent-ils. Alors le décret fut publié : les sages devaient être mis à mort.",
+    "Daniel demanda du temps et, avec ses trois amis, pria le Dieu des cieux pour obtenir miséricorde.",
+    "Cette nuit-là, le secret fut révélé à Daniel dans une vision nocturne. « Il y a un Dieu dans les cieux, » dit-il au roi, « qui révèle les secrets. »"
+   ],
+   "daniel": [
+    "J’étais jeune lorsque les armées de Babylone sont venues à Jérusalem en 605 av. J.-C. Ils ont emporté les ustensiles de la maison de Dieu, et ils nous ont emmenés aussi : Hanania, Mischaël, Azaria et moi.",
+    "La deuxième année de son règne, le roi fit un rêve, et son sommeil le quitta. Il exigea de ses sages le rêve lui-même, et son explication, ou leur vie.",
+    "Aucun homme sur la terre ne pouvait le faire, dirent-ils. Le décret fut publié : les sages devaient mourir, et nous avec eux.",
+    "Je demandai du temps au roi. Mes amis et moi avons prié le Dieu des cieux pour obtenir miséricorde.",
+    "Cette nuit-là, le secret me fut révélé dans une vision. Il y a un Dieu dans les cieux qui révèle les secrets."
+   ],
+   "kids": [
+    "Il y a très longtemps, en 605 av. J.-C., le roi de Babylone a emmené de jeunes gens de Jérusalem très loin dans sa ville. L’un d’eux s’appelait Daniel.",
+    "Une nuit, le roi fit un rêve qui le troubla, et il ne put pas dormir.",
+    "Il voulait que ses sages lui racontent le rêve sans qu’il le dise ! Personne ne le pouvait. Le roi était si en colère qu’il ordonna de mettre à mort tous les sages de Babylone.",
+    "Daniel demanda un peu de temps. Alors lui et ses trois amis prièrent le Dieu des cieux. Ils demandèrent à Dieu de leur montrer le secret.",
+    "Et cette nuit-là, Dieu le fit ! Daniel dit : Il y a un Dieu dans les cieux qui révèle les secrets."
+   ],
+   "nebuchadnezzar": [
+    "Je suis venu contre Jérusalem la troisième année de Jojakim. J’ai emporté les ustensiles de la maison de leur Dieu, et de jeunes nobles de Juda, et j’ai placé les ustensiles dans la maison du trésor de mon dieu.",
+    "La deuxième année de mon règne, j’ai fait des rêves, et mon esprit fut troublé, et mon sommeil me quitta.",
+    "J’ai appelé mes magiciens, astrologues et Chaldéens. Je leur ai dit : dites-moi le rêve et son explication, ou vous serez mis en pièces.",
+    "Ils répondirent : « Il n’y a pas un homme sur la terre qui puisse révéler la chose au roi. » Dans une grande colère et fureur, j’ordonnai que tous les sages de Babylone soient détruits.",
+    "Alors un jeune captif de Juda me demanda du temps. Et c’est lui qui me dit : Il y a un Dieu dans les cieux qui révèle les secrets."
+   ],
+   "bible": [
+    "La troisième année du règne de Jojakim, roi de Juda, Nebucadnetsar, roi de Babylone, marcha contre Jérusalem, et l’assiégea.",
+    "La seconde année du règne de Nebucadnetsar, Nebucadnetsar eut des songes. Il avait l’esprit agité, et ne pouvait dormir.",
+    "Les Chaldéens répondirent au roi : Il n’est personne sur la terre qui puisse dire ce que demande le roi ; aussi jamais roi, quelque grand et puissant qu’il ait été, n’a exigé une pareille chose d’aucun magicien, astrologue ou Chaldéen. La sentence fut publiée, les sages étaient mis à mort, et l’on cherchait Daniel et ses compagnons pour les faire périr.",
+    "Et Daniel se rendit vers le roi, et le pria de lui accorder du temps pour donner au roi l’explication. Les engageant à implorer la miséricorde du Dieu des cieux, afin qu’on ne fît pas périr Daniel et ses compagnons avec le reste des sages de Babylone.",
+    "Alors le secret fut révélé à Daniel dans une vision pendant la nuit. Et Daniel bénit le Dieu des cieux. Mais il y a dans les cieux un Dieu qui révèle les secrets, et qui a fait connaître au roi Nebucadnetsar ce qui arrivera dans la suite des temps. Voici ton songe et les visions que tu as eues sur ta couche."
+   ]
+  },
+  "audio": {
+   "historian": {
+    "key": "o-intro",
+    "dur": 55.66,
+    "marks": [
+     0.0,
+     14.99,
+     26.29,
+     38.16,
+     45.44
+    ]
+   },
+   "daniel": {
+    "key": "o-intro",
+    "dur": 54.91,
+    "marks": [
+     0.0,
+     15.11,
+     30.15,
+     39.09,
+     46.87
+    ]
+   },
+   "nebuchadnezzar": {
+    "key": "o-intro",
+    "dur": 48.41,
+    "marks": [
+     0.0,
+     13.7,
+     20.58,
+     29.33,
+     40.34
+    ]
+   },
+   "kids": {
+    "key": "o-intro",
+    "dur": 45.22,
+    "marks": [
+     0.0,
+     9.23,
+     16.96,
+     28.51,
+     37.97
+    ]
+   },
+   "bible": {
+    "key": "o-intro",
+    "dur": 78.77,
+    "marks": [
+     0.0,
+     9.69,
+     19.01,
+     41.76,
+     58.1
+    ]
+   }
+  }
+ }
+}
