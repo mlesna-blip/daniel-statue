@@ -166,3 +166,9 @@ body.bird .bird-legend { display: flex; }
 /* rev8: keep the centred era progress clear of the new bottom-left control cluster on wide screens */
 @media (min-width: 821px) { .progress { left: calc(50% + 120px); width: min(760px, calc(100vw - 800px)); } }
 @media (min-width: 821px) and (max-width: 1280px) { .progress { left: calc(50% + 150px); width: calc(100vw - 620px); } }
+
+/* rev9: Music On/Off control in the bottom-left cluster (same clay dropdown as Narration); slashed note while Off */
+#vctrl .dd-music .mu-x { display: none; }
+#vctrl .dd-music.muted .mu-x { display: block; }
+#vctrl .dd-music.muted .dd-b svg:not(.cr):not(.mu-x) { opacity: .6; }
+#vctrl .dd-music .dd-m { min-width: 130px; }

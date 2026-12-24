@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev8';
-import { mountChurchBays } from './churchbays.js?v=20261224rev8';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev9';
+import { mountChurchBays } from './churchbays.js?v=20261224rev9';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev8';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev9';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -187,9 +187,11 @@ export function createScene({ canvas, T, onPick, onHover }) {
       const k3 = new THREE.SpotLight(0xffc890, 90, 18, .55, .85, 1.5); k3.position.set(s * (WALL_X - 4.6), 5.2, e.z - 4.0); k3.target.position.set(s * (WALL_X - 1.2), 2.8, e.z); grp.add(k3); scene.add(k3.target);
       // dedicated overhead spot: high above and slightly in front of the bay, raking down across pediment, columns and tablet,
       // casting long architectural shadows across the corridor floor
-      const oh = new THREE.SpotLight(0xffe2bc, i === 1 ? 150 : 115, 40, .52, .55, 1.25);
-      oh.position.set(s * (WALL_X - 7.2), 13.5, e.z + 3.2); oh.target.position.set(s * (WALL_X - 1.8), 2.4, e.z); scene.add(oh); scene.add(oh.target); // world-space: above and slightly in front of the bay
-      oh.castShadow = true; oh.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); oh.shadow.bias = -0.0004; oh.shadow.normalBias = .03; oh.shadow.camera.near = 4; oh.shadow.camera.far = 34;
+      // rev9: narrower cone (.52 -> .40 rad) with a softer penumbra (.55 -> .72) so the outer flanks of the bays fall off gently into darkness;
+      // source raised 13.5 -> 17.5 and shifted 0.6 toward the wall, so it sits more directly above the bay while its floor shadows grow only slightly; intensity scaled for the extra distance
+      const oh = new THREE.SpotLight(0xffe2bc, i === 1 ? 200 : 155, 46, .40, .72, 1.25);
+      oh.position.set(s * (WALL_X - 6.6), 17.5, e.z + 3.2); oh.target.position.set(s * (WALL_X - 1.8), 2.4, e.z); scene.add(oh); scene.add(oh.target); // world-space: above and slightly in front of the bay
+      oh.castShadow = true; oh.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); oh.shadow.bias = -0.0003; oh.shadow.normalBias = .03; oh.shadow.camera.near = 6; oh.shadow.camera.far = 40;
       if (i === 1) { wl.intensity = 200; k2.intensity = 250; } // Smyrna reads darker: lift its existing gallery lights too
       grp.userData.overhead = oh;
     }

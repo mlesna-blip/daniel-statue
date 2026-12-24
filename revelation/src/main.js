@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261224rev8';
-import { createScene } from './scene.js?v=20261224rev8';
-import { createCameraRig } from './camera.js?v=20261224rev8';
-import { createUI } from './ui.js?v=20261224rev8';
-import { loadFirstHorseman } from './horseman.js?v=20261224rev8';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev8';
+import { pickLang, installI18n } from './i18n.js?v=20261224rev9';
+import { createScene } from './scene.js?v=20261224rev9';
+import { createCameraRig } from './camera.js?v=20261224rev9';
+import { createUI } from './ui.js?v=20261224rev9';
+import { loadFirstHorseman } from './horseman.js?v=20261224rev9';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev9';
 
 const params = new URLSearchParams(location.search);
 // rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
@@ -12,7 +12,7 @@ const params = new URLSearchParams(location.search);
 const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
 window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev8`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev9`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -62,6 +62,7 @@ ui = createUI({
   onRing: id => ui.openRing(id),
   onPlay: () => tour && tour.toggle(),
   onNarrator: on => tour && tour.setNarrator(on),
+  onMusic: on => bgm.setOn(on),
 });
 rig = createCameraRig({ world, onStationChange: i => ui.setStation(i) });
 
@@ -100,6 +101,34 @@ canvas.addEventListener('touchend', e => { if (tx0 == null) return; const t = e.
 if (dict) installI18n(dict);
 world.redrawLabels();
 
+// ---------------------------------------------------------------- rev9: looping background music (Pixabay), toggled from the bottom-left Music control.
+// Starts Off (browser autoplay rules: playback only ever begins inside the visitor's click on Music -> On). Fades in/out smoothly,
+// ducks gently under the narrator and restores when the narration ends. play() rejections are swallowed, so no console errors.
+const bgm = (() => {
+  const VOL = .32, DUCK = .10;
+  let a = null, on = false, ducked = false, fade = null, token = 0;
+  const target = () => (!on ? 0 : ducked ? DUCK : VOL);
+  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev9'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
+  function fadeTo(v, ms, done) {
+    const m = el(); if (fade) cancelAnimationFrame(fade); const v0 = m.volume, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k); m.volume = Math.max(0, Math.min(1, v0 + (v - v0) * e)); if (k < 1) fade = requestAnimationFrame(step); else { fade = null; done && done(); } };
+    fade = requestAnimationFrame(step);
+  }
+  return {
+    get on() { return on; }, get audio() { return a; },
+    setOn(v) {
+      on = !!v; const my = ++token;
+      if (on) {
+        const m = el(); const p = m.play();
+        if (p && p.catch) p.catch(() => { });
+        fadeTo(target(), 1800);
+      } else if (a) fadeTo(0, 900, () => { if (my === token && !on) a.pause(); });
+    },
+    duck(d) { d = !!d; if (d === ducked) return; ducked = d; if (on && a) fadeTo(target(), d ? 700 : 1600); },
+  };
+})();
+window.__bgm = bgm;
+
 // ---------------------------------------------------------------- rev8: guided Play tour + narrator
 const synth = (() => { try { return window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null; } catch (e) { return null; } })();
 const SPEECH_LANG = { en: 'en-US', ru: 'ru-RU', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR' };
@@ -108,7 +137,7 @@ function narrationText(i) {
   const s = STATIONS[i]; if (!s) return '';
   return [s.name, s.date, s.verse, s.note, s.hist].filter(Boolean).map(x => T(x)).join('. ').replace(/\.\./g, '.');
 }
-function stopSpeech() { speakSeq++; try { synth && synth.cancel(); } catch (e) { } }
+function stopSpeech() { speakSeq++; try { synth && synth.cancel(); } catch (e) { } bgm.duck(false); }
 function speak(text, done) {
   const seq = ++speakSeq;
   if (!synth || !text) { done && setTimeout(() => seq === speakSeq && done(), 0); return false; }
@@ -116,9 +145,9 @@ function speak(text, done) {
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text); u.lang = SPEECH_LANG[LANG] || 'en-US'; u.rate = .96;
     const vs = synth.getVoices ? synth.getVoices() : []; const v = vs.find(v => v.lang === u.lang) || vs.find(v => v.lang && v.lang.startsWith(LANG)); if (v) u.voice = v;
-    let finished = false; const fin = () => { if (finished) return; finished = true; if (seq === speakSeq && done) done(); };
+    let finished = false; const fin = () => { if (finished) return; finished = true; if (seq === speakSeq) { bgm.duck(false); if (done) done(); } };
     u.onend = fin; u.onerror = fin;
-    synth.speak(u);
+    synth.speak(u); bgm.duck(true);
     // safety: some browsers never fire onend; estimate from length
     setTimeout(fin, Math.max(6000, text.length * 75));
     return true;

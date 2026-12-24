@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev8';
+import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev9';
 
 // Continuous elevation rig: one parameter elev (0 = eye level in the hallway, 1 = bird's-eye all-up timeline).
 // The camera pose is a pure function of (elev, anchorZ), so rising and lowering never cuts, snaps or jumps.

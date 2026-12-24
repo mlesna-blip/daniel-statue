@@ -1,5 +1,5 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev8';
-import { LANGS } from './i18n.js?v=20261224rev8';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev9';
+import { LANGS } from './i18n.js?v=20261224rev9';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7,10 +7,11 @@ const $ = h => { const t = document.createElement('template'); t.innerHTML = h.t
 const ICON = {
   lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg>',
   caret: '<svg class="cr" viewBox="0 0 10 10"><path d="M2 6.5 5 3.5 8 6.5"/></svg>',
+  music: '<svg viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><ellipse cx="6.6" cy="17.6" rx="2.5" ry="2"/><ellipse cx="16.6" cy="15.6" rx="2.5" ry="2"/><path class="mu-x" d="M3.5 3.5l17 17"/></svg>',
   narr: '<svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
 };
 
-export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, onPlay, onNarrator }) {
+export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, onPlay, onNarrator, onMusic }) {
   const root = $(`<div id="ui">
     <header class="title"><div class="eyebrow">The Revelation of Jesus Christ</div><h1>The Revelation Timeline</h1><div class="sub">Revelation 1 : 1 – 3</div></header>
     <nav class="modes">
@@ -52,7 +53,11 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
   const langDD = dropdown('dd-lang', ICON.lang, () => Object.entries(LANGS).map(([k, n]) => [k, n, k.toUpperCase()]), () => LANG, k => {
     if (k === LANG) return; try { localStorage.setItem('rev-lang', k); } catch (e) { } const u = new URL(location.href); u.searchParams.set('lang', k); location.href = u.toString();
   }, 'Language');
-  vctrl.append(prevB, ppWrap, nextB, narrDD, langDD);
+  // rev9: looping background music On/Off (same clay dropdown as Narration)
+  let musicOn = false;
+  const musicDD = dropdown('dd-music', ICON.music, () => [['off', 'Off'], ['on', 'On']], () => (musicOn ? 'on' : 'off'), k => { musicOn = k === 'on'; musicDD.classList.toggle('muted', !musicOn); onMusic && onMusic(musicOn); }, 'Music');
+  musicDD.classList.add('muted');
+  vctrl.append(prevB, ppWrap, nextB, narrDD, musicDD, langDD);
   prevB.addEventListener('click', () => onStep(-1));
   nextB.addEventListener('click', () => onStep(1));
   playB.addEventListener('click', () => onPlay && onPlay());
