@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS } from './content.js?v=20261223rev1';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS } from './content.js?v=20261223rev2';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -157,6 +157,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
 
   // ---------------------------------------------------------------- stations: plinths + placeholder monoliths
   const stations = [];
+  let horsemanAnchor = null;
   const glowTex = glowTexture();
   function pedestal(r = 2.3, h = 1.0) {
     const g = new THREE.Group();
@@ -194,7 +195,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
       // four rider plinths in a row, awaiting the Four Horsemen models
       [-3.6, -1.2, 1.2, 3.6].forEach((x, k) => {
         const p = addPed(x, (k === 1 || k === 2) ? -.4 : .3, .95, 1.1 + (k === 0 ? .0 : 0));
-        const fig = obelisk(1.9, .42, k === 3 ? matPlinth : matObsidian); fig.position.set(x, p.userData.top, (k === 1 || k === 2) ? -.4 : .3); grp.add(fig);
+        const fig = obelisk(1.9, .42, k === 3 ? matPlinth : matObsidian); fig.position.set(x, p.userData.top, (k === 1 || k === 2) ? -.4 : .3); if (k !== 0) grp.add(fig);
+        if (k === 0) horsemanAnchor = { grp, x, z: .3, top: p.userData.top, pick, stationZ: st.z };
         // seal disc on the plinth front
         const disc = new THREE.Mesh(new THREE.CircleGeometry(.26, 24), new THREE.MeshBasicMaterial({ color: [0xf1e6cf, 0xb8412f, 0x2a2622, 0x9aa07a][k], toneMapped: false }));
         disc.position.set(x, .95, ((k === 1 || k === 2) ? -.4 : .3) + 1.0); grp.add(disc);
@@ -322,5 +324,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 64 : 50; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   camera.fov = innerWidth < innerHeight ? 64 : 50; camera.updateProjectionMatrix();
 
-  return { renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex };
+  return { get horsemanAnchor() { return horsemanAnchor; }, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex };
 }

@@ -1,14 +1,17 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261223rev1';
-import { createScene } from './scene.js?v=20261223rev1';
-import { createCameraRig } from './camera.js?v=20261223rev1';
-import { createUI } from './ui.js?v=20261223rev1';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261223rev1';
+import { pickLang, installI18n } from './i18n.js?v=20261223rev2';
+import { createScene } from './scene.js?v=20261223rev2';
+import { createCameraRig } from './camera.js?v=20261223rev2';
+import { createUI } from './ui.js?v=20261223rev2';
+import { loadFirstHorseman } from './horseman.js?v=20261223rev2';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261223rev2';
 
 const params = new URLSearchParams(location.search);
-const LANG = pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
+// English-only for now (language files stay in data/i18n for later): ignore ?lang and any saved choice.
+const ENGLISH_ONLY = true;
+const LANG = ENGLISH_ONLY ? 'en' : pickLang(params); window.__LANG = LANG; try { if (params.has('lang')) localStorage.setItem('dan2-lang', LANG); } catch (e) { }
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261223rev1`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261223rev2`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -92,13 +95,17 @@ world.redrawLabels();
 
 // deep links for review: ?view=bird, ?station=seals, ?card=ephesus
 if (params.get('view') === 'bird') setMode('bird');
-if (params.get('station')) { const i = STATIONS.findIndex(s => s.id === params.get('station')); if (i >= 0) { rig.goStation(i); ui.openStation(STATIONS[i].id); } }
+if (params.get('station')) { const i = STATIONS.findIndex(s => s.id === params.get('station')); if (i >= 0) { rig.goStation(i); if (params.get('station') !== 'seals') ui.openStation(STATIONS[i].id); } }
 if (params.get('card')) { const c = params.get('card'); if (CHURCHES.some(x => x.id === c)) openPick({ type: 'church', id: c }); }
+
+const horseman = loadFirstHorseman(world);
+window.__horsemanState = horseman.state;
 
 const clock = new THREE.Clock(); let t = 0;
 world.renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05); t += dt;
   rig.update();
+  horseman.update(dt);
   world.dust.material.uniforms.uTime.value = t;
   world.animated.forEach(a => { const s = 1 + Math.sin(t * 7 + a.ph) * .08 + Math.sin(t * 13.3 + a.ph * 2) * .04; a.fl.scale.set(.9 * s, 1.2 * s, 1); });
   world.stations.forEach(s => { if (s.airLab.userData.billboard) s.airLab.quaternion.copy(world.camera.quaternion); });

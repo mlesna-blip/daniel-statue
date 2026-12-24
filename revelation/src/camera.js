@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS } from './content.js?v=20261223rev1';
+import { STATIONS } from './content.js?v=20261223rev2';
 
 export function createCameraRig({ world, onStationChange }) {
   const { camera, renderer } = world;
@@ -16,7 +16,11 @@ export function createCameraRig({ world, onStationChange }) {
     cur = Math.max(0, Math.min(STATIONS.length - 1, i));
     const z = STATIONS[cur].z;
     const isMob = innerWidth < innerHeight;
-    const dst = { px: 0, py: isMob ? 3.5 : 3.0, pz: z + (isMob ? 15.5 : 13.5), tx: 0, ty: 2.2, tz: z };
+    let dst = { px: 0, py: isMob ? 3.5 : 3.0, pz: z + (isMob ? 15.5 : 13.5), tx: 0, ty: 2.2, tz: z };
+    // Station II: frame the First Horseman (white horse, leftmost plinth at x -3.6) for close inspection
+    if (STATIONS[cur].id === 'seals') dst = isMob
+      ? { px: -3.6, py: 3.0, pz: z + 6.6, tx: -3.6, ty: 3.0, tz: z + .3 }
+      : { px: -4.3, py: 2.9, pz: z + 7.4, tx: -4.3, ty: 2.65, tz: z + .3 };
     flyTo(dst, instant ? 0 : 1.35, () => { controls.minDistance = 5; controls.maxDistance = 26; controls.maxPolarAngle = Math.PI * .49; });
     onStationChange && onStationChange(cur);
   }

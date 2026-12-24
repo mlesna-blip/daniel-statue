@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+// First Horseman (white horse, Revelation 6:2) on the leftmost plinth of Station II.
+// Two seamless idle clips alternate: Idle_Poise x2 -> Idle_Survey x1 -> Idle_Poise x2 ... with 0.6 s cross-fades.
+export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb', height = 2.45, fade = 0.6 } = {}) {
+  const a = world.horsemanAnchor;
+  const state = { loaded: false, clip: null, error: null };
+  if (!a) { state.error = 'no anchor'; return { state, update() {} }; }
+
+  const holder = new THREE.Group(); holder.position.set(a.x, a.top, a.z); a.grp.add(holder);
+
+  // museum lighting for this plinth: warm key from above-front, soft warm rim from behind, gentle front fill
+  const sx = a.x, sz = a.stationZ + a.z;
+  const key = new THREE.SpotLight(0xffe0b4, 260, 16, .38, .7, 1.6); key.position.set(sx - .6, 8.2, sz + 2.6); key.target = holder; world.scene.add(key);
+  const rim = new THREE.SpotLight(0xffa060, 150, 16, .5, .8, 1.6); rim.position.set(sx + 2.4, 6.0, sz - 3.6); rim.target = holder; world.scene.add(rim);
+  const fill = new THREE.PointLight(0xd8dcf0, 6, 9, 1.8); fill.position.set(sx + .4, 3.6, sz + 4.2); world.scene.add(fill);
+
+  let mixer = null, poise = null, survey = null, cur = null, loops = 0;
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loader.load(url, gltf => {
+    const root = gltf.scene;
+    // fit: scale to target height, ground the base exactly on the plinth top, centre it over the plinth
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+    const s = height / size.y; root.scale.setScalar(s);
+    root.position.set(-c.x * s, -box.min.y * s, -c.z * s);
+    // exported facing +Z (toward the visitor); slight turn toward the central aisle
+    root.rotation.y = 0.18;
+    root.traverse(o => {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.pick = a.pick; o.frustumCulled = false; }
+    });
+    holder.add(root);
+
+    mixer = new THREE.AnimationMixer(root);
+    const cp = THREE.AnimationClip.findByName(gltf.animations, 'Idle_Poise');
+    const cs = THREE.AnimationClip.findByName(gltf.animations, 'Idle_Survey');
+    if (cp) { poise = mixer.clipAction(cp); poise.setLoop(THREE.LoopRepeat, Infinity); }
+    if (cs) { survey = mixer.clipAction(cs); survey.setLoop(THREE.LoopRepeat, Infinity); }
+    cur = poise || survey; if (cur) { cur.reset().play(); state.clip = cur === poise ? 'Idle_Poise' : 'Idle_Survey'; }
+    mixer.addEventListener('loop', e => {
+      if (e.action !== cur || !poise || !survey) return;
+      loops++;
+      let next = null;
+      if (cur === poise && loops >= 2) next = survey;
+      else if (cur === survey && loops >= 1) next = poise;
+      if (next) {
+        next.reset().play();
+        cur.crossFadeTo(next, fade, false);
+        cur = next; loops = 0;
+        state.clip = cur === poise ? 'Idle_Poise' : 'Idle_Survey';
+      }
+    });
+    state.loaded = true; state.clips = gltf.animations.map(c => `${c.name} ${c.duration.toFixed(2)}s`);
+    window.__horseman = { state, holder, root, mixer };
+  }, undefined, err => { state.error = String(err && err.message || err); console.error('First Horseman GLB failed to load', err); });
+
+  return { state, holder, update(dt) { if (mixer) mixer.update(dt); } };
+}

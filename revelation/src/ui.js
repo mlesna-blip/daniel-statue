@@ -1,5 +1,5 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261223rev1';
-import { LANGS } from './i18n.js?v=20261223rev1';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261223rev2';
+import { LANGS } from './i18n.js?v=20261223rev2';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -33,6 +33,8 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
   const q = s => root.querySelector(s);
 
   // language dropdown, same clay control as Daniel 2 (bottom-left)
+  const ENGLISH_ONLY = true; // hide the language switcher until translations resume
+  if (!ENGLISH_ONLY) {
   const vctrl = $(`<div id="vctrl"></div>`); document.body.appendChild(vctrl);
   const dd = $(`<div class="dd dd-lang"><button class="dd-b clayc" title="Language" aria-haspopup="listbox">${ICON.lang}<span class="dd-v">${LANG.toUpperCase()}</span>${ICON.caret}</button><ul class="dd-m" role="listbox">${Object.entries(LANGS).map(([k, n]) => `<li role="option" data-k="${k}" class="${k === LANG ? 'on' : ''}">${n}</li>`).join('')}</ul></div>`);
   vctrl.appendChild(dd);
@@ -40,6 +42,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing }) 
   dd.querySelector('.dd-m').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const k = li.dataset.k; if (k === LANG) { dd.classList.remove('open'); return; }
     try { localStorage.setItem('dan2-lang', k); } catch (e) { } const u = new URL(location.href); u.searchParams.set('lang', k); location.href = u.toString(); });
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.dd')) dd.classList.remove('open'); });
+  }
   document.documentElement.lang = LANG;
 
   root.addEventListener('click', e => {
