@@ -138,54 +138,43 @@ export function polishedMaps() {
   return { map: tex(c, 1, 1, true), normalMap: tex(pr.normalMap), roughnessMap: tex(pr.roughnessMap) };
 }
 
-// Daniel 2 starry sky (merged/src/scene.js skyVert/skyFrag), same noise, Milky Way band and star layers.
-export const skyVert = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`
-// rev8: rotates the star field so the Milky Way band arcs across the sky straight ahead down the corridor (-Z),
-// rising from the left horizon, cresting high in the forward view and falling toward the right.
-export const SKY_ROT = [0, 0, 0]; // rev14: rebuilt night sky (sky-night-v2) is authored for the corridor view as-is: Milky Way frames the right/upper view, top-left stays dark behind the title // Euler XYZ radians applied to the sampling direction;
+// rev15: Daniel 2 skybox ported 1:1 from merged/src/scene.js (procedural shader sky: faint cloud veils, Milky Way band with dust lanes,
+// dim pinprick stars, warm Babylon glow toward -Z). Replaces the rev12-rev14 photographic sky-night texture, blurred stars and shooting stars.
+export const SUN_DIR = new THREE.Vector3(.2, .95, -1).normalize();
+export const BABYLON_DIR = new THREE.Vector3(0, 0, -1); // the city glows behind the statue
+export const skyVert = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
+// No horizon: near-black void, very faint clouds, and a low warm glow rising from behind Babylon's walls.
 export const skyFrag = `
-uniform float uTime; uniform float uGain; varying vec3 vDir;
+uniform float uTime; uniform vec3 uSun; uniform float uStorm; uniform vec3 uGlowDir; uniform float uGlow; varying vec3 vDir;
+// v8: all noise is sampled on the 3D view direction, so there is no pole pinch at the zenith.
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x), f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x), f.y), f.z); }
 float fbm3(vec3 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*n3(p); p=p*2.07+vec3(1.7,9.2,3.1); a*=.5; } return v; }
-// rev12: soft, slightly larger, blurred stars — a gentle gaussian disc with a soft halo instead of razor-sharp 1 px dots;
-// per-star size varies subtly with the cell hash
 float stars(vec3 d, float sc, float th){ vec3 p = d*sc; vec3 i = floor(p); vec3 f = fract(p) - .5; float r = h3(i); if (r < th) return 0.;
-  vec3 o = vec3(h3(i+1.3), h3(i+2.7), h3(i+5.1)) - .5; float dd = length(f - o*.6); float sz = .15 + .09 * h3(i+7.7);
-  float disc = exp(-dd*dd/(sz*sz)); float halo = exp(-dd*dd/(sz*sz*5.0)) * .22; return (disc + halo) * (.35 + .65 * (r - th) / (1. - th)); }
-// rev12: subtle shooting star — one faint streak glides across the upper sky roughly every 6 s (some passes stay empty)
-float meteor(vec3 dw, float t){
-  float per = 6.0; float id = floor(t / per); float ph = fract(t / per);
-  float on = step(.28, h3(vec3(id, 3.1, 7.7)));
-  float life = smoothstep(0., .12, ph) * (1. - smoothstep(.55, .95, ph)) * step(ph, .95);
-  float a0 = h3(vec3(id, 1.7, 2.3)) * 6.2832; float e0 = .42 + .42 * h3(vec3(id, 5.3, 1.1));
-  vec3 s0 = normalize(vec3(cos(a0) * cos(e0), sin(e0), sin(a0) * cos(e0)));
-  float aa = h3(vec3(id, 9.1, 4.4)) * 6.2832;
-  vec3 t1 = normalize(cross(s0, vec3(0., 1., 0.001))); vec3 t2 = cross(s0, t1);
-  vec3 md = normalize(t1 * cos(aa) + t2 * sin(aa) - s0 * .25);
-  float head = ph * .62; float L = .16;
-  vec3 rel = dw - s0;
-  float u = dot(rel, md);
-  float perp = length(rel - md * u - s0 * (dot(rel, s0)));
-  float behind = head - u;
-  float along = step(0., behind) * step(behind, L) * (1. - behind / L);
-  float w = .0022;
-  float streak = exp(-perp*perp/(w*w)) * along * along;
-  float hd = length(dw - normalize(s0 + md * head));
-  streak += exp(-hd*hd/(w*w*2.2)) * .8;
-  return streak * life * on;
-}
-uniform mat3 uRot; uniform sampler2D uSky;
+  vec3 o = vec3(h3(i+1.3), h3(i+2.7), h3(i+5.1)) - .5; float dd = length(f - o*.6); return smoothstep(.09, 0., dd) * (r - th) / (1. - th); }
 void main(){
-  vec3 dw = normalize(vDir); float h = dw.y;
-  // rev12: photographic dark-night Milky Way sky baked into a seamless 4096x2048 equirectangular texture (img/sky-night.webp),
-  // sampled with the same rev8 rotation so the band still arcs across the sky straight ahead down the corridor.
-  // The 3 pale elliptical galaxy blobs of rev11 are gone.
-  vec3 d = normalize(uRot * dw);
-  vec2 uv = vec2(atan(d.z, d.x) * .15915494 + .5, asin(clamp(d.y, -1., 1.)) * .31830989 + .5);
-  vec3 col = texture2D(uSky, uv).rgb;
-  col += vec3(.86,.88,.96) * meteor(dw, uTime) * .42 * smoothstep(.05, .25, h); // rev12: subtle occasional shooting stars
+  vec3 d = normalize(vDir); float h = d.y;
+  vec3 col = mix(vec3(.0015,.0011,.0009), vec3(.004,.0038,.0042), smoothstep(.0,.4,h));
+  // faint drifting cloud veils
+  float v = fbm3(d*3.2 + vec3(uTime*.004, 0., uTime*.002));
+  col += vec3(.007,.006,.007) * smoothstep(.5,.85,v) * smoothstep(.05,.35,h) * (1. - smoothstep(.75,1.,h)*.5);
+  // the Milky Way: a soft band along a tilted great circle, dust lanes cut through it
+  vec3 bn = normalize(vec3(.55, .35, .76)); float bd = dot(d, bn);
+  float band = exp(-bd*bd*18.); float dust = fbm3(d*7.) ; float core = exp(-bd*bd*70.);
+  float mw = band * (.55 + .6*fbm3(d*4.3 + 7.)) * (1. - .75*smoothstep(.45,.7,dust)*core);
+  float up = smoothstep(.08, .5, h);
+  col += vec3(.020,.017,.016) * mw * up + vec3(.028,.020,.014) * core * smoothstep(.5,.8,fbm3(d*9.+3.)) * up;
+  // stars: many dim pinpricks, denser inside the band, a few brighter ones
+  float s = stars(d, 260., .965) * (.35 + .9*band) + stars(d, 90., .985) * 1.6;
+  col += vec3(.75,.7,.62) * s * .16 * up * (1. - uStorm*.15);
+  // warm city glow behind the walls
+  float az = max(dot(normalize(vec3(d.x,0.,d.z)), uGlowDir), 0.);
+  float gband = exp(-max(h+.01,0.)*9.) * smoothstep(-.06,.02,h);
+  col += vec3(.20,.085,.03) * pow(az, 6.) * gband * uGlow * (.75 + .5*v);
+  col += vec3(.05,.022,.01) * pow(az, 2.) * exp(-max(h,0.)*3.5) * smoothstep(-.1,.05,h) * uGlow * v;
+  col += vec3(.02,.02,.025) * pow(max(dot(d, normalize(uSun)),0.), 14.) * (1.-uStorm*.5);
+  col *= smoothstep(-.2, .0, h) * .85 + .15;
   gl_FragColor = vec4(col, 1.);
 }`;
 

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev14';
-import { mountChurchBays } from './churchbays.js?v=20261224rev14';
-import { mountArcadeWalls } from './arcade.js?v=20261224rev14';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev15';
+import { mountChurchBays } from './churchbays.js?v=20261224rev15';
+import { mountArcadeWalls } from './arcade.js?v=20261224rev15';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev14';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev15';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -43,8 +43,10 @@ export function createScene({ canvas, T, onPick, onHover }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030202); scene.fog = new THREE.FogExp2(0x050302, 0.0115);
-  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSky: { value: (() => { const t = new THREE.TextureLoader().load('img/sky-night.webp?v=20261224rev14'); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })() }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(820, 64, 48), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+  // rev15: Daniel 2 skybox 1:1 (merged/src/scene.js): same shader, uniforms (uTime, uSun = SUN_DIR, uStorm 1, uGlowDir = BABYLON_DIR, uGlow 1), BackSide, depthWrite false, no fog, renderOrder -10.
+  // Sphere radius stays 820 (Daniel 2 uses 3000, but this corridor camera's far plane is 900, so a 3000 sphere would be clipped away); the shader samples by direction only, so radius does not change the look.
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSun: { value: SUN_DIR }, uStorm: { value: 1 }, uGlowDir: { value: BABYLON_DIR }, uGlow: { value: 1 } } });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(820, 128, 96), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900);
 
   // rev12: emerging-from-darkness lighting like Daniel 2 (merged/src/scene.js lightBase: hemi .10, sun .10) — low ambient/fill so the
