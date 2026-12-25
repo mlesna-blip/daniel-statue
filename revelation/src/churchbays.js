@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { ERAS, CHURCHES } from './content.js?v=20261224rev16';
+import { ERAS, CHURCHES } from './content.js?v=20261224rev17';
 
 // ---------------------------------------------------------------------------------------------
-// 3D church bays (Tripo H3.5) for Eras I–III + dynamic 3D extruded gold lettering.
+// 3D church bays (Tripo H3.5) for Eras I–VII (rev17: IV–VII added) + dynamic 3D extruded gold lettering.
 // Lettering uses the same Cinzel outline -> THREE.Shape -> ExtrudeGeometry approach as Daniel 2's
 // raised ring titles (merged/src/podium-ab.js: textShapes + glyphs-cinzel / glyphs-lat / glyphs-ru).
 // The letters are built at runtime from the i18n strings, never baked into the GLBs.
@@ -23,6 +23,15 @@ export const BAYS = [
     area: { x0: -0.096, x1: 0.096, y0: 0.225, y1: 0.575 }, fitW: 0.300 },
   { id: 'pergamum', file: 'models/church-3-pergamum.glb', tablet: { x0: -0.111, x1: 0.111, y0: 0.213, y1: 0.392, z: 0.167 },
     area: { x0: -0.103, x1: 0.103, y0: 0.222, y1: 0.384 }, fitW: 0.415 },
+  // rev17: Eras IV-VII
+  { id: 'thyatira', file: 'models/church-4-thyatira.glb', tablet: { x0: -0.112, x1: 0.106, y0: 0.136, y1: 0.736, z: 0.015 },
+    area: { x0: -0.102, x1: 0.096, y0: 0.170, y1: 0.640 }, fitW: 0.190 }, // rev17: fitW 0.300 -> 0.190 so THYATIRA stays inside the tablet
+  { id: 'sardis', file: 'models/church-5-sardis.glb', tablet: { x0: -0.142, x1: 0.144, y0: 0.148, y1: 0.764, z: 0.022 },
+    area: { x0: -0.131, x1: 0.133, y0: 0.170, y1: 0.742 }, fitW: 0.330 },
+  { id: 'philadelphia', file: 'models/church-6-philadelphia.glb', tablet: { x0: -0.116, x1: 0.110, y0: 0.136, y1: 0.616, z: 0.034 },
+    area: { x0: -0.106, x1: 0.100, y0: 0.152, y1: 0.600 }, fitW: 0.215 }, // rev17: fitW 0.322 -> 0.215 so PHILADELPHIA stays inside the tablet
+  { id: 'laodicea', file: 'models/church-7-laodicea.glb', tablet: { x0: -0.272, x1: 0.272, y0: 0.214, y1: 0.556, z: -0.060 },
+    area: { x0: -0.258, x1: 0.258, y0: 0.230, y1: 0.540 }, fitW: 0.415 },
 ];
 
 let glyphPromise = null;

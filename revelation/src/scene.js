@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev16';
-import { mountChurchBays } from './churchbays.js?v=20261224rev16';
-import { mountArcadeWalls } from './arcade.js?v=20261224rev16';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev17';
+import { mountChurchBays } from './churchbays.js?v=20261224rev17';
+import { mountArcadeWalls } from './arcade.js?v=20261224rev17';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev16';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev17';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -173,7 +173,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   // ---------------------------------------------------------------- church wall panels: each church flanks BOTH sides of its era
   const churchPanels = [];
   ERAS.forEach((e, i) => {
-    if (i < 3) return; // Eras I-III: sculpted 3D church bays (churchbays.js) replace the flat panels
+    if (i < ERAS.length) return; // rev17: all seven eras now use sculpted 3D church bays (churchbays.js); the flat panels are no longer built
     const ch = CHURCHES.find(c => c.id === e.church);
     const panelW = Math.min(7.2, e.len * .42);
     for (const s of [i % 2 === 0 ? 1 : -1]) { // zigzag: one church per era, alternating walls
@@ -207,9 +207,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
     }
   });
 
-  // Eras I-III: groups + spotlights for the 3D bays (same placement as the flat panels they replace)
+  // Eras I-VII: groups + spotlights for the 3D bays (same placement as the flat panels they replace; rev17 extends I-III to all seven)
   ERAS.forEach((e, i) => {
-    if (i >= 3) return;
     const ch = CHURCHES.find(c => c.id === e.church);
     for (const s of [i % 2 === 0 ? 1 : -1]) { // zigzag: one church per era, alternating walls
       const grp = new THREE.Group(); grp.position.set(s * (WALL_X - 0.05), 0, e.z); scene.add(grp);
