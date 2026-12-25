@@ -200,5 +200,10 @@
  "Next era (←/→)": "Próxima era (←/→)",
  "Music": "Música",
  "On": "Ligado",
- "Enter": "Entrar"
+ "Enter": "Entrar",
+ "Idle animations: ON": "Animações em repouso: LIGADAS",
+ "Idle animations: OFF": "Animações em repouso: DESLIGADAS",
+ "‹ Previous": "‹ Anterior",
+ "Next ›": "Próximo ›",
+ "Era": "Era"
 }

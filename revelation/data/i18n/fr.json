@@ -200,5 +200,10 @@
  "Next era (←/→)": "Ère suivante (←/→)",
  "Music": "Musique",
  "On": "Activé",
- "Enter": "Entrer"
+ "Enter": "Entrer",
+ "Idle animations: ON": "Animations au repos : ACTIVÉES",
+ "Idle animations: OFF": "Animations au repos : DÉSACTIVÉES",
+ "‹ Previous": "‹ Précédent",
+ "Next ›": "Suivant ›",
+ "Era": "Ère"
 }

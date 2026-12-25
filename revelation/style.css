@@ -92,7 +92,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .st .dot { display: block; width: 9px; height: 9px; margin: 8px auto 0; transform: rotate(45deg); border: 1px solid var(--gold); background: #1a120c; transition: .3s; }
 .st.on .dot, .st.cur .dot { background: var(--gold); box-shadow: 0 0 12px var(--gold); }
 .st.cur .dot { transform: rotate(45deg) scale(1.35); }
-.st .lbl { display: block; margin-top: 7px; opacity: 0; transition: opacity .3s; } .st.cur .lbl, .st:hover .lbl { opacity: 1; font-size: 10.5px; letter-spacing: .14em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st .lbl { display: block; margin-top: 7px; opacity: 0; transition: opacity .3s; } .st.cur .lbl, .st:hover .lbl { opacity: 1; font-size: 10.5px; letter-spacing: .14em; color: var(--dim); white-space: nowrap; }
+/* rev21: the current/hovered era label is no longer clipped to the 60px station button ("PERGAM…"); it sizes to its text and stays centred under its dot */
+.st .lbl { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
 .st.cur .lbl { color: var(--ink); }
 .viewtog { display: flex; gap: 6px; }
 .viewtog button { font-size: 10.5px !important; padding: 8px 12px !important; background: rgba(12,8,6,.45) !important; }

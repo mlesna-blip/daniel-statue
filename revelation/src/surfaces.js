@@ -7,7 +7,7 @@ import * as THREE from 'three';
 //  Surface 3  dark polished speckled stone   <- podium-ab.js blockTexture() grain, polished (low roughness, clear-coat sheen)
 // ---------------------------------------------------------------------------------------------
 function lcg(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function cnv(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function cnv(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; }
 const g = v => `rgb(${v | 0},${v | 0},${v | 0})`;
 function tex(c, rx = 1, ry = 1, srgb = false) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; }
 
@@ -36,7 +36,7 @@ function crackPath(ctx, x, y, len, ang, R) {
 
 // height canvas -> normal + roughness maps (Daniel 2 pbrSet idea)
 function pbrFromHeight(hc, { strength = 3, rBase = .8, rRange = .2, roughFromHeight = true } = {}) {
-  const W = hc.width, H = hc.height; const src = hc.getContext('2d').getImageData(0, 0, W, H).data;
+  const W = hc.width, H = hc.height; const src = hc.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
   const hgt = (x, y) => src[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
   const [nc, nx] = cnv(W, H), [rc, rx] = cnv(W, H); const ni = nx.createImageData(W, H), ri = rx.createImageData(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
