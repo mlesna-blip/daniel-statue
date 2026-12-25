@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261225rev22';
-import { createScene } from './scene.js?v=20261225rev22';
-import { createCameraRig } from './camera.js?v=20261225rev22';
-import { createUI } from './ui.js?v=20261225rev22';
-import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5, marbleMats } from './horseman.js?v=20261225rev22';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev22';
-import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261225rev22';
+import { pickLang, installI18n } from './i18n.js?v=20261225rev23';
+import { createScene } from './scene.js?v=20261225rev23';
+import { createCameraRig } from './camera.js?v=20261225rev23';
+import { createUI } from './ui.js?v=20261225rev23';
+import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5, marbleMats } from './horseman.js?v=20261225rev23';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev23';
+import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261225rev23';
+import { createTravelingScroll } from './scroll-travel.js?v=20261225rev23';
 
 const params = new URLSearchParams(location.search);
 // rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
@@ -13,7 +14,7 @@ const params = new URLSearchParams(location.search);
 const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
 window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261225rev22`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261225rev23`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -41,7 +42,7 @@ function stationIndexOf(p) {
   if (p.type === 'station') return STATIONS.findIndex(s => s.id === p.id);
   if (p.type === 'church') return STATIONS.findIndex(s => s.church === p.id);
   if (p.type === 'ring') return STATIONS.findIndex(s => s.ring);
-  if (p.type === 'exhibit') return EXHIBITS.find(s => s.id === p.id)?.station ?? -1;
+  if (p.type === 'exhibit') { if (p.id === 'scroll' && rig) return rig.cur; return EXHIBITS.find(s => s.id === p.id)?.station ?? -1; } // rev23: the scroll travels with the visitor
   return -1;
 }
 // rev18: click-to-focus on a church bay or trumpet pylon + responsive spotlight boost on that piece
@@ -97,7 +98,7 @@ ui = createUI({
   onNarrator: on => tour && tour.setNarrator(on),
   onMusic: on => bgm.setOn(on),
 });
-rig = createCameraRig({ world, onStationChange: i => ui.setStation(i) });
+rig = createCameraRig({ world, onStationChange: i => { ui.setStation(i); if (window.__travelScroll) window.__travelScroll.setEra(i); } });
 
 function setMode(m) {
   if (m !== 'eye' && m !== 'bird') return;
@@ -143,7 +144,7 @@ const bgm = (() => {
   const VOL = .32, DUCK = .10;
   let a = null, on = false, ducked = false, fade = null, token = 0;
   const target = () => (!on ? 0 : ducked ? DUCK : VOL);
-  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261225rev22'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
+  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261225rev23'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
   function fadeTo(v, ms, done) {
     const m = el(); if (fade) cancelAnimationFrame(fade); const v0 = m.volume, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k); m.volume = Math.max(0, Math.min(1, v0 + (v - v0) * e)); if (k < 1) fade = requestAnimationFrame(step); else { fade = null; done && done(); } };
@@ -253,7 +254,11 @@ window.__eraHorsemenState = { red: eraHorsemen.red.state, black: eraHorsemen.bla
 const paleHorseman = loadPaleHorseman(world); // rev13: Pale Horseman (Era IV, Thyatira)
 window.__paleHorsemanState = paleHorseman.state;
 const seal5 = loadSeal5(world); // rev14: Seal V (Era V, Sardis)
-const exhibits = mountExhibits(world); // rev16: Seven Seals scroll (entrance) + Seven Trumpets pylons on the side aisles
+const exhibits = mountExhibits(world); // rev16/rev23: Seven Trumpets pylons on the side aisles (static entrance scroll retired in rev23)
+// rev23: left-lane traveling Seven Seals scroll (x = -6.0) glides to each era stop and opens seals 1..era cumulatively. No lights added.
+const travelingScroll = createTravelingScroll({ scene: world.scene, pickables: world.pickables, version: '20261225rev23', startEra: rig.cur });
+travelingScroll.ready.catch(() => { });
+window.__travelScroll = travelingScroll;
 window.__exhibitsState = exhibits;
 window.__seal5State = seal5.state;
 

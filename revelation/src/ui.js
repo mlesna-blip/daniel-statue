@@ -1,6 +1,6 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev22';
-import { EXHIBITS } from './exhibits.js?v=20261225rev22';
-import { LANGS } from './i18n.js?v=20261225rev22';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev23';
+import { EXHIBITS } from './exhibits.js?v=20261225rev23';
+import { LANGS } from './i18n.js?v=20261225rev23';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

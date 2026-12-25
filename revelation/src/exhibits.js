@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { yearToZ } from './content.js?v=20261225rev22';
-import { roughStoneMaps } from './surfaces.js?v=20261225rev22';
+import { yearToZ } from './content.js?v=20261225rev23';
+import { roughStoneMaps } from './surfaces.js?v=20261225rev23';
 
 // ---------------------------------------------------------------- rev16: Seven Seals scroll + Seven Trumpets pylons
 // Sources: the Bible (KJV wording) and historians only.
@@ -15,28 +15,28 @@ export const EXHIBITS = [
     note: 'No one in heaven, on earth or under the earth “was able to open the book, neither to look thereon.” Then one of the elders says: “Weep not: behold, the Lion of the tribe of Juda, the Root of David, hath prevailed to open the book, and to loose the seven seals thereof.” The seven seals are opened one by one in Revelation 6–8.',
     hist: 'Scrolls sealed with clay or wax seals were the ordinary sealed documents of the Roman world. A Roman will was sealed by its witnesses, and it could be opened only after the testator’s death (Gaius, Institutes 2.119, 181).',
     stand: ['THE SEVEN SEALS', 'THE SEALED SCROLL · REVELATION 5:1'] },
-  { id: 'trumpet1', file: 'models/trumpet-1.glb', kind: 'trumpet', n: 'I', station: 2, side: -1, year: 410, height: 3.9,
+  { id: 'trumpet1', x: -8.45, file: 'models/trumpet-1.glb', kind: 'trumpet', n: 'I', station: 2, side: -1, year: 410, height: 3.9,
     era: 'Trumpet I · AD 395–410 · Revelation 8:7', date: 'Hail and fire · Alaric and the Goths', title: 'First Trumpet · Hail and Fire',
     refs: 'Revelation 8:7',
     verse: '“The first angel sounded, and there followed hail and fire mingled with blood, and they were cast upon the earth: and the third part of trees was burnt up, and all green grass was burnt up.”',
     note: 'The first of the seven angels sounds, and the judgment falls on the earth, the trees and the grass.',
     hist: 'After the death of Theodosius I in AD 395 the empire was divided between his sons Arcadius in the East and Honorius in the West. Alaric led the Visigoths into Italy, and in August AD 410 they sacked Rome (Jordanes, Getica 30; Gibbon, Decline and Fall, ch. 31).',
     bird: 'TRUMPET I · AD 410' },
-  { id: 'trumpet2', file: 'models/trumpet-2.glb', kind: 'trumpet', n: 'II', station: 2, side: -1, year: 439, height: 3.9,
+  { id: 'trumpet2', x: -8.30, file: 'models/trumpet-2.glb', kind: 'trumpet', n: 'II', station: 2, side: -1, year: 439, height: 3.9,
     era: 'Trumpet II · AD 428–476 · Revelation 8:8–9', date: 'A burning mountain · Gaiseric and the Vandals', title: 'Second Trumpet · Burning Mountain',
     refs: 'Revelation 8:8–9',
     verse: '“And the second angel sounded, and as it were a great mountain burning with fire was cast into the sea: and the third part of the sea became blood.”',
     note: '“The third part of the creatures which were in the sea, and had life, died; and the third part of the ships were destroyed.”',
     hist: 'The Vandals under Gaiseric crossed from Spain into Africa in AD 429 and took Carthage in 439. From Carthage their fleet raided the coasts of the Mediterranean, and in 455 they sacked Rome (Procopius, History of the Wars 3.3–5).',
     bird: 'TRUMPET II · AD 439' },
-  { id: 'trumpet3', file: 'models/trumpet-3.glb', kind: 'trumpet', n: 'III', station: 2, side: -1, year: 452, height: 3.9,
+  { id: 'trumpet3', x: -8.45, file: 'models/trumpet-3.glb', kind: 'trumpet', n: 'III', station: 2, side: -1, year: 452, height: 3.9,
     era: 'Trumpet III · AD 451–453 · Revelation 8:10–11', date: 'Star Wormwood · Attila and the Huns', title: 'Third Trumpet · Star Wormwood',
     refs: 'Revelation 8:10–11',
     verse: '“And the third angel sounded, and there fell a great star from heaven, burning as it were a lamp, and it fell upon the third part of the rivers, and upon the fountains of waters; and the name of the star is called Wormwood.”',
     note: '“And many men died of the waters, because they were made bitter.”',
     hist: 'Attila led the Huns into Gaul in AD 451, where a Roman and Visigothic coalition met him at the Catalaunian Plains, and into Italy in 452. He died in 453 (Jordanes, Getica 36–42, 49).',
     bird: 'TRUMPET III · AD 452' },
-  { id: 'trumpet4', file: 'models/trumpet-4.glb', kind: 'trumpet', n: 'IV', station: 2, side: -1, year: 476, height: 3.9,
+  { id: 'trumpet4', x: -8.50, file: 'models/trumpet-4.glb', kind: 'trumpet', n: 'IV', station: 2, side: -1, year: 476, height: 3.9,
     era: 'Trumpet IV · AD 476 · Revelation 8:12', date: 'Darkened sun, moon and stars · Odoacer', title: 'Fourth Trumpet · Darkened Heavens',
     refs: 'Revelation 8:12',
     verse: '“And the fourth angel sounded, and the third part of the sun was smitten, and the third part of the moon, and the third part of the stars; so as the third part of them was darkened.”',
@@ -57,7 +57,7 @@ export const EXHIBITS = [
     note: 'The four angels were “prepared for an hour, and a day, and a month, and a year, for to slay the third part of men” (Revelation 9:15).',
     hist: 'Constantinople fell to the Ottomans under Mehmed II on May 29, 1453. In 1840 the Ottoman appeal to the European powers was settled by the London Convention of July 15, 1840.',
     bird: 'TRUMPET VI · AUG 11, 1840' },
-  { id: 'trumpet7', file: 'models/trumpet-7.glb', kind: 'trumpet', n: 'VII', station: 6, side: -1, year: 1860, z: -186.5, height: 3.9,
+  { id: 'trumpet7', x: -8.45, file: 'models/trumpet-7.glb', kind: 'trumpet', n: 'VII', station: 6, side: -1, year: 1860, z: -186.5, height: 3.9,
     era: 'Trumpet VII · AD 1844 onward · Revelation 11:15–19', date: 'Third woe · the kingdom of our Lord', title: 'Seventh Trumpet · The Kingdom of God',
     refs: 'Revelation 11:15–19 · Daniel 7:9–10 · 8:14',
     verse: '“And the seventh angel sounded; and there were great voices in heaven, saying, The kingdoms of this world are become the kingdoms of our Lord, and of his Christ; and he shall reign for ever and ever.”',
@@ -109,7 +109,7 @@ function titleStand(len, lines) {
 }
 
 export function mountExhibits(world) {
-  const state = { loaded: 0, total: EXHIBITS.length, errors: [], items: {} };
+  const state = { loaded: 0, total: EXHIBITS.filter(e => e.kind !== 'scroll').length, errors: [], items: {} };
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const scene = world.scene;
 
@@ -118,6 +118,9 @@ export function mountExhibits(world) {
   const meanZ = early.reduce((a, e) => a + yearToZ(e.year), 0) / early.length;
 
   EXHIBITS.forEach(ex => {
+    // rev23: the static entrance scroll, its title stand (z = -0.5) and its three lights are retired;
+    // the left-lane traveling Seven Seals scroll (scroll-travel.js) replaces it. The entry stays in EXHIBITS for its card text.
+    if (ex.kind === 'scroll') return;
     const pick = { type: 'exhibit', id: ex.id };
     const holder = new THREE.Group();
     let x, z, y, yaw = 0;
@@ -126,7 +129,7 @@ export function mountExhibits(world) {
     } else {
       const k = early.indexOf(ex);
       z = ex.z ?? (k >= 0 ? meanZ + ((early.length - 1) / 2 - k) * TRUMPET_SPREAD : yearToZ(ex.year));
-      x = ex.side * TRUMPET_X; y = AISLE_Y;
+      x = ex.x ?? ex.side * TRUMPET_X; y = AISLE_Y; // rev23: optional x override (left trumpets nudged outward for the traveling scroll lane)
       yaw = ex.side * INWARD_YAW; // left flank (-X) turns toward +X, right flank (+X) turns toward -X
     }
     holder.position.set(x, y, z); holder.rotation.y = yaw; scene.add(holder);
@@ -154,7 +157,7 @@ export function mountExhibits(world) {
       item.lights = [key, rim];
     }
 
-    loader.load(ex.file + '?v=20261225rev22', gltf => {
+    loader.load(ex.file + '?v=20261225rev23', gltf => {
       const root = gltf.scene; root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
       const s = ex.kind === 'scroll' ? ex.width / size.x : ex.height / size.y;
