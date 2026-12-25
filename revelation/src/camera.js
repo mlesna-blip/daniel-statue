@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev19';
+import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev20';
 
 // Continuous elevation rig: one parameter elev (0 = eye level in the hallway, 1 = bird's-eye all-up timeline).
 // The camera pose is a pure function of (elev, anchorZ), so rising and lowering never cuts, snaps or jumps.
@@ -10,7 +10,8 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = .07; controls.enablePan = false; controls.enableZoom = false;
   controls.enableRotate = true; controls.rotateSpeed = .55;
-  controls.maxPolarAngle = Math.PI * .49; controls.minPolarAngle = .05;
+  controls.maxPolarAngle = Math.PI * .58; // rev20: allow gently looking UP at tall church bays (focus targets sit above the camera); camera y stays >= 1.2 via floorGuard
+  controls.minPolarAngle = .05;
 
   const E = { elev: 0, anchor: STATIONS[0].z };
   let cur = 0, tween = null, glide = null, lastPose = null;
@@ -100,6 +101,11 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   let dragging = false;
   renderer.domElement.addEventListener('pointerdown', () => { dragging = true; });
   addEventListener('pointerup', () => { dragging = false; });
+  // rev20: with maxPolarAngle relaxed past horizontal, keep the eye above the floor even if the visitor drags far upward
+  function floorGuard() {
+    if (flight || camera.position.y >= 1.2) return;
+    camera.position.y = 1.2; camera.lookAt(controls.target);
+  }
   function boundEye() {
     if (flight || focusLock) return; // rev18: curved flights and side-piece focus poses are not pulled back to the corridor axis
     const e = E.elev;
@@ -179,8 +185,8 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     const ax = sd * AISLE_X;
     const dz = p3.z - p0.z;
     const arc = Math.abs(dz) > 3.0; // short hops (e.g. focusing a piece at the current stop) just glide directly
-    const c1 = new THREE.Vector3(arc ? lerp(p0.x, ax, .9) : lerp(p0.x, p3.x, .33), lerp(p0.py, p3.py, .33), p0.z + dz * .33);
-    const c2 = new THREE.Vector3(arc ? lerp(p3.x, ax, .9) : lerp(p0.x, p3.x, .67), lerp(p0.py, p3.py, .67), p0.z + dz * .67);
+    const c1 = new THREE.Vector3(arc ? lerp(p0.x, ax, .9) : lerp(p0.x, p3.x, .33), lerp(p0.y, p3.y, .33), p0.z + dz * .33);
+    const c2 = new THREE.Vector3(arc ? lerp(p3.x, ax, .9) : lerp(p0.x, p3.x, .67), lerp(p0.y, p3.y, .67), p0.z + dz * .67);
     // keep the walk inside the hallway
     for (const c of [c1, c2]) c.x = clamp(c.x, -WALL_X + MX, WALL_X - MX);
     const D = dur ?? clamp(2.0 + travel * .028, 2.2, 3.8);
@@ -251,6 +257,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
       }
       // keep orbit disabled from drifting the continuous pose: re-apply if controls changed the camera while settled
       controls.update();
+      floorGuard(); // rev20
       boundEye();
     },
     poseAt,
