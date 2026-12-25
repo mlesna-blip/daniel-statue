@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev17';
+import { STATIONS, Z_START, Z_END } from './content.js?v=20261224rev18';
 
 // Continuous elevation rig: one parameter elev (0 = eye level in the hallway, 1 = bird's-eye all-up timeline).
 // The camera pose is a pure function of (elev, anchorZ), so rising and lowering never cuts, snaps or jumps.
@@ -14,6 +14,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
 
   const E = { elev: 0, anchor: STATIONS[0].z };
   let cur = 0, tween = null, glide = null, lastPose = null;
+  let flight = null, focusLock = false, lastPath = []; // rev18
   const isMob = () => innerWidth < innerHeight;
   const LEN_NOW = 30 - (Z_END - 26); // corridor length, same definition as scene.js (Z_NEAR 30, Z_FAR Z_END - 26)
   const smooth = t => t * t * (3 - 2 * t);
@@ -82,6 +83,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
 
   function setMode(m, opts = {}) {
     if (opts.station != null) { cur = Math.max(0, Math.min(STATIONS.length - 1, opts.station)); E.anchor = STATIONS[cur].z; onStationChange && onStationChange(cur); }
+    killFlight(); focusLock = false; controls.enabled = true; // rev18
     const to = m === 'bird' ? 1 : 0;
     if (opts.instant) { if (tween) tween.kill(); E.elev = to; apply(); } else tweenElev(to, EASE_DUR);
   }
@@ -99,6 +101,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   renderer.domElement.addEventListener('pointerdown', () => { dragging = true; });
   addEventListener('pointerup', () => { dragging = false; });
   function boundEye() {
+    if (flight || focusLock) return; // rev18: curved flights and side-piece focus poses are not pulled back to the corridor axis
     const e = E.elev;
     if (e >= EYE_NONE) return;
     const w = 1 - smooth(clamp((e - EYE_FULL) / (EYE_NONE - EYE_FULL), 0, 1));
@@ -154,6 +157,58 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     glide = gsap.to(E, { anchor: z, elev: 0, duration: E.elev > .05 ? EASE_DUR : 1.8, ease: 'sine.inOut', onUpdate: () => { apply(); syncCur(); }, onComplete: () => { glide = null; } });
   }
 
+
+  // ---------------------------------------------------------------- rev18: natural gallery-walk flights
+  // Station-to-station (Next / Prev / jump) and click-to-focus flights start from the camera's LIVE position and look target
+  // (never snapping back to the preset pose, even if the visitor orbited away) and follow a cubic Bezier that swings out into the
+  // open side aisle (|x| ~ 3.6, opposite the nearby church bay when starting on the axis) so the camera walks around the centre
+  // horsemen instead of passing through them, then curves back into the destination pose. easeInOutCubic timing.
+  const easeInOutCubic = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const AISLE_X = 3.6;
+  function bez(p0, p1, p2, p3, t) { const u = 1 - t; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; }
+  function killFlight() { if (flight) { cancelAnimationFrame(flight.raf); flight = null; } }
+  function flyTo(dest, { lock = false, side = null, dur = null, onDone = null } = {}) {
+    if (glide) { glide.kill(); glide = null; }
+    killFlight();
+    const p0 = camera.position.clone(), t0 = controls.target.clone();
+    const p3 = new THREE.Vector3(dest.px, dest.py, dest.pz), t3 = new THREE.Vector3(dest.tx, dest.ty, dest.tz);
+    const travel = Math.hypot(p3.x - p0.x, p3.z - p0.z);
+    // which side aisle to walk: keep the side the visitor is already on; otherwise the side opposite the destination era's church
+    let sd = side;
+    if (sd == null) sd = Math.abs(p0.x) > 1.0 ? Math.sign(p0.x) : -(cur % 2 === 0 ? 1 : -1);
+    const ax = sd * AISLE_X;
+    const dz = p3.z - p0.z;
+    const arc = Math.abs(dz) > 3.0; // short hops (e.g. focusing a piece at the current stop) just glide directly
+    const c1 = new THREE.Vector3(arc ? lerp(p0.x, ax, .9) : lerp(p0.x, p3.x, .33), lerp(p0.py, p3.py, .33), p0.z + dz * .33);
+    const c2 = new THREE.Vector3(arc ? lerp(p3.x, ax, .9) : lerp(p0.x, p3.x, .67), lerp(p0.py, p3.py, .67), p0.z + dz * .67);
+    // keep the walk inside the hallway
+    for (const c of [c1, c2]) c.x = clamp(c.x, -WALL_X + MX, WALL_X - MX);
+    const D = dur ?? clamp(2.0 + travel * .028, 2.2, 3.8);
+    const tStart = performance.now();
+    controls.enabled = false;
+    const f = { raf: 0, path: [] };
+    flight = f;
+    const step = now => {
+      if (flight !== f) return;
+      const k = Math.min(1, (now - tStart) / (D * 1000)), e = easeInOutCubic(k);
+      camera.position.set(bez(p0.x, c1.x, c2.x, p3.x, e), bez(p0.y, c1.y, c2.y, p3.y, e), bez(p0.z, c1.z, c2.z, p3.z, e));
+      controls.target.lerpVectors(t0, t3, e);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(controls.target);
+      f.path.push(camera.position.toArray().map(v => +v.toFixed(2)));
+      if (k < 1) { f.raf = requestAnimationFrame(step); return; }
+      camera.position.copy(p3); controls.target.copy(t3); camera.lookAt(controls.target);
+      flight = null; lastPath = f.path; focusLock = lock; controls.enabled = true;
+      onDone && onDone();
+    };
+    f.raf = requestAnimationFrame(step);
+  }
+  // a drag by the visitor takes over: stop the flight where it is
+  renderer.domElement.addEventListener('pointerdown', () => {
+    if (flight) { killFlight(); controls.enabled = true; E.anchor = STATIONS[nearestEra(controls.target.z)].z; }
+    else if (focusLock) { focusLock = false; E.anchor = STATIONS[cur].z; }
+  });
+
   apply();
   onStationChange && onStationChange(cur);
   return {
@@ -162,9 +217,28 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
     goStation(i) {
       i = Math.max(0, Math.min(STATIONS.length - 1, i));
       cur = i; onStationChange && onStationChange(cur);
-      glideAnchor(STATIONS[i].z);
-      if (E.elev > .5) tweenElev(0, EASE_DUR);
+      focusLock = false;
+      if (E.elev > .05) {
+        // rising/lowering or Timeline view: keep the existing continuous elevation path
+        killFlight();
+        glideAnchor(STATIONS[i].z);
+        if (E.elev > .5) tweenElev(0, EASE_DUR);
+      } else {
+        // rev18: eye-level Gallery walk from the live camera pose, curving around the centre pieces
+        E.anchor = STATIONS[i].z;
+        flyTo(eyePose(STATIONS[i].z), { lock: false });
+      }
     },
+    // rev18: glide from the live camera pose to a viewing pose in front of a clicked church bay / trumpet pylon
+    focusPose(dest, side = null) {
+      if (E.elev > .05) { tweenElev(0, EASE_DUR); }
+      flyTo(dest, { lock: true, side });
+    },
+    releaseFocus() { focusLock = false; },
+    setCur(i) { i = Math.max(0, Math.min(STATIONS.length - 1, i)); if (i !== cur) { cur = i; onStationChange && onStationChange(cur); } },
+    get flying() { return !!flight; },
+    get lastPath() { return lastPath; },
+    get focused() { return focusLock; },
     step(d) { this.goStation(cur + d); },
     setElev(v) { elevGoal = null; E.elev = v; apply(); },
     update() {

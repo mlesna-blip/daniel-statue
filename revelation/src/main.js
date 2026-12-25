@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261224rev17';
-import { createScene } from './scene.js?v=20261224rev17';
-import { createCameraRig } from './camera.js?v=20261224rev17';
-import { createUI } from './ui.js?v=20261224rev17';
-import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5 } from './horseman.js?v=20261224rev17';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev17';
-import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261224rev17';
+import { pickLang, installI18n } from './i18n.js?v=20261224rev18';
+import { createScene } from './scene.js?v=20261224rev18';
+import { createCameraRig } from './camera.js?v=20261224rev18';
+import { createUI } from './ui.js?v=20261224rev18';
+import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5 } from './horseman.js?v=20261224rev18';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev18';
+import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261224rev18';
 
 const params = new URLSearchParams(location.search);
 // rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
@@ -13,7 +13,7 @@ const params = new URLSearchParams(location.search);
 const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
 window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev17`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev18`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -44,10 +44,39 @@ function stationIndexOf(p) {
   if (p.type === 'exhibit') return EXHIBITS.find(s => s.id === p.id)?.station ?? -1;
   return -1;
 }
+// rev18: click-to-focus on a church bay or trumpet pylon + responsive spotlight boost on that piece
+let focusKey = null; // 'church:<id>' | 'exhibit:<id>' while its card is open
+function focusPiece(p) {
+  const cam = world.camera, mob = innerWidth < innerHeight;
+  if (p.type === 'church') {
+    const b = world.churchBays.bays.find(b => b.id === p.id); if (!b) return false;
+    const i = stationIndexOf(p); const z = STATIONS[i].z, s = b.side;
+    // stand in the aisle in front of the bay, a little toward the entrance, looking at the facade; aim shifted so the bay sits
+    // left of centre on desktop, clear of the card on the right
+    const px = s * (mob ? 1.6 : 2.6), pz = z + (mob ? 8.5 : 7.4);
+    const shift = mob ? 0 : -s * 1.9; // desktop: look target offset toward screen-right so the piece moves left
+    rig.setCur(i);
+    rig.focusPose({ px, py: mob ? 3.8 : 3.4, pz, tx: s * 10.6, ty: mob ? 4.6 : 3.9, tz: z + shift }, s);
+    focusKey = 'church:' + p.id;
+    return true;
+  }
+  if (p.type === 'exhibit') {
+    const it = window.__exhibits && window.__exhibits.items[p.id]; if (!it || it.ex.kind !== 'trumpet') return false;
+    const s = it.ex.side, z = it.z;
+    const px = s * (mob ? 1.2 : 2.2), pz = z + (mob ? 8.0 : 6.8);
+    const shift = mob ? 0 : -s * 1.6;
+    rig.setCur(it.ex.station);
+    rig.focusPose({ px, py: 2.9, pz, tx: s * 8.0, ty: 2.3, tz: z + shift }, s);
+    focusKey = 'exhibit:' + p.id;
+    return true;
+  }
+  return false;
+}
 function focusPick(p) {
-  if (rig.mode === 'bird') { const i = stationIndexOf(p); if (i >= 0) rig.goStation(i); }
-  else if (p.type === 'church') { const i = stationIndexOf(p); if (i >= 0 && (i !== rig.cur || rig.elev > .05)) rig.goStation(i); }
-  else if (p.type === 'exhibit') { const i = stationIndexOf(p); if (i >= 0 && (i !== rig.cur || rig.elev > .05)) rig.goStation(i); }
+  focusKey = null;
+  if (rig.mode === 'bird') { const i = stationIndexOf(p); if (i >= 0) rig.goStation(i); if ((p.type === 'church') || (p.type === 'exhibit' && p.id !== 'scroll')) focusKey = p.type + ':' + p.id; return; }
+  if ((p.type === 'church' || p.type === 'exhibit') && focusPiece(p)) return;
+  if (p.type === 'exhibit') { const i = stationIndexOf(p); if (i >= 0 && (i !== rig.cur || rig.elev > .05)) rig.goStation(i); }
   else if (p.type === 'station') { const i = STATIONS.findIndex(s => s.id === p.id); if (i !== rig.cur) rig.goStation(i); }
 }
 function openPick(p) {
@@ -59,9 +88,9 @@ let tour = null; // assigned below (guided Play tour)
 const userNav = () => { if (tour && tour.playing) tour.pause(); };
 ui = createUI({
   LANG,
-  onMode: m => { userNav(); setMode(m); },
-  onStation: i => { userNav(); rig.goStation(i); ui.openStation(STATIONS[i].id); },
-  onStep: d => { userNav(); const i = Math.max(0, Math.min(STATIONS.length - 1, rig.cur + d)); rig.goStation(i); if (ui.openPick && ui.openPick.type !== 'church') ui.openStation(STATIONS[i].id); },
+  onMode: m => { userNav(); focusKey = null; setMode(m); },
+  onStation: i => { userNav(); focusKey = null; rig.goStation(i); ui.openStation(STATIONS[i].id); },
+  onStep: d => { userNav(); focusKey = null; const i = Math.max(0, Math.min(STATIONS.length - 1, rig.cur + d)); rig.goStation(i); if (ui.openPick && ui.openPick.type !== 'church') ui.openStation(STATIONS[i].id); },
   onChurch: id => openPick({ type: 'church', id }),
   onRing: id => ui.openRing(id),
   onPlay: () => tour && tour.toggle(),
@@ -84,7 +113,7 @@ canvas.addEventListener('pointerup', e => {
   if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
   if (moved > 7) return;
   const h = world.pickAt(e.clientX, e.clientY);
-  if (h) openPick(h.pick); else ui.close();
+  if (h) openPick(h.pick); else { focusKey = null; ui.close(); }
 });
 
 addEventListener('keydown', e => {
@@ -92,7 +121,8 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { userNav(); rig.step(1); }
   else if (e.key === 'ArrowLeft') { userNav(); rig.step(-1); }
   else if (e.key === ' ') { if (e.target && e.target.closest && e.target.closest('button, a')) return; e.preventDefault(); tour && tour.toggle(); }
-  else if (e.key === 'Escape') ui.close();
+  else if (e.key === 'Escape') { focusKey = null; ui.close(); }
+  else if (e.shiftKey && e.code === 'KeyA') { e.preventDefault(); setIdle(!idle.on); ui.toast(T(idle.on ? 'Idle animations: ON' : 'Idle animations: OFF'), 1800); }
   else if (e.key.toLowerCase() === 'b') setMode(rig.mode === 'bird' ? 'eye' : 'bird');
 });
 
@@ -113,7 +143,7 @@ const bgm = (() => {
   const VOL = .32, DUCK = .10;
   let a = null, on = false, ducked = false, fade = null, token = 0;
   const target = () => (!on ? 0 : ducked ? DUCK : VOL);
-  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev17'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
+  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev18'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
   function fadeTo(v, ms, done) {
     const m = el(); if (fade) cancelAnimationFrame(fade); const v0 = m.volume, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k); m.volume = Math.max(0, Math.min(1, v0 + (v - v0) * e)); if (k < 1) fade = requestAnimationFrame(step); else { fade = null; done && done(); } };
@@ -200,7 +230,7 @@ function speak(text, done) {
   const wrap = (fn, getIdx) => (...a) => { const r = fn(...a); if (narrOn && !playing) { const i = getIdx(...a); if (i >= 0) speak(narrationText(i)); } return r; };
   ui.openStation = wrap(ui.openStation.bind(ui), id => STATIONS.findIndex(s => s.id === id));
   const oc = ui.openChurch.bind(ui); ui.openChurch = id => { const r = oc(id); if (narrOn && !playing) { const c = CHURCHES.find(x => x.id === id); if (c) speak([c.name, c.date, c.verse, c.note].filter(Boolean).map(x => T(x)).join('. ')); } return r; };
-  const cl = ui.close.bind(ui); ui.close = () => { if (narrOn && !playing) stopSpeech(); return cl(); };
+  const cl = ui.close.bind(ui); ui.close = () => { focusKey = null; if (narrOn && !playing) stopSpeech(); return cl(); };
   // clicking a church/horseman/era in the scene is manual navigation
   let navDown = null;
   canvas.addEventListener('pointerdown', e => { navDown = { x: e.clientX, y: e.clientY }; }, { capture: true });
@@ -227,18 +257,48 @@ const exhibits = mountExhibits(world); // rev16: Seven Seals scroll (entrance) +
 window.__exhibitsState = exhibits;
 window.__seal5State = seal5.state;
 
+// rev18: idle animations (horseman idle loops, flickering placeholder flames, drifting dust, slowly drifting sky clouds) are OFF by default.
+// Shift+A toggles them on/off. Camera motion and user-triggered transitions are unaffected.
+const idle = { on: false, t: 0 };
+function setIdle(v) {
+  idle.on = !!v;
+  for (const k of ['__horseman', '__horsemanRed', '__horsemanBlack', '__horsemanPale']) { const m = window[k] && window[k].mixer; if (m) m.timeScale = idle.on ? 1 : 0; }
+}
+window.__idle = idle;
 const clock = new THREE.Clock(); let t = 0;
 world.renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05); t += dt;
   rig.update();
+  // mixers are created asynchronously when each GLB arrives: keep their timeScale in sync with the idle toggle
+  for (const k of ['__horseman', '__horsemanRed', '__horsemanBlack', '__horsemanPale']) { const m = window[k] && window[k].mixer; if (m && m.timeScale !== (idle.on ? 1 : 0)) m.timeScale = idle.on ? 1 : 0; }
   horseman.update(dt);
   eraHorsemen.red.update(dt); eraHorsemen.black.update(dt);
   paleHorseman.update(dt);
-  world.dust.material.uniforms.uTime.value = t;
-  world.skyMat.uniforms.uTime.value = t; // rev12: drives the occasional shooting stars
-  world.animated.forEach(a => { const s = 1 + Math.sin(t * 7 + a.ph) * .08 + Math.sin(t * 13.3 + a.ph * 2) * .04; a.fl.scale.set(.9 * s, 1.2 * s, 1); });
+  if (idle.on) idle.t += dt;
+  world.dust.material.uniforms.uTime.value = idle.t;
+  world.skyMat.uniforms.uTime.value = idle.t; // rev12: drives the occasional shooting stars
+  world.animated.forEach(a => { const s = 1 + Math.sin(idle.t * 7 + a.ph) * .08 + Math.sin(idle.t * 13.3 + a.ph * 2) * .04; a.fl.scale.set(.9 * s, 1.2 * s, 1); });
+  updateStopLights(dt);
   world.renderer.render(world.scene, world.camera);
 });
+
+// rev18: progressive top-centre spotlights — current stop 100%, adjacent stops 75%, further out 50%; the focused church/trumpet gets a gentle +35% lift.
+function updateStopLights(dt) {
+  const L = world.stopLights; if (!L) return;
+  if (focusKey && !document.querySelector('.card.on')) focusKey = null; // card closed by its own X button
+  const k = 1 - Math.exp(-dt * 3.2);
+  const active = rig.cur;
+  for (const e of L) {
+    const d = Math.abs(e.station - active);
+    let m = d === 0 ? 1 : d === 1 ? .75 : .5;
+    if (focusKey && e.key === focusKey) m *= 1.35;
+    e.mul += (m - e.mul) * k;
+    e.light.intensity = e.base * e.mul;
+  }
+  // visible light shafts over the centrepieces follow their spot
+  world.stations.forEach((s, i) => { const e = L.find(q => q.light === s.spot); if (e && s.shaft) s.shaft.material.uniforms.uOpacity.value = .11 * e.mul; });
+}
+window.__stopLights = () => (world.stopLights || []).map(e => ({ key: e.key, station: e.station, mul: +e.mul.toFixed(3), intensity: +e.light.intensity.toFixed(1), base: e.base }));
 
 setLoad(100);
 // rev12: like Daniel 2 (merged/src/loader.js gate), when loading finishes an "Enter" button waits for the visitor's click;

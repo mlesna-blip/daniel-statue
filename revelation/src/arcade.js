@@ -4,8 +4,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // rev13: weathered Roman arcade sidewalls (Option D, arcaded cloister) instanced along BOTH flanks of the corridor,
 // sitting behind the church models. One GLB download, one InstancedMesh (1 draw call) for the whole corridor.
-export function mountArcadeWalls({ scene, hideWalls = [], url = 'models/arcade-wall-bay.glb?v=20261224rev17',
-  frontX = 12.56, zFrom = 35, zTo = -237, bayLen = 11.0, tint = 0x5e564c } = {}) {
+export function mountArcadeWalls({ scene, hideWalls = [], url = 'models/arcade-wall-bay.glb?v=20261224rev18',
+  frontX = 12.56, zFrom = 35, zTo = -237, bayLen = 11.0, tint = 0x8c8274 } = {}) {
   const state = { loaded: false, error: null, instances: 0, bays: 0 };
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.load(url, gltf => {
@@ -34,6 +34,7 @@ export function mountArcadeWalls({ scene, hideWalls = [], url = 'models/arcade-w
       const mat = src.material.clone();
       mat.color = new THREE.Color(tint); // darkened/cooled so the arches sit subtly in the darkness behind the churches
       mat.roughness = 1.0; mat.metalness = 0.0;
+      // rev18: sidewalls a little more visible (too dark, but keep it dark): gentle albedo lift of the arcade stone only; no new lights.
 
       // tile every 11 units, centred on the covered span so both ends are covered
       const span = zFrom - zTo;

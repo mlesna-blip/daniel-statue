@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // First Horseman (white horse, Revelation 6:2) dead centre of Era I (Ephesus, AD 31–100), standing directly on the corridor floor.
 // Two seamless idle clips alternate: Idle_Poise x2 -> Idle_Survey x1 -> Idle_Poise x2 ... with 0.6 s cross-fades.
-export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb?v=20261224rev17', height = 7.691, fade = 0.6, anchor = null, label = 'First Horseman', debugKey = '__horseman' } = {}) {
+export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb?v=20261224rev18', height = 7.691, fade = 0.6, anchor = null, label = 'First Horseman', debugKey = '__horseman' } = {}) {
   const a = anchor || world.horsemanAnchor;
   const state = { loaded: false, clip: null, error: null };
   if (!a) { state.error = 'no anchor'; return { state, update() {} }; }
@@ -13,9 +13,10 @@ export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb?v=
 
   // museum lighting for the horseman: warm key from above-front, soft warm rim from behind, gentle front fill
   const sx = a.x, sz = a.stationZ + a.z;
-  const key = new THREE.SpotLight(0xffe0b4, 260, 16, .38, .7, 1.6); key.position.set(sx - .6, 8.2, sz + 2.6); key.target = holder; world.scene.add(key);
+  const key = new THREE.SpotLight(0xffe0b4, 260, 16, .38, .7, 1.6); key.position.set(sx, 9.6, sz); key.target = holder; world.scene.add(key); // rev18: top-centre overhead
   const rim = new THREE.SpotLight(0xffa060, 150, 16, .5, .8, 1.6); rim.position.set(sx + 2.4, 6.0, sz - 3.6); rim.target = holder; world.scene.add(rim);
   const fill = new THREE.PointLight(0xd8dcf0, 6, 9, 1.8); fill.position.set(sx + .4, 3.6, sz + 4.2); world.scene.add(fill);
+  if (world.regLight) { const si = Math.max(0, (world.stations || []).findIndex(q => Math.abs(q.st.z - a.stationZ) < 1e-3)); [key, rim, fill].forEach(l => world.regLight(l, si, 'station:' + (world.stations?.[si]?.st.id ?? ''))); }
 
   let mixer = null, poise = null, survey = null, cur = null, loops = 0;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -63,20 +64,20 @@ export function loadFirstHorseman(world, { url = 'models/horseman-1-white.glb?v=
 export function loadEraHorsemen(world, opts = {}) {
   const A = world.horsemanAnchors || {};
   return {
-    red: loadFirstHorseman(world, { ...opts, url: 'models/horseman-2-red.glb?v=20261224rev17', anchor: A.red || null, label: 'Red Horseman', debugKey: '__horsemanRed' }),
-    black: loadFirstHorseman(world, { ...opts, url: 'models/horseman-3-black.glb?v=20261224rev17', anchor: A.black || null, label: 'Black Horseman', debugKey: '__horsemanBlack' }),
+    red: loadFirstHorseman(world, { ...opts, url: 'models/horseman-2-red.glb?v=20261224rev18', anchor: A.red || null, label: 'Red Horseman', debugKey: '__horsemanRed' }),
+    black: loadFirstHorseman(world, { ...opts, url: 'models/horseman-3-black.glb?v=20261224rev18', anchor: A.black || null, label: 'Black Horseman', debugKey: '__horsemanBlack' }),
   };
 }
 
 // rev13: Fourth (pale, Era IV Thyatira) Horseman, mounted exactly like the White, Red and Black Horsemen, with the same Idle_Poise / Idle_Survey playback.
 export function loadPaleHorseman(world, opts = {}) {
   const A = world.horsemanAnchors || {};
-  return loadFirstHorseman(world, { ...opts, url: 'models/horseman-4-pale.glb?v=20261224rev17', anchor: A.pale || null, label: 'Pale Horseman', debugKey: '__horsemanPale' });
+  return loadFirstHorseman(world, { ...opts, url: 'models/horseman-4-pale.glb?v=20261224rev18', anchor: A.pale || null, label: 'Pale Horseman', debugKey: '__horsemanPale' });
 }
 
 // rev14: Seal V — Souls Under the Altar (Revelation 6:9–11), mounted dead centre on the raised central runner at Era V (Sardis).
 // seal-5.glb: Y-up, centred at x=0/z=0, flat plinth bottom on y=0, altar and praying figures facing +Z (toward the visitor).
-export function loadSeal5(world, { url = 'models/seal-5.glb?v=20261224rev17', height = 6.4 } = {}) {
+export function loadSeal5(world, { url = 'models/seal-5.glb?v=20261224rev18', height = 6.4 } = {}) {
   const a = (world.horsemanAnchors || {}).seal5;
   const state = { loaded: false, error: null };
   if (!a) { state.error = 'no anchor'; return { state }; }
@@ -84,9 +85,10 @@ export function loadSeal5(world, { url = 'models/seal-5.glb?v=20261224rev17', he
 
   // museum lighting like the Horsemen: warm overhead key from above-front, soft warm rim from behind, gentle front fill
   const sx = a.x, sz = a.stationZ + a.z;
-  const key = new THREE.SpotLight(0xffe0b4, 260, 16, .40, .7, 1.6); key.position.set(sx - .6, 8.6, sz + 2.8); key.target = holder; world.scene.add(key);
+  const key = new THREE.SpotLight(0xffe0b4, 260, 16, .40, .7, 1.6); key.position.set(sx, 9.8, sz); key.target = holder; world.scene.add(key); // rev18: top-centre overhead
   const rim = new THREE.SpotLight(0xffa060, 150, 16, .5, .8, 1.6); rim.position.set(sx + 2.4, 6.0, sz - 3.6); rim.target = holder; world.scene.add(rim);
   const fill = new THREE.PointLight(0xd8dcf0, 6, 9, 1.8); fill.position.set(sx + .4, 3.6, sz + 4.2); world.scene.add(fill);
+  if (world.regLight) { const si = Math.max(0, (world.stations || []).findIndex(q => Math.abs(q.st.z - a.stationZ) < 1e-3)); [key, rim, fill].forEach(l => world.regLight(l, si, 'station:' + (world.stations?.[si]?.st.id ?? ''))); }
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.load(url, gltf => {

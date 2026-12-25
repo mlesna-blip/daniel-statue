@@ -1,6 +1,6 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev17';
-import { EXHIBITS } from './exhibits.js?v=20261224rev17';
-import { LANGS } from './i18n.js?v=20261224rev17';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev18';
+import { EXHIBITS } from './exhibits.js?v=20261224rev18';
+import { LANGS } from './i18n.js?v=20261224rev18';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -126,7 +126,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
   function setHover(h, x, y) { if (!h) { hover.classList.remove('on'); return; } hover.textContent = h.label; hover.style.left = x + 'px'; hover.style.top = y + 'px'; hover.classList.add('on'); }
 
   let toastT = 0;
-  function toast(text) { const t = q('.mode-toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
+  function toast(text, ms = 1600) { const t = q('.mode-toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
   return {
     root, openStation, openChurch, openRing, openExhibit, close, setHover, toast,

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev17';
-import { mountChurchBays } from './churchbays.js?v=20261224rev17';
-import { mountArcadeWalls } from './arcade.js?v=20261224rev17';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev18';
+import { mountChurchBays } from './churchbays.js?v=20261224rev18';
+import { mountArcadeWalls } from './arcade.js?v=20261224rev18';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev17';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev18';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -171,6 +171,9 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const glowTex = glowTexture();
 
   // ---------------------------------------------------------------- church wall panels: each church flanks BOTH sides of its era
+  // rev18: registry of hero/stop lights for the progressive 100% / 75% / 50% dimming by stop distance
+  const stopLights = [];
+  const regLight = (light, station, key = null) => { if (light) stopLights.push({ light, station, key, base: light.intensity, mul: 1 }); return light; };
   const churchPanels = [];
   ERAS.forEach((e, i) => {
     if (i < ERAS.length) return; // rev17: all seven eras now use sculpted 3D church bays (churchbays.js); the flat panels are no longer built
@@ -232,10 +235,15 @@ export function createScene({ canvas, T, onPick, onHover }) {
       oh.castShadow = true; oh.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); oh.shadow.bias = -0.0003; oh.shadow.normalBias = .03; oh.shadow.camera.near = 6; oh.shadow.camera.far = 40;
       if (i === 1) { wl.intensity = 95; k2.intensity = 130; } // Smyrna reads darker: lift its existing gallery lights too // Smyrna reads darker: lift its existing gallery lights too
       grp.userData.overhead = oh;
+      [wl, k2, k3, oh].forEach(l => regLight(l, i, 'church:' + ch.id));
+      // rev18: overhead key centred along the corridor over the bay (was z + 3.2 toward the visitor)
+      oh.position.z = e.z; oh.target.position.z = e.z;
     }
   });
   const churchBays = mountChurchBays({ scene, T, pickables, churchPanels, wallX: WALL_X });
   // rev13: instanced weathered Roman arcade sidewalls behind the church models (front plane at |x| = 12.56, just behind the church backs at 12.45)
+  // rev18: gentle warm, shadowless fill along both arcade sidewalls so the arches and weathered stone read a little more clearly while staying dark
+  for (let z = Z_NEAR; z > Z_FAR - 10; z -= 16) for (const sd of [-1, 1]) { const af = new THREE.PointLight(0xffd2a0, 7, 17, 1.7); af.position.set(sd * (WALL_X - 2.2), 5.2, z - 8); scene.add(af); }
   const arcadeWalls = mountArcadeWalls({ scene, hideWalls: plainWalls, zFrom: Z_NEAR + 5, zTo: Z_FAR - 15 });
 
   // ---------------------------------------------------------------- era centrepieces (X = 0)
@@ -374,18 +382,19 @@ export function createScene({ canvas, T, onPick, onHover }) {
     lectern.position.set(0, 0, lecternZ); grp.add(lectern);
     const floorLab = lectern.userData.label; addLabel(floorLab);
 
-    const spot = new THREE.SpotLight(0xffe2b8, 520, 48, .46, .75, 1.5); spot.position.set(0, 20, st.z + 4.5); spot.target = grp; spot.castShadow = i < 4; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; scene.add(spot, spot.target);
+    const spot = new THREE.SpotLight(0xffe2b8, 520, 48, .46, .75, 1.5); spot.position.set(0, 20, st.z); // rev18: top-centre, straight above the centrepiece (was z + 4.5) spot.target = grp; spot.castShadow = i < 4; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; scene.add(spot, spot.target);
     const shaftMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uColor: { value: new THREE.Color(0xffd9a0) }, uOpacity: { value: .11 } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fade = smoothstep(0., .35, vUv.y) * smoothstep(1., .55, vUv.y); gl_FragColor = vec4(uColor, uOpacity * rim * fade * (.35 + .65*vUv.y)); }',
     });
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.6, 6.0, 20, 32, 1, true), shaftMat); shaft.position.set(0, 10, st.z + 1.2); scene.add(shaft);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.6, 6.0, 20, 32, 1, true), shaftMat); shaft.position.set(0, 10, st.z); // rev18: shaft follows the top-centre spot scene.add(shaft);
     // (spotlight source orb removed: the shaft fades into the night sky)
 
     grp.traverse(o => { if (o.isMesh && !o.userData.pick) o.userData.pick = pick; if (o.isMesh && o.userData.pick) pickables.push(o); });
     stations.push({ st, grp, spot, shaft, floorLab, pick });
+    regLight(spot, i, 'station:' + st.id);
   });
 
   // ---------------------------------------------------------------- engraved year markers along the floor
@@ -494,5 +503,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
   setElevation(0);
 
-  return { reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, get horsemanAnchors() { return horsemanAnchors; }, arcadeWalls, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
+  return { stopLights, regLight, reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, get horsemanAnchors() { return horsemanAnchors; }, arcadeWalls, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
 }
