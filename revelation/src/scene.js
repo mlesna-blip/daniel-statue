@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev18';
-import { mountChurchBays } from './churchbays.js?v=20261224rev18';
-import { mountArcadeWalls } from './arcade.js?v=20261224rev18';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev19';
+import { mountChurchBays } from './churchbays.js?v=20261224rev19';
+import { mountArcadeWalls } from './arcade.js?v=20261224rev19';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev18';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev19';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -62,6 +62,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const matObsidian = new THREE.MeshStandardMaterial({ color: 0x0e0c0b, roughness: .28, metalness: .55 });
   const matPlinth = new THREE.MeshStandardMaterial({ color: 0x26201b, roughness: .7, metalness: .1 });
   const matBronze = new THREE.MeshStandardMaterial({ color: 0x8a6432, roughness: .38, metalness: .85 });
+  const matPilasterCap = new THREE.MeshStandardMaterial({ map: wallStone, color: 0x6a5e50, roughness: 1.0, metalness: 0.0 }); // rev19: dark weathered stone for the pilaster capitals
   const matMarble = new THREE.MeshStandardMaterial({ color: 0xcfc2aa, roughness: .45, metalness: .05 });
 
   // chronological corridor: z = 0 at AD 31, decreasing toward the End
@@ -149,7 +150,9 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const pilasterZ = [Z_START + 8, ...ERAS.map(e => e.z1), Z_END - 8];
   for (const s of [-1, 1]) for (const z of pilasterZ) {
     const p = new THREE.Mesh(new THREE.BoxGeometry(.9, WALL_H - .4, 1.3), matPlinth); p.position.set(s * (WALL_X - 0.3), (WALL_H - .4) / 2 + .3, z); p.castShadow = true; p.receiveShadow = true; wallGroup.add(p);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, .45, 1.7), matBronze); cap.position.set(s * (WALL_X - 0.3), WALL_H - .2, z); wallGroup.add(cap);
+    // rev19: pilaster capitals were polished bronze (metalness .85) and read as bright flat orange blocks high on both sidewalls;
+    // now rough, dark weathered stone matching the pilaster shafts / arcade stone. Bronze elsewhere unchanged.
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, .45, 1.7), matPilasterCap); cap.position.set(s * (WALL_X - 0.3), WALL_H - .2, z); wallGroup.add(cap);
     const pb = new THREE.Mesh(new THREE.BoxGeometry(1.25, .5, 1.75), matPlinth); pb.position.set(s * (WALL_X - 0.3), .95, z); wallGroup.add(pb);
     const inlay = new THREE.Mesh(new THREE.PlaneGeometry(.06, WALL_H - 2.2), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: .35, toneMapped: false }));
     inlay.position.set(s * (WALL_X - 0.76), WALL_H / 2 + .2, z); inlay.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2; wallGroup.add(inlay);

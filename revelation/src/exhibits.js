@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { yearToZ } from './content.js?v=20261224rev18';
-import { roughStoneMaps } from './surfaces.js?v=20261224rev18';
+import { yearToZ } from './content.js?v=20261224rev19';
+import { roughStoneMaps } from './surfaces.js?v=20261224rev19';
 
 // ---------------------------------------------------------------- rev16: Seven Seals scroll + Seven Trumpets pylons
 // Sources: the Bible (KJV wording) and historians only.
@@ -154,7 +154,7 @@ export function mountExhibits(world) {
       item.lights = [key, rim];
     }
 
-    loader.load(ex.file + '?v=20261224rev18', gltf => {
+    loader.load(ex.file + '?v=20261224rev19', gltf => {
       const root = gltf.scene; root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
       const s = ex.kind === 'scroll' ? ex.width / size.x : ex.height / size.y;
