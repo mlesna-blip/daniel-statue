@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { yearToZ } from './content.js?v=20261225rev23';
-import { roughStoneMaps } from './surfaces.js?v=20261225rev23';
+import { yearToZ, ERA_OFFSET } from './content.js?v=20261225rev24';
+import { roughStoneMaps } from './surfaces.js?v=20261225rev24';
 
 // ---------------------------------------------------------------- rev16: Seven Seals scroll + Seven Trumpets pylons
 // Sources: the Bible (KJV wording) and historians only.
@@ -15,49 +15,49 @@ export const EXHIBITS = [
     note: 'No one in heaven, on earth or under the earth “was able to open the book, neither to look thereon.” Then one of the elders says: “Weep not: behold, the Lion of the tribe of Juda, the Root of David, hath prevailed to open the book, and to loose the seven seals thereof.” The seven seals are opened one by one in Revelation 6–8.',
     hist: 'Scrolls sealed with clay or wax seals were the ordinary sealed documents of the Roman world. A Roman will was sealed by its witnesses, and it could be opened only after the testator’s death (Gaius, Institutes 2.119, 181).',
     stand: ['THE SEVEN SEALS', 'THE SEALED SCROLL · REVELATION 5:1'] },
-  { id: 'trumpet1', x: -8.45, file: 'models/trumpet-1.glb', kind: 'trumpet', n: 'I', station: 2, side: -1, year: 410, height: 3.9,
+  { id: 'trumpet1', x: -8.45, file: 'models/trumpet-1.glb', kind: 'trumpet', n: 'I', station: 8, side: -1, year: 410, height: 3.9,
     era: 'Trumpet I · AD 395–410 · Revelation 8:7', date: 'Hail and fire · Alaric and the Goths', title: 'First Trumpet · Hail and Fire',
     refs: 'Revelation 8:7',
     verse: '“The first angel sounded, and there followed hail and fire mingled with blood, and they were cast upon the earth: and the third part of trees was burnt up, and all green grass was burnt up.”',
     note: 'The first of the seven angels sounds, and the judgment falls on the earth, the trees and the grass.',
     hist: 'After the death of Theodosius I in AD 395 the empire was divided between his sons Arcadius in the East and Honorius in the West. Alaric led the Visigoths into Italy, and in August AD 410 they sacked Rome (Jordanes, Getica 30; Gibbon, Decline and Fall, ch. 31).',
     bird: 'TRUMPET I · AD 410' },
-  { id: 'trumpet2', x: -8.30, file: 'models/trumpet-2.glb', kind: 'trumpet', n: 'II', station: 2, side: -1, year: 439, height: 3.9,
+  { id: 'trumpet2', x: -8.30, file: 'models/trumpet-2.glb', kind: 'trumpet', n: 'II', station: 8, side: -1, year: 439, height: 3.9,
     era: 'Trumpet II · AD 428–476 · Revelation 8:8–9', date: 'A burning mountain · Gaiseric and the Vandals', title: 'Second Trumpet · Burning Mountain',
     refs: 'Revelation 8:8–9',
     verse: '“And the second angel sounded, and as it were a great mountain burning with fire was cast into the sea: and the third part of the sea became blood.”',
     note: '“The third part of the creatures which were in the sea, and had life, died; and the third part of the ships were destroyed.”',
     hist: 'The Vandals under Gaiseric crossed from Spain into Africa in AD 429 and took Carthage in 439. From Carthage their fleet raided the coasts of the Mediterranean, and in 455 they sacked Rome (Procopius, History of the Wars 3.3–5).',
     bird: 'TRUMPET II · AD 439' },
-  { id: 'trumpet3', x: -8.45, file: 'models/trumpet-3.glb', kind: 'trumpet', n: 'III', station: 2, side: -1, year: 452, height: 3.9,
+  { id: 'trumpet3', x: -8.45, file: 'models/trumpet-3.glb', kind: 'trumpet', n: 'III', station: 8, side: -1, year: 452, height: 3.9,
     era: 'Trumpet III · AD 451–453 · Revelation 8:10–11', date: 'Star Wormwood · Attila and the Huns', title: 'Third Trumpet · Star Wormwood',
     refs: 'Revelation 8:10–11',
     verse: '“And the third angel sounded, and there fell a great star from heaven, burning as it were a lamp, and it fell upon the third part of the rivers, and upon the fountains of waters; and the name of the star is called Wormwood.”',
     note: '“And many men died of the waters, because they were made bitter.”',
     hist: 'Attila led the Huns into Gaul in AD 451, where a Roman and Visigothic coalition met him at the Catalaunian Plains, and into Italy in 452. He died in 453 (Jordanes, Getica 36–42, 49).',
     bird: 'TRUMPET III · AD 452' },
-  { id: 'trumpet4', x: -8.50, file: 'models/trumpet-4.glb', kind: 'trumpet', n: 'IV', station: 2, side: -1, year: 476, height: 3.9,
+  { id: 'trumpet4', x: -8.50, file: 'models/trumpet-4.glb', kind: 'trumpet', n: 'IV', station: 8, side: -1, year: 476, height: 3.9,
     era: 'Trumpet IV · AD 476 · Revelation 8:12', date: 'Darkened sun, moon and stars · Odoacer', title: 'Fourth Trumpet · Darkened Heavens',
     refs: 'Revelation 8:12',
     verse: '“And the fourth angel sounded, and the third part of the sun was smitten, and the third part of the moon, and the third part of the stars; so as the third part of them was darkened.”',
     note: '“And the day shone not for a third part of it, and the night likewise.”',
     hist: 'In AD 476 the Germanic commander Odoacer deposed the young emperor Romulus Augustulus at Ravenna, and the line of emperors in the West came to an end (Gibbon, Decline and Fall, ch. 36).',
     bird: 'TRUMPET IV · AD 476' },
-  { id: 'trumpet5', file: 'models/trumpet-5.glb', kind: 'trumpet', n: 'V', station: 3, side: 1, year: 1299, height: 3.9,
+  { id: 'trumpet5', file: 'models/trumpet-5.glb', kind: 'trumpet', n: 'V', station: 9, side: 1, year: 1299, height: 3.9,
     era: 'Trumpet V · AD 622 · 1299–1449 · Revelation 9:1–11', date: 'First woe · the Hegira and the rise of the Ottomans', title: 'Fifth Trumpet · First Woe',
     refs: 'Revelation 9:1–11',
     verse: '“And the fifth angel sounded, and I saw a star fall from heaven unto the earth: and to him was given the key of the bottomless pit.”',
     note: 'Smoke rises from the pit and darkens the sun and the air, and locusts come out whose king is “the angel of the bottomless pit.” “One woe is past; and, behold, there come two woes more hereafter” (Revelation 9:12).',
     hist: 'The Hijra, Muhammad’s journey from Mecca to Medina, is dated AD 622, and the Arab conquests that followed spread across Syria, Persia, Egypt and North Africa. The Ottoman dynasty is traditionally dated from about AD 1299; in 1449 Constantine XI became the last Byzantine emperor.',
     bird: 'TRUMPET V · AD 1299' },
-  { id: 'trumpet6', file: 'models/trumpet-6.glb', kind: 'trumpet', n: 'VI', station: 5, side: 1, year: 1840, height: 3.9,
+  { id: 'trumpet6', file: 'models/trumpet-6.glb', kind: 'trumpet', n: 'VI', station: 11, side: 1, year: 1840, height: 3.9,
     era: 'Trumpet VI · AD 1449–1840 · Revelation 9:13–21', date: 'Second woe · loosed from the great river Euphrates', title: 'Sixth Trumpet · Second Woe',
     refs: 'Revelation 9:13–21',
     verse: '“And the sixth angel sounded, and I heard a voice from the four horns of the golden altar which is before God, saying to the sixth angel which had the trumpet, Loose the four angels which are bound in the great river Euphrates.”',
     note: 'The four angels were “prepared for an hour, and a day, and a month, and a year, for to slay the third part of men” (Revelation 9:15).',
     hist: 'Constantinople fell to the Ottomans under Mehmed II on May 29, 1453. In 1840 the Ottoman appeal to the European powers was settled by the London Convention of July 15, 1840.',
     bird: 'TRUMPET VI · AUG 11, 1840' },
-  { id: 'trumpet7', x: -8.45, file: 'models/trumpet-7.glb', kind: 'trumpet', n: 'VII', station: 6, side: -1, year: 1860, z: -186.5, height: 3.9,
+  { id: 'trumpet7', x: -8.45, file: 'models/trumpet-7.glb', kind: 'trumpet', n: 'VII', station: 12, side: -1, year: 1860, z: -186.5, height: 3.9,
     era: 'Trumpet VII · AD 1844 onward · Revelation 11:15–19', date: 'Third woe · the kingdom of our Lord', title: 'Seventh Trumpet · The Kingdom of God',
     refs: 'Revelation 11:15–19 · Daniel 7:9–10 · 8:14',
     verse: '“And the seventh angel sounded; and there were great voices in heaven, saying, The kingdoms of this world are become the kingdoms of our Lord, and of his Christ; and he shall reign for ever and ever.”',
@@ -114,7 +114,7 @@ export function mountExhibits(world) {
   const scene = world.scene;
 
   // Trumpets I–IV: chronological years are only 1.5–3.5 m apart in corridor Z, so spread them evenly about their mean
-  const early = EXHIBITS.filter(e => e.kind === 'trumpet' && e.station === 2);
+  const early = EXHIBITS.filter(e => e.kind === 'trumpet' && e.station === 2 + ERA_OFFSET);
   const meanZ = early.reduce((a, e) => a + yearToZ(e.year), 0) / early.length;
 
   EXHIBITS.forEach(ex => {
@@ -157,7 +157,7 @@ export function mountExhibits(world) {
       item.lights = [key, rim];
     }
 
-    loader.load(ex.file + '?v=20261225rev23', gltf => {
+    loader.load(ex.file + '?v=20261225rev24', gltf => {
       const root = gltf.scene; root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
       const s = ex.kind === 'scroll' ? ex.width / size.x : ex.height / size.y;

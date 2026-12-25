@@ -64,7 +64,68 @@ export function yearToZ(y) {
   for (const e of ERAS) if (y <= e.y1) return e.z0 + (e.z1 - e.z0) * (y - e.y0) / (e.y1 - e.y0);
   return Z_END;
 }
-export const STATIONS = ERAS;
+// rev24: BC timeline extension behind AD 31 (z > 0) and the New Jerusalem final leg beyond Era VII.
+// Chronological order runs from 605 BC (far back, +z) down the corridor to the New Jerusalem (far end, -z).
+// BC positions: linear in years from z = 0 at AD 31 (no year 0) to z = 112 at 605 BC.
+const bcZ = ybc => +(112 * (ybc + 30) / 635).toFixed(2);
+export const BC_STOPS = [
+  { id: 'bc-statue', kind: 'bc', bc: true, model: 'statue', yearBC: 605, x: 0, n: 'BC', short: '605 BC',
+    name: 'Babylon · The Great Image', era: 'Daniel 2 · 605 BC · Babylon', date: '605 BC · Nebuchadnezzar’s dream · Daniel 2',
+    refs: 'Daniel 2:1, 31–45 · Daniel 1:1 · Jeremiah 25:1',
+    verse: '“Thou, O king, sawest, and behold a great image. This great image, whose brightness was excellent, stood before thee; and the form thereof was terrible.”',
+    note: 'In the second year of his reign Nebuchadnezzar dreamed of a great image: a head of gold, breast and arms of silver, belly and thighs of brass, legs of iron, and feet of iron mixed with clay. A stone cut without hands struck the feet and became a great mountain that filled the whole earth. Daniel told the king, “Thou art this head of gold,” and after him would arise other kingdoms, until “the God of heaven set up a kingdom, which shall never be destroyed.”',
+    hist: 'The Babylonian Chronicle records that Nebuchadnezzar, as crown prince, defeated the Egyptian army at Carchemish in 605 BC; that same year his father Nabopolassar died and Nebuchadnezzar took the throne of Babylon (Chronicle 5, the Fall of Nineveh Chronicle). Jeremiah 25:1 dates “the fourth year of Jehoiakim” as “the first year of Nebuchadrezzar.”',
+    daniel: 'Daniel 2:38: “Thou art this head of gold.” The four metals of the image run parallel to the four beasts of Daniel 7.' },
+  { id: 'bc-lion', kind: 'bc', bc: true, model: 'lion', yearBC: 605, x: -6.9, n: 'BC', short: 'Lion · Babylon',
+    name: 'The Lion · Babylon', era: 'Daniel 7 · First beast · Babylon', date: 'Babylon · c. 605 BC · Daniel 7:4',
+    refs: 'Daniel 7:3–4, 17 · Daniel 2:37–38',
+    verse: '“The first was like a lion, and had eagle’s wings: I beheld till the wings thereof were plucked, and it was lifted up from the earth, and made stand upon the feet as a man, and a man’s heart was given to it.”',
+    note: 'Daniel saw four great beasts come up from the sea, “diverse one from another.” The first, like a lion with eagle’s wings, matches the head of gold: Babylon, whose kings are pictured elsewhere with lion and eagle imagery (Jeremiah 4:7; Ezekiel 17:3).',
+    hist: 'Winged lions and composite lion-eagle figures guarded Assyrian and Babylonian palace gateways; colossal examples from Nimrud and Khorsabad are in the British Museum and the Louvre. Jeremiah calls Babylon’s invader “the lion … come up from his thicket” (Jeremiah 4:7).',
+    daniel: 'Daniel 2:38 and Daniel 7:4 describe the same first kingdom, Babylon.' },
+  { id: 'bc-bear', kind: 'bc', bc: true, model: 'bear', yearBC: 539, x: 6.9, n: 'BC', short: 'Bear · Medo-Persia',
+    name: 'The Bear · Medo-Persia', era: 'Daniel 7 · Second beast · Medo-Persia', date: 'Medo-Persia · 539 BC · Daniel 7:5',
+    refs: 'Daniel 7:5 · Daniel 5:28, 30–31 · Daniel 8:3–4, 20',
+    verse: '“And behold another beast, a second, like to a bear, and it raised up itself on one side, and it had three ribs in the mouth of it between the teeth of it: and they said thus unto it, Arise, devour much flesh.”',
+    note: 'The bear raised up on one side fits the ram of Daniel 8, whose two horns are “the kings of Media and Persia,” the higher horn coming up last (Daniel 8:3, 20).',
+    hist: 'The Nabonidus Chronicle records that in October 539 BC the army of Cyrus entered Babylon “without battle,” and that Gobryas, governor of Gutium, and the troops of Cyrus entered the city. Daniel 5:30–31 records that Belshazzar was slain that night and Darius the Median took the kingdom.',
+    daniel: 'Daniel 8:20: “The ram which thou sawest having two horns are the kings of Media and Persia.”' },
+  { id: 'bc-stele', kind: 'bc', bc: true, model: 'stele', yearBC: 457, x: 0, n: 'BC', short: '457 BC · Decree',
+    name: 'The Decree of Artaxerxes · 457 BC', era: '457 BC · Artaxerxes I · Ezra 7', date: '457 BC · Seventh year of Artaxerxes I · Ezra 7:7–8',
+    refs: 'Ezra 7:7–8, 11–26 · Daniel 9:25 · Daniel 8:14',
+    verse: '“Artaxerxes, king of kings, unto Ezra the priest, a scribe of the law of the God of heaven, perfect peace, and at such a time.”',
+    note: 'In the seventh year of Artaxerxes, Ezra went up from Babylon with a royal letter authorizing him to appoint magistrates and judges and to teach the law (Ezra 7:7, 11–26). Daniel 9:25 counts “from the going forth of the commandment to restore and to build Jerusalem unto the Messiah the Prince” seven weeks and sixty-two weeks — 69 weeks of years, reaching AD 27. The 2,300 evenings and mornings of Daniel 8:14, counted from the same starting point, reach AD 1844.',
+    hist: 'Artaxerxes I (Artaxerxes Longimanus) reigned from 465 to 424 BC (Ptolemy’s Canon; Thucydides 1.137). His seventh year, counted from the spring new year, is 458/457 BC. Ezra 7:8 records that Ezra arrived in Jerusalem “in the fifth month” of that seventh year.',
+    daniel: 'Daniel 9:25: “Know therefore and understand, that from the going forth of the commandment to restore and to build Jerusalem unto the Messiah the Prince shall be seven weeks, and threescore and two weeks.”' },
+  { id: 'bc-leopard', kind: 'bc', bc: true, model: 'leopard', yearBC: 331, x: -6.9, n: 'BC', short: 'Leopard · Greece',
+    name: 'The Leopard · Greece', era: 'Daniel 7 · Third beast · Greece', date: 'Greece · 331 BC · Daniel 7:6',
+    refs: 'Daniel 7:6 · Daniel 8:5–8, 21–22 · Daniel 2:39',
+    verse: '“After this I beheld, and lo another, like a leopard, which had upon the back of it four wings of a fowl; the beast had also four heads; and dominion was given to it.”',
+    note: 'The leopard with four wings and four heads matches the he-goat of Daniel 8, whose great horn was broken and replaced by four notable horns “toward the four winds of heaven” (Daniel 8:8, 21–22).',
+    hist: 'Arrian records that Alexander defeated Darius III at Gaugamela in 331 BC (Anabasis 3.8–15). After Alexander’s death his empire was divided among his generals, and by 301 BC four kingdoms stood: Cassander, Lysimachus, Seleucus and Ptolemy (Diodorus Siculus 18–21).',
+    daniel: 'Daniel 8:21: “The rough goat is the king of Grecia: and the great horn that is between his eyes is the first king.”' },
+  { id: 'bc-beast4', kind: 'bc', bc: true, model: 'beast4', yearBC: 168, x: 6.9, n: 'BC', short: 'Fourth Beast · Rome',
+    name: 'The Fourth Beast · Rome', era: 'Daniel 7 · Fourth beast · Rome', date: 'Rome · from 168 BC · Daniel 7:7',
+    refs: 'Daniel 7:7, 19, 23 · Daniel 2:40 · Daniel 8:9',
+    verse: '“After this I saw in the night visions, and behold a fourth beast, dreadful and terrible, and strong exceedingly; and it had great iron teeth: it devoured and brake in pieces, and stamped the residue with the feet of it.”',
+    note: 'The fourth beast, with iron teeth, matches the legs of iron of Daniel 2: “the fourth kingdom shall be strong as iron: forasmuch as iron breaketh in pieces and subdueth all things.”',
+    hist: 'In 168 BC the Roman envoy Gaius Popillius Laenas drew a circle in the sand around the Seleucid king Antiochus IV at Eleusis near Alexandria and demanded an answer before he stepped out; Antiochus withdrew from Egypt (Polybius 29.27; Livy 45.12). In 63 BC Pompey took Jerusalem (Josephus, Antiquities 14.4).',
+    daniel: 'Daniel 2:40: “And the fourth kingdom shall be strong as iron.”' },
+];
+for (const b of BC_STOPS) b.z = bcZ(b.yearBC);
+BC_STOPS.find(b => b.id === 'bc-lion').z = 101; // lion of Babylon stands just before the 605 BC statue, clear of its plinth and readable as its own stop
+export const NJ_STOP = { id: 'nj', kind: 'nj', nj: true, z: -226, n: '✦', short: 'New Jerusalem', centerpiece: 'jerusalem',
+  name: 'The New Jerusalem', era: 'The Final Leg · The New Jerusalem · Revelation 21–22', date: 'The End · The holy city · Revelation 21:2',
+  refs: 'Revelation 21:1–27 · 22:1–5',
+  verse: '“And I John saw the holy city, new Jerusalem, coming down from God out of heaven, prepared as a bride adorned for her husband.”',
+  note: 'Beyond the seventh church the corridor ends at the holy city. It has “a wall great and high, and had twelve gates,” three on each side, and “the city lieth foursquare.” “The city had no need of the sun … for the glory of God did lighten it.” A pure river of water of life flows “from the throne of God and of the Lamb,” and on either side is the tree of life. “And there shall be no more curse … and they shall reign for ever and ever.”',
+  hist: 'Ezekiel’s closing vision ends with a city whose name is “The LORD is there” (Ezekiel 48:35). Isaiah writes of a new heavens and a new earth in which Jerusalem is created “a rejoicing, and her people a joy” (Isaiah 65:17–18).',
+  daniel: 'Daniel 2:44: “The God of heaven set up a kingdom, which shall never be destroyed … and it shall stand for ever.”' };
+export const STATIONS = [...BC_STOPS, ...ERAS, NJ_STOP];
+export const ERA_OFFSET = BC_STOPS.length; // index of Era I in STATIONS
+export const ERA_I_INDEX = ERA_OFFSET;
+// corridor floor extents (scene.js / camera.js): BC end behind the statue, far end beyond the New Jerusalem
+export const Z_BACK = 140, Z_FAR_END = NJ_STOP.z - 26;
 
 // engraved year markers along the floor (x: lateral offset; track: 'rev' | 'daniel')
 export const YEAR_MARKS = [

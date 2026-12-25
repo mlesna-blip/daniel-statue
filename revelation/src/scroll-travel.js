@@ -73,7 +73,7 @@ const SEAL_NAMES = ['Seal_1', 'Seal_2', 'Seal_3', 'Seal_4', 'Seal_5', 'Seal_6', 
  * @param {THREE.Scene} opts.scene
  * @param {THREE.Object3D[]} [opts.pickables]  meshes are added here with pick { type:'exhibit', id:'scroll' }
  * @param {string} [opts.url]                 default 'models/seal-scroll-7seals.glb'
- * @param {string} [opts.version]             cache-busting query, e.g. '20261225rev23'
+ * @param {string} [opts.version]             cache-busting query, e.g. '20261225rev24'
  * @param {number} [opts.laneX]               default LANE_X
  * @param {number} [opts.scale]               default MODEL_SCALE
  * @param {number} [opts.startEra]            default 0

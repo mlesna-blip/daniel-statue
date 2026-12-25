@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261225rev23';
-import { createScene } from './scene.js?v=20261225rev23';
-import { createCameraRig } from './camera.js?v=20261225rev23';
-import { createUI } from './ui.js?v=20261225rev23';
-import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5, marbleMats } from './horseman.js?v=20261225rev23';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev23';
-import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261225rev23';
-import { createTravelingScroll } from './scroll-travel.js?v=20261225rev23';
+import { pickLang, installI18n } from './i18n.js?v=20261225rev24';
+import { createScene } from './scene.js?v=20261225rev24';
+import { createCameraRig } from './camera.js?v=20261225rev24';
+import { createUI } from './ui.js?v=20261225rev24';
+import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5, marbleMats } from './horseman.js?v=20261225rev24';
+import { STATIONS, CHURCHES, RING, ERA_OFFSET } from './content.js?v=20261225rev24';
+import { mountBCLeg } from './legs.js?v=20261225rev24';
+import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261225rev24';
+import { createTravelingScroll } from './scroll-travel.js?v=20261225rev24';
 
 const params = new URLSearchParams(location.search);
 // rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
@@ -14,7 +15,7 @@ const params = new URLSearchParams(location.search);
 const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
 window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261225rev23`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261225rev24`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -98,7 +99,9 @@ ui = createUI({
   onNarrator: on => tour && tour.setNarrator(on),
   onMusic: on => bgm.setOn(on),
 });
-rig = createCameraRig({ world, onStationChange: i => { ui.setStation(i); if (window.__travelScroll) window.__travelScroll.setEra(i); } });
+// rev24: the traveling Seven Seals scroll stays clamped to the AD eras I-VII (BC stops hold it at Era I, the New Jerusalem leg at Era VII)
+const scrollEra = i => Math.max(0, Math.min(6, i - ERA_OFFSET));
+rig = createCameraRig({ world, onStationChange: i => { ui.setStation(i); if (window.__travelScroll) window.__travelScroll.setEra(scrollEra(i)); } });
 
 function setMode(m) {
   if (m !== 'eye' && m !== 'bird') return;
@@ -144,7 +147,7 @@ const bgm = (() => {
   const VOL = .32, DUCK = .10;
   let a = null, on = false, ducked = false, fade = null, token = 0;
   const target = () => (!on ? 0 : ducked ? DUCK : VOL);
-  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261225rev23'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
+  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261225rev24'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
   function fadeTo(v, ms, done) {
     const m = el(); if (fade) cancelAnimationFrame(fade); const v0 = m.volume, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k); m.volume = Math.max(0, Math.min(1, v0 + (v - v0) * e)); if (k < 1) fade = requestAnimationFrame(step); else { fade = null; done && done(); } };
@@ -208,7 +211,7 @@ function speak(text, done) {
     if (playing) return;
     playing = true; ui.setPlaying(true);
     let i = rig.cur;
-    if (i >= STATIONS.length - 1) { i = 0; rig.goStation(0); }
+    if (i >= STATIONS.length - 1) { i = ERA_OFFSET; rig.goStation(ERA_OFFSET); } // rev24: replay starts at Era I
     if (rig.elev > .05) rig.setMode('eye');
     ui.openStation(STATIONS[i].id);
     timer = setTimeout(() => visit(i), rig.elev > .05 ? 1900 : 300);
@@ -244,7 +247,7 @@ function speak(text, done) {
 const LEGACY = { churches: 'era1', seals: 'era1', trumpets: 'era3', beasts: 'era4', sanctuary: 'era6', jerusalem: 'era7' };
 if (params.get('view') === 'bird') setMode('bird');
 if (params.get('elev')) rig.setElev(Math.min(1, Math.max(0, +params.get('elev') || 0)));
-if (params.get('station')) { const q = params.get('station'); const id = LEGACY[q] || q; const i = STATIONS.findIndex(s => s.id === id); if (i >= 0) { rig.goStation(i); if (i !== 0) ui.openStation(STATIONS[i].id); } }
+if (params.get('station')) { const q = params.get('station'); const id = LEGACY[q] || q; const i = STATIONS.findIndex(s => s.id === id); if (i >= 0) { rig.goStation(i); if (STATIONS[i].id !== 'era1') ui.openStation(STATIONS[i].id); } }
 if (params.get('card')) { const c = params.get('card'); if (CHURCHES.some(x => x.id === c)) openPick({ type: 'church', id: c }); }
 
 const horseman = loadFirstHorseman(world);
@@ -256,7 +259,8 @@ window.__paleHorsemanState = paleHorseman.state;
 const seal5 = loadSeal5(world); // rev14: Seal V (Era V, Sardis)
 const exhibits = mountExhibits(world); // rev16/rev23: Seven Trumpets pylons on the side aisles (static entrance scroll retired in rev23)
 // rev23: left-lane traveling Seven Seals scroll (x = -6.0) glides to each era stop and opens seals 1..era cumulatively. No lights added.
-const travelingScroll = createTravelingScroll({ scene: world.scene, pickables: world.pickables, version: '20261225rev23', startEra: rig.cur });
+const bcLeg = mountBCLeg(world, { T }); window.__bcLeg = bcLeg; // rev24: BC monuments
+const travelingScroll = createTravelingScroll({ scene: world.scene, pickables: world.pickables, version: '20261225rev24', startEra: scrollEra(rig.cur) });
 travelingScroll.ready.catch(() => { });
 window.__travelScroll = travelingScroll;
 window.__exhibitsState = exhibits;

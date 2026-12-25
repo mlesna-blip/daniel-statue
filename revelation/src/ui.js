@@ -1,6 +1,6 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev23';
-import { EXHIBITS } from './exhibits.js?v=20261225rev23';
-import { LANGS } from './i18n.js?v=20261225rev23';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev24';
+import { EXHIBITS } from './exhibits.js?v=20261225rev24';
+import { LANGS } from './i18n.js?v=20261225rev24';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -26,7 +26,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
     <div class="mode-toast"></div>
     <div class="progress">
       <div class="prow"><button class="nav-b prev" aria-label="Previous era">‹</button>
-        <div class="track"><div class="fill"></div>${STATIONS.map((s, i) => `<button class="st" data-i="${i}" style="left:${(i + .5) / STATIONS.length * 100}%"><span class="dot"></span><span class="lbl">${esc(s.name)}</span></button>`).join('')}</div>
+        <div class="track"><div class="fill"></div>${STATIONS.map((s, i) => `<button class="st${s.bc ? ' bc' : ''}${s.nj ? ' nj' : ''}" data-i="${i}" style="left:${(i + .5) / STATIONS.length * 100}%"><span class="dot"></span><span class="lbl">${esc(s.short || s.name)}</span></button>`).join('')}</div>
         <button class="nav-b next" aria-label="Next era">›</button></div>
       <div class="viewtog"><button data-mode="eye" class="on">Gallery</button><button data-mode="bird">Timeline</button></div>
     </div>

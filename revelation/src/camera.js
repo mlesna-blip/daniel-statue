@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, Z_START, Z_END } from './content.js?v=20261225rev23';
+import { STATIONS, Z_START, Z_END, ERA_I_INDEX, Z_BACK, Z_FAR_END } from './content.js?v=20261225rev24';
 
 // Continuous elevation rig: one parameter elev (0 = eye level in the hallway, 1 = bird's-eye all-up timeline).
 // The camera pose is a pure function of (elev, anchorZ), so rising and lowering never cuts, snaps or jumps.
@@ -13,21 +13,32 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   controls.maxPolarAngle = Math.PI * .58; // rev20: allow gently looking UP at tall church bays (focus targets sit above the camera); camera y stays >= 1.2 via floorGuard
   controls.minPolarAngle = .05;
 
-  const E = { elev: 0, anchor: STATIONS[0].z };
-  let cur = 0, tween = null, glide = null, lastPose = null;
+  const E = { elev: 0, anchor: STATIONS[ERA_I_INDEX].z };
+  let cur = ERA_I_INDEX, tween = null, glide = null, lastPose = null; // rev24: visitors still land at Era I (AD 31-100); the BC extension lies behind it
   let flight = null, focusLock = false, lastPath = []; // rev18
   const isMob = () => innerWidth < innerHeight;
-  const LEN_NOW = 30 - (Z_END - 26); // corridor length, same definition as scene.js (Z_NEAR 30, Z_FAR Z_END - 26)
+  const LEN_NOW = Z_BACK - Z_FAR_END; // rev24: full corridor incl. BC extension and New Jerusalem leg // corridor length, same definition as scene.js (Z_NEAR 30, Z_FAR Z_END - 26)
   const smooth = t => t * t * (3 - 2 * t);
   const lerp = (a, b, t) => a + (b - a) * t;
 
   function eyePose(z) {
     const m = isMob();
+    // rev24: BC stops lie behind AD 31; visitors reach them by walking back from Era I, so their viewing pose stands on the Era I side
+    // (-Z) of the stop and looks back toward +Z, seeing the monument fronts and their title markers.
+    const bs = STATIONS.find(s => s.bc && Math.abs(s.z - z) < 1e-3)
+    if (bs) {
+      const big = bs.model === 'statue';
+      if (bs.x) { // side-aisle beasts: stand in the central aisle on the Era I side, looking across at the beast
+        return { px: -Math.sign(bs.x) * 1.2, py: m ? 3.8 : 3.3, pz: z - (m ? 8.5 : 7.5), tx: bs.x, ty: 3.4, tz: z };
+      }
+      const d = big ? (m ? 50 : 42) : (m ? 19 : 16);
+      return { px: 0, py: big ? (m ? 9 : 7.5) : (m ? 3.6 : 3.1), pz: z - d, tx: 0, ty: big ? 13 : (m ? 2.9 : 2.7), tz: z };
+    }
     return { px: 0, py: m ? 3.6 : 3.1, pz: z + (m ? 17.5 : 14.5), tx: 0, ty: m ? 2.9 : 2.7, tz: z };
   }
   function birdPose() {
     const m = isMob();
-    const mid = (Z_START + 10 + Z_END - 14) / 2;
+    const mid = (Z_BACK - 10 + Z_FAR_END + 14) / 2;
     // rev11: original angled bird's-eye from the first Revelation landing (3f5277d): camera high above the entrance side,
     // looking down the corridor toward its middle (~42.5 deg below horizontal on desktop, ~47 deg on portrait), no top-down roll.
     // rev1 corridor ran z +30..-140 (length 170) with pose (0, 66, 16) -> (0, 0, -56) desktop / (0, 88, 26) -> (0, 0, -56) portrait;
@@ -94,7 +105,7 @@ export function createCameraRig({ world, onStationChange, onElevChange }) {
   // the view outside the walls or through the floor. As the view rises toward bird's-eye the clamp fades out smoothly,
   // and a leftover eye-level orbit offset is eased back so the continuous rise/lower path stays unbroken.
   const WALL_X = 12.5, WALL_H = 8.2, MX = 1.3, Y_MIN = .7, Y_MAX = WALL_H - .6;
-  const Z_NEAR_LIM = 27, Z_FAR_LIM = Z_END - 22;
+  const Z_NEAR_LIM = Z_BACK - 3, Z_FAR_LIM = Z_FAR_END + 4; // rev24
   const EYE_FULL = .04, EYE_NONE = .34; // clamp fully applied below EYE_FULL, gone above EYE_NONE
   const baseTarget = new THREE.Vector3(), off = new THREE.Vector3(), sph = new THREE.Spherical();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

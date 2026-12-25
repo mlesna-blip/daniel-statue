@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261225rev23';
-import { mountChurchBays } from './churchbays.js?v=20261225rev23';
-import { mountArcadeWalls } from './arcade.js?v=20261225rev23';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END, Z_BACK, Z_FAR_END } from './content.js?v=20261225rev24';
+import { mountChurchBays } from './churchbays.js?v=20261225rev24';
+import { mountArcadeWalls } from './arcade.js?v=20261225rev24';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261225rev23';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261225rev24';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -78,7 +78,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const matMarble = new THREE.MeshStandardMaterial({ color: 0xcfc2aa, roughness: .45, metalness: .05 });
 
   // chronological corridor: z = 0 at AD 31, decreasing toward the End
-  const Z_NEAR = 30, Z_FAR = Z_END - 26, LEN = Z_NEAR - Z_FAR, ZMID = (Z_NEAR + Z_FAR) / 2;
+  const Z_NEAR = Z_BACK, Z_FAR = Z_FAR_END; // rev24: floor/runner extended back into the BC corridor (Z_BACK) and forward past the New Jerusalem leg
+  const LEN = Z_NEAR - Z_FAR, ZMID = (Z_NEAR + Z_FAR) / 2;
   const WALL_X = 12.5;
   const ARCH_Z = Z_END - 12;
 
@@ -146,8 +147,9 @@ export function createScene({ canvas, T, onPick, onHover }) {
     glow.rotation.x = -Math.PI / 2; glow.position.set(x, 0.018 + RUNNER_Y, (z0 + z1) / 2); scene.add(glow);
     return m;
   }
-  track(-3.9, GOLD, 22, Z_END - 3, .18);           // Revelation track
-  track(3.9, DANIEL_COL, 22, Z_END - 3, .14);      // Daniel track
+  const NJ_TRACK_END = -232;
+  track(-3.9, GOLD, Z_BACK - 10, NJ_TRACK_END, .18);           // Revelation track (rev24: runs from the BC extension to the New Jerusalem)
+  track(3.9, DANIEL_COL, Z_BACK - 10, NJ_TRACK_END, .14);      // Daniel track
 
   // ---------------------------------------------------------------- side walls
   const wallGroup = new THREE.Group(); scene.add(wallGroup);
@@ -332,9 +334,31 @@ export function createScene({ canvas, T, onPick, onHover }) {
     return g;
   }
 
+  function makeShaft() {
+    const shaftMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uColor: { value: new THREE.Color(0xffd9a0) }, uOpacity: { value: .11 } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fade = smoothstep(0., .35, vUv.y) * smoothstep(1., .55, vUv.y); gl_FragColor = vec4(uColor, uOpacity * rim * fade * (.35 + .65*vUv.y)); }',
+    });
+    return new THREE.Mesh(new THREE.CylinderGeometry(.6, 6.0, 20, 32, 1, true), shaftMat);
+  }
+  const bcAnchors = {}; // rev24: id -> { grp, st, pick } for the BC monuments (legs.js)
   STATIONS.forEach((st, i) => {
-    const grp = new THREE.Group(); grp.position.set(0, RUNNER_Y, st.z); scene.add(grp); // rev11: stands on the raised runner
+    const grp = new THREE.Group(); grp.position.set(st.x || 0, st.bc && st.x ? 0.004 : RUNNER_Y, st.z); scene.add(grp); // rev11: stands on the raised runner
     const pick = { type: 'station', id: st.id };
+    if (st.bc) {
+      bcAnchors[st.id] = { grp, st, pick };
+      const big = st.model === 'statue';
+      const spotB = new THREE.SpotLight(big ? 0xffd9a4 : 0xffe2b8, big ? 2600 : st.model === 'stele' ? 1500 : 900, big ? 90 : 48, big ? .40 : .46, .75, 1.5);
+      spotB.position.set(st.x || 0, big ? 40 : 20, st.z - (big ? 6 : 0));
+      spotB.target = grp; spotB.castShadow = false; spotB.shadow.mapSize.set(1024, 1024); spotB.shadow.bias = -0.0006; scene.add(spotB, spotB.target);
+      const shaftB = makeShaft(); const sh = big ? 40 : 20; shaftB.position.set(st.x || 0, sh / 2, spotB.position.z); shaftB.scale.set(big ? 2.2 : 1, sh / 20, big ? 2.2 : 1);
+      scene.add(shaftB);
+      stations.push({ st, grp, spot: spotB, shaft: shaftB, floorLab: null, pick });
+      regLight(spotB, i, 'station:' + st.id, 'shadow');
+      return;
+    }
 
     if (st.centerpiece === 'white') {
       // no plinth/platform under the First Horseman: it stands directly on the corridor floor
@@ -376,22 +400,29 @@ export function createScene({ canvas, T, onPick, onHover }) {
         post.userData.pick = { type: 'ring', id: r.id }; gem.userData.pick = post.userData.pick; pickables.push(post, gem);
       });
       const rr = new THREE.Mesh(new THREE.RingGeometry(3.35, 3.42, 96), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: .7, side: THREE.DoubleSide, toneMapped: false })); rr.rotation.x = -Math.PI / 2; rr.position.y = p.userData.top + .01; grp.add(rr);
+    } else if (st.centerpiece === 'jerusalem' && st.id === 'era7') {
+      // rev24: the New Jerusalem now stands on its own final leg beyond Era VII (NJ_STOP); Era VII keeps its lectern and spotlight
     } else if (st.centerpiece === 'jerusalem') {
-      const p = heroPlinth(5.4, 5.4, .8); grp.add(p);
+      const p = heroPlinth(6.6, 6.6, .9); grp.add(p);
       const city = new THREE.Group(); city.position.y = p.userData.top; grp.add(city);
-      const cube = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.6, 3.6), new THREE.MeshStandardMaterial({ color: 0xd9c9a4, emissive: 0xffd28a, emissiveIntensity: .55, roughness: .35, metalness: .2, transparent: true, opacity: .92 })); cube.position.y = 1.8; city.add(cube);
+      const NJ_K = st.nj ? 1.55 : 1; // rev24: grander holy city on the final leg
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(3.6 * NJ_K, 3.6 * NJ_K, 3.6 * NJ_K), new THREE.MeshStandardMaterial({ color: 0xd9c9a4, emissive: 0xffd28a, emissiveIntensity: .55, roughness: .35, metalness: .2, transparent: true, opacity: .92 })); cube.position.y = 1.8 * NJ_K; city.add(cube);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(cube.geometry), new THREE.LineBasicMaterial({ color: 0xfff1cf, toneMapped: false })); edges.position.copy(cube.position); city.add(edges);
       for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) {
         const gate = new THREE.Mesh(new THREE.PlaneGeometry(.34, .68), new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false }));
-        const off = (k - 1) * 1.0; const a = f * Math.PI / 2; gate.position.set(Math.sin(a) * 1.81 + Math.cos(a) * off, .5, Math.cos(a) * 1.81 - Math.sin(a) * off); gate.rotation.y = a; city.add(gate);
+        const off = (k - 1) * 1.0; const a = f * Math.PI / 2; gate.position.set(Math.sin(a) * 1.81 * NJ_K + Math.cos(a) * off * NJ_K, .5 * NJ_K, Math.cos(a) * 1.81 * NJ_K - Math.sin(a) * off * NJ_K); gate.scale.setScalar(NJ_K); gate.rotation.y = a; city.add(gate);
       }
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe2b0, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.set(12, 12, 1); halo.position.y = 2.4; city.add(halo);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe2b0, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.set(12 * NJ_K, 12 * NJ_K, 1); halo.position.y = 2.4 * NJ_K; city.add(halo);
+      if (st.nj) { // rev24: soft golden glow column above the holy city, visible from Era VII down the corridor
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 5.5 * NJ_K, 60, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+        beam.position.y = 30; city.add(beam);
+      }
     }
 
     // era title on an angled dark-stone museum lectern rail in front of the centrepiece
     const lecternZ = st.centerpiece === 'sanctuary' ? 6.6 : 4.6;
     const lectern = makeLectern(9.2, (g, W, H) => {
-      g.textAlign = 'center'; g.fillStyle = 'rgba(240,206,140,1)'; g.font = F_CINZEL(H * .21, 600); g.fillText('ERA ' + st.n + '  ·  ' + T(st.date).toUpperCase(), W / 2, H * .33);
+      g.textAlign = 'center'; g.fillStyle = 'rgba(240,206,140,1)'; g.font = F_CINZEL(H * .21, 600); g.fillText((st.nj ? 'FINAL LEG' : 'ERA ' + st.n) + '  ·  ' + T(st.date).toUpperCase(), W / 2, H * .33);
       g.fillStyle = 'rgba(246,236,214,.98)'; fitText(g, T(st.name).toUpperCase(), W * .94, H * .36, s2 => F_CINZEL(s2, 700)); g.fillText(T(st.name).toUpperCase(), W / 2, H * .78);
     });
     lectern.position.set(0, 0, lecternZ); grp.add(lectern);
@@ -400,15 +431,10 @@ export function createScene({ canvas, T, onPick, onHover }) {
     const spot = new THREE.SpotLight(0xffe2b8, 520, 48, .46, .75, 1.5); spot.position.set(0, 20, st.z); // rev18: top-centre, straight above the centrepiece (was z + 4.5)
     // rev22: the rev18 trailing comment had swallowed the rest of this line, so the station spot (target, shadows, scene.add) never entered the scene
     spot.target = grp; spot.castShadow = i < 4; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; scene.add(spot, spot.target);
-    const shaftMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { uColor: { value: new THREE.Color(0xffd9a0) }, uOpacity: { value: .11 } },
-      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fade = smoothstep(0., .35, vUv.y) * smoothstep(1., .55, vUv.y); gl_FragColor = vec4(uColor, uOpacity * rim * fade * (.35 + .65*vUv.y)); }',
-    });
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.6, 6.0, 20, 32, 1, true), shaftMat); shaft.position.set(0, 10, st.z); // rev18: shaft follows the top-centre spot
+    const shaft = makeShaft(); shaft.position.set(0, 10, st.z); // rev18: shaft follows the top-centre spot
     scene.add(shaft); // rev22: scene.add had been swallowed by the trailing comment since rev18, so the cones were never drawn
     // (spotlight source orb removed: the shaft fades into the night sky)
+
 
     grp.traverse(o => { if (o.isMesh && !o.userData.pick) o.userData.pick = pick; if (o.isMesh && o.userData.pick) pickables.push(o); });
     stations.push({ st, grp, spot, shaft, floorLab, pick });
@@ -522,5 +548,5 @@ export function createScene({ canvas, T, onPick, onHover }) {
   }
   setElevation(0);
 
-  return { stopLights, regLight, reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, get horsemanAnchors() { return horsemanAnchors; }, arcadeWalls, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
+  return { bcAnchors, makeLectern, addLabel, RUNNER_Y, fitText, stopLights, regLight, reflector, skyMat, churchBays, get horsemanAnchor() { return horsemanAnchor; }, get horsemanAnchors() { return horsemanAnchors; }, arcadeWalls, pickables, renderer, scene, camera, stations, pickAt, state, redrawLabels, dust, danielMarks, trackTitles, animated, glowTex, birdMats, setElevation, bounds: { Z_START, Z_END } };
 }
