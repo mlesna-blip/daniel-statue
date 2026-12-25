@@ -1,5 +1,6 @@
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev15';
-import { LANGS } from './i18n.js?v=20261224rev15';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev16';
+import { EXHIBITS } from './exhibits.js?v=20261224rev16';
+import { LANGS } from './i18n.js?v=20261224rev16';
 
 const DANIEL2 = '../merged/';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -110,6 +111,15 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
       <div class="c-nav"><button data-ring="sanctuary">‹ The Sanctuary</button></div>`);
     card.querySelector('[data-ring]').addEventListener('click', () => onStation(STATIONS.findIndex(s => s.ring)));
   }
+  function openExhibit(id) {
+    const k = EXHIBITS.findIndex(x => x.id === id), x = EXHIBITS[k]; if (!x) return; openPick = { type: 'exhibit', id };
+    const nav = `<div class="c-nav"><button data-exhibit="${k - 1}" ${k <= 0 ? 'disabled' : ''}>‹ Previous</button><button data-era="${x.station}">Era</button><button data-exhibit="${k + 1}" ${k >= EXHIBITS.length - 1 ? 'disabled' : ''}>Next ›</button></div>`;
+    fill(`<div class="c-era">${esc(x.era)}</div><div class="c-date">${esc(x.date)}</div><div class="c-title">${esc(x.title)}</div><div class="rule"></div>
+      <div class="refs">${esc(x.refs)}</div><p class="verse">${esc(x.verse)}</p><p class="note">${esc(x.note)}</p>
+      <p class="hist"><b>HISTORIANS</b> · <span>${esc(x.hist)}</span></p>${nav}`);
+    card.querySelectorAll('[data-exhibit]').forEach(b => b.addEventListener('click', () => { const n = EXHIBITS[+b.dataset.exhibit]; if (n) openExhibit(n.id); }));
+    card.querySelector('[data-era]').addEventListener('click', () => onStation(x.station));
+  }
   function close() { card.classList.remove('on'); document.body.classList.remove('card-open'); openPick = null; }
 
   const hover = q('.hover');
@@ -119,7 +129,7 @@ export function createUI({ LANG, onMode, onStation, onStep, onChurch, onRing, on
   function toast(text) { const t = q('.mode-toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600); }
 
   return {
-    root, openStation, openChurch, openRing, close, setHover, toast,
+    root, openStation, openChurch, openRing, openExhibit, close, setHover, toast,
     setPlaying(on) { playB.classList.toggle('on', !!on); playB.title = on ? 'Pause (Space)' : 'Play (Space)'; playB.setAttribute('aria-label', on ? 'Pause' : 'Play'); ppState.textContent = on ? 'Playing' : 'Paused'; },
     get narrOn() { return narrOn; },
     setMusic(on) { musicOn = !!on; renderMusic(); },

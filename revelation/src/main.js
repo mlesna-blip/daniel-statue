@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261224rev15';
-import { createScene } from './scene.js?v=20261224rev15';
-import { createCameraRig } from './camera.js?v=20261224rev15';
-import { createUI } from './ui.js?v=20261224rev15';
-import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5 } from './horseman.js?v=20261224rev15';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev15';
+import { pickLang, installI18n } from './i18n.js?v=20261224rev16';
+import { createScene } from './scene.js?v=20261224rev16';
+import { createCameraRig } from './camera.js?v=20261224rev16';
+import { createUI } from './ui.js?v=20261224rev16';
+import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5 } from './horseman.js?v=20261224rev16';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev16';
+import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261224rev16';
 
 const params = new URLSearchParams(location.search);
 // rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
@@ -12,7 +13,7 @@ const params = new URLSearchParams(location.search);
 const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
 window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev15`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev16`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -33,22 +34,25 @@ function labelOf(p) {
   if (p.type === 'station') return T(STATIONS.find(s => s.id === p.id)?.name || '');
   if (p.type === 'church') return T(CHURCHES.find(s => s.id === p.id)?.name || '');
   if (p.type === 'ring') return T(RING.find(s => s.id === p.id)?.name || '');
+  if (p.type === 'exhibit') return T(EXHIBITS.find(s => s.id === p.id)?.title || '');
   return '';
 }
 function stationIndexOf(p) {
   if (p.type === 'station') return STATIONS.findIndex(s => s.id === p.id);
   if (p.type === 'church') return STATIONS.findIndex(s => s.church === p.id);
   if (p.type === 'ring') return STATIONS.findIndex(s => s.ring);
+  if (p.type === 'exhibit') return EXHIBITS.find(s => s.id === p.id)?.station ?? -1;
   return -1;
 }
 function focusPick(p) {
   if (rig.mode === 'bird') { const i = stationIndexOf(p); if (i >= 0) rig.goStation(i); }
   else if (p.type === 'church') { const i = stationIndexOf(p); if (i >= 0 && (i !== rig.cur || rig.elev > .05)) rig.goStation(i); }
+  else if (p.type === 'exhibit') { const i = stationIndexOf(p); if (i >= 0 && (i !== rig.cur || rig.elev > .05)) rig.goStation(i); }
   else if (p.type === 'station') { const i = STATIONS.findIndex(s => s.id === p.id); if (i !== rig.cur) rig.goStation(i); }
 }
 function openPick(p) {
   focusPick(p);
-  if (p.type === 'station') ui.openStation(p.id); else if (p.type === 'church') ui.openChurch(p.id); else if (p.type === 'ring') ui.openRing(p.id);
+  if (p.type === 'station') ui.openStation(p.id); else if (p.type === 'church') ui.openChurch(p.id); else if (p.type === 'ring') ui.openRing(p.id); else if (p.type === 'exhibit') ui.openExhibit(p.id);
 }
 
 let tour = null; // assigned below (guided Play tour)
@@ -109,7 +113,7 @@ const bgm = (() => {
   const VOL = .32, DUCK = .10;
   let a = null, on = false, ducked = false, fade = null, token = 0;
   const target = () => (!on ? 0 : ducked ? DUCK : VOL);
-  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev15'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
+  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev16'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
   function fadeTo(v, ms, done) {
     const m = el(); if (fade) cancelAnimationFrame(fade); const v0 = m.volume, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k); m.volume = Math.max(0, Math.min(1, v0 + (v - v0) * e)); if (k < 1) fade = requestAnimationFrame(step); else { fade = null; done && done(); } };
@@ -219,6 +223,8 @@ window.__eraHorsemenState = { red: eraHorsemen.red.state, black: eraHorsemen.bla
 const paleHorseman = loadPaleHorseman(world); // rev13: Pale Horseman (Era IV, Thyatira)
 window.__paleHorsemanState = paleHorseman.state;
 const seal5 = loadSeal5(world); // rev14: Seal V (Era V, Sardis)
+const exhibits = mountExhibits(world); // rev16: Seven Seals scroll (entrance) + Seven Trumpets pylons on the side aisles
+window.__exhibitsState = exhibits;
 window.__seal5State = seal5.state;
 
 const clock = new THREE.Clock(); let t = 0;
