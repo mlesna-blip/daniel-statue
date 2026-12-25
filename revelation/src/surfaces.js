@@ -142,7 +142,7 @@ export function polishedMaps() {
 export const skyVert = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`
 // rev8: rotates the star field so the Milky Way band arcs across the sky straight ahead down the corridor (-Z),
 // rising from the left horizon, cresting high in the forward view and falling toward the right.
-export const SKY_ROT = [-0.62, 0.0, 0.36]; // Euler XYZ radians applied to the sampling direction;
+export const SKY_ROT = [0, 0, 0]; // rev14: rebuilt night sky (sky-night-v2) is authored for the corridor view as-is: Milky Way frames the right/upper view, top-left stays dark behind the title // Euler XYZ radians applied to the sampling direction;
 export const skyFrag = `
 uniform float uTime; uniform float uGain; varying vec3 vDir;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }

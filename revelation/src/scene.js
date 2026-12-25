@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev13';
-import { mountChurchBays } from './churchbays.js?v=20261224rev13';
-import { mountArcadeWalls } from './arcade.js?v=20261224rev13';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev14';
+import { mountChurchBays } from './churchbays.js?v=20261224rev14';
+import { mountArcadeWalls } from './arcade.js?v=20261224rev14';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev13';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SKY_ROT } from './surfaces.js?v=20261224rev14';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -43,7 +43,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030202); scene.fog = new THREE.FogExp2(0x050302, 0.0115);
-  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSky: { value: (() => { const t = new THREE.TextureLoader().load('img/sky-night.webp?v=20261224rev13'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })() }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSky: { value: (() => { const t = new THREE.TextureLoader().load('img/sky-night.webp?v=20261224rev14'); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })() }, uRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(SKY_ROT[0], SKY_ROT[1], SKY_ROT[2], 'XYZ'))) } } });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(820, 64, 48), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 900);
 
@@ -160,7 +160,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
     const archL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 13, 2.2), matWall), archR = archL.clone();
     archL.position.set(-6, 6.5, ARCH_Z); archR.position.set(6, 6.5, ARCH_Z); scene.add(archL, archR);
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(15, 1.6, 2.4), matPlinth); lintel.position.set(0, 13.6, ARCH_Z); scene.add(lintel);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: 0x040302 })); back.position.set(0, 18, Z_FAR - 18); scene.add(back);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: 0x040302 })); back.position.set(0, 18, Z_FAR - 18); back.visible = false; scene.add(back); // rev14: the flat near-black end cap read as a hard dark rectangle against the brighter rebuilt night sky from Era IV onward; hidden so the open-air corridor ends in the starry sky (and the far arch)
   }
 
   const labels = [];
@@ -331,6 +331,9 @@ export function createScene({ canvas, T, onPick, onHover }) {
       const tag = addLabel(textPlane(4.2, .7, (g, W, H) => { g.textAlign = 'center'; g.fillStyle = 'rgba(232,194,122,.85)'; fitText(g, txt, W * .92, H * .5, s2 => F_CINZEL(s2, 600)); g.fillText(txt, W / 2, H * .68); }));
       tag.rotation.x = -Math.PI / 2; tag.position.set(0, 0.026, 3.3); grp.add(tag);
     } else if (st.centerpiece === 'altar') {
+      // rev14: Seal V (Souls Under the Altar) 3D model stands directly on the raised runner, dead centre, like the Horsemen
+      horsemanAnchors.seal5 = { grp, x: 0, z: 0, top: 0, pick, stationZ: st.z };
+    } else if (st.centerpiece === 'altar-placeholder') {
       const p = heroPlinth(5.0, 4.0, .6); grp.add(p);
       const altar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 2.2), matBronze); altar.position.set(0, p.userData.top + .75, .2); altar.castShadow = true; grp.add(altar);
       for (const [x, z] of [[-1, -.8], [1, -.8], [-1, 1.2], [1, 1.2]]) { const horn = new THREE.Mesh(new THREE.BoxGeometry(.3, .4, .3), matBronze); horn.position.set(x, p.userData.top + 1.7, z); grp.add(horn); }
