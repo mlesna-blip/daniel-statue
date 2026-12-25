@@ -175,6 +175,10 @@ void main(){
   col += vec3(.05,.022,.01) * pow(az, 2.) * exp(-max(h,0.)*3.5) * smoothstep(-.1,.05,h) * uGlow * v;
   col += vec3(.02,.02,.025) * pow(max(dot(d, normalize(uSun)),0.), 14.) * (1.-uStorm*.5);
   col *= smoothstep(-.2, .0, h) * .85 + .15;
+  // rev22: below the horizon (seen around the corridor in the Timeline view) the sky fell to pure black; lift it toward the warm-charcoal
+  // matte (#120e0b) so it meets the lifted floor and fog seamlessly. The star field above the horizon (h > .02) is unchanged.
+  float below = 1. - smoothstep(-.22, .02, h);
+  col = max(col, vec3(.0706, .0549, .0431) * below);
   gl_FragColor = vec4(col, 1.);
 }`;
 

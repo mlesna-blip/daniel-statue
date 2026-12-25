@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { pickLang, installI18n } from './i18n.js?v=20261224rev21';
-import { createScene } from './scene.js?v=20261224rev21';
-import { createCameraRig } from './camera.js?v=20261224rev21';
-import { createUI } from './ui.js?v=20261224rev21';
-import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5 } from './horseman.js?v=20261224rev21';
-import { STATIONS, CHURCHES, RING } from './content.js?v=20261224rev21';
-import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261224rev21';
+import { pickLang, installI18n } from './i18n.js?v=20261225rev22';
+import { createScene } from './scene.js?v=20261225rev22';
+import { createCameraRig } from './camera.js?v=20261225rev22';
+import { createUI } from './ui.js?v=20261225rev22';
+import { loadFirstHorseman, loadEraHorsemen, loadPaleHorseman, loadSeal5, marbleMats } from './horseman.js?v=20261225rev22';
+import { STATIONS, CHURCHES, RING } from './content.js?v=20261225rev22';
+import { mountExhibits, EXHIBITS } from './exhibits.js?v=20261225rev22';
 
 const params = new URLSearchParams(location.search);
 // rev8: the bottom-left Language control is enabled. English stays the default: only an explicit ?lang= (set by the
@@ -13,7 +13,7 @@ const params = new URLSearchParams(location.search);
 const LANG = (() => { const l = params.get('lang') || (() => { try { return localStorage.getItem('rev-lang'); } catch (e) { return null; } })() || 'en'; return ['en', 'ru', 'es', 'pt', 'fr'].includes(l) ? l : 'en'; })();
 window.__LANG = LANG; void pickLang;
 let dict = null;
-if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261224rev21`).then(r => r.ok ? r.json() : null).catch(() => null); }
+if (LANG !== 'en') { dict = await fetch(`data/i18n/${LANG}.json?v=20261225rev22`).then(r => r.ok ? r.json() : null).catch(() => null); }
 const T = s => (dict && (dict[s] ?? null)) || s;
 window.__T = T;
 
@@ -143,7 +143,7 @@ const bgm = (() => {
   const VOL = .32, DUCK = .10;
   let a = null, on = false, ducked = false, fade = null, token = 0;
   const target = () => (!on ? 0 : ducked ? DUCK : VOL);
-  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261224rev21'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
+  function el() { if (!a) { a = new Audio('audio/bgm.mp3?v=20261225rev22'); a.loop = true; a.preload = 'auto'; a.volume = 0; } return a; }
   function fadeTo(v, ms, done) {
     const m = el(); if (fade) cancelAnimationFrame(fade); const v0 = m.volume, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k); m.volume = Math.max(0, Math.min(1, v0 + (v - v0) * e)); if (k < 1) fade = requestAnimationFrame(step); else { fade = null; done && done(); } };
@@ -283,6 +283,14 @@ world.renderer.setAnimationLoop(() => {
 });
 
 // rev18: progressive top-centre spotlights — current stop 100%, adjacent stops 75%, further out 50%; the focused church/trumpet gets a gentle +35% lift.
+// rev22: further stops keep dipping: +/-2 at 50%, +/-3 at 40%, +/-4 and beyond at 32%, applied to the light AND to the visible cones.
+function stopLevel(d) { return d <= 0 ? 1 : d === 1 ? .75 : d === 2 ? .5 : d === 3 ? .4 : .32; }
+// rev22 GPU: only the current stop and its neighbours keep lights switched on (visible). On the +/-1 neighbours only the primary
+// lights stay (station overhead spot, centrepiece key, church overhead, exhibit key); their rim/fill/side lights are switched off.
+// On the +/-2 stops only the station overhead spot stays on (at 50%), so the centrepieces there still sit in their dimmed cone.
+// Shadow casting is limited to the current stop's station spot and church overhead (max 2).
+const lightStats = { active: 0, shadows: 0 };
+const stationSpot = i => world.stations[i] && world.stations[i].spot;
 function updateStopLights(dt) {
   const L = world.stopLights; if (!L) return;
   if (focusKey && !document.querySelector('.card.on')) focusKey = null; // card closed by its own X button
@@ -290,13 +298,19 @@ function updateStopLights(dt) {
   const active = rig.cur;
   for (const e of L) {
     const d = Math.abs(e.station - active);
-    let m = d === 0 ? 1 : d === 1 ? .75 : .5;
+    let m = stopLevel(d);
     if (focusKey && e.key === focusKey) m *= 1.35;
     e.mul += (m - e.mul) * k;
     e.light.intensity = e.base * e.mul;
+    const role = e.role || e.light.userData.stopRole || 'primary';
+    const on = d === 0 || (d === 1 && role !== 'secondary') || (d === 2 && role === 'shadow' && e.light === stationSpot(e.station));
+    if (e.light.visible !== on) e.light.visible = on;
+    if (role === 'shadow') { const cs = d === 0; if (e.light.castShadow !== cs) e.light.castShadow = cs; }
   }
   // visible light shafts over the centrepieces follow their spot
-  world.stations.forEach((s, i) => { const e = L.find(q => q.light === s.spot); if (e && s.shaft) s.shaft.material.uniforms.uOpacity.value = .11 * e.mul; });
+  world.stations.forEach((s, i) => { if (s.shaft) s.shaft.material.uniforms.uOpacity.value = .16 * stopLevel(Math.abs(i - active)); });
+  // horseman wrap fill follows its own stop level
+  for (const mm of marbleMats) { const si = world.stations.findIndex(q => Math.abs(q.st.z - mm.station) < 1e-3); mm.U.uFillScale.value = stopLevel(Math.abs(Math.max(0, si) - active)); }
 }
 window.__stopLights = () => (world.stopLights || []).map(e => ({ key: e.key, station: e.station, mul: +e.mul.toFixed(3), intensity: +e.light.intensity.toFixed(1), base: e.base }));
 

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { yearToZ } from './content.js?v=20261224rev21';
-import { roughStoneMaps } from './surfaces.js?v=20261224rev21';
+import { yearToZ } from './content.js?v=20261225rev22';
+import { roughStoneMaps } from './surfaces.js?v=20261225rev22';
 
 // ---------------------------------------------------------------- rev16: Seven Seals scroll + Seven Trumpets pylons
 // Sources: the Bible (KJV wording) and historians only.
@@ -154,7 +154,7 @@ export function mountExhibits(world) {
       item.lights = [key, rim];
     }
 
-    loader.load(ex.file + '?v=20261224rev21', gltf => {
+    loader.load(ex.file + '?v=20261225rev22', gltf => {
       const root = gltf.scene; root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
       const s = ex.kind === 'scroll' ? ex.width / size.x : ex.height / size.y;
@@ -162,7 +162,7 @@ export function mountExhibits(world) {
       root.position.set(-c.x * s, -box.min.y * s, -c.z * s); // base flush on the surface, centred on the holder
       root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.pick = pick; o.frustumCulled = false; world.pickables.push(o); } });
       holder.add(root);
-      if (world.regLight) item.lights.forEach(l => world.regLight(l, ex.station, 'exhibit:' + ex.id));
+      if (world.regLight) item.lights.forEach((l, k) => world.regLight(l, ex.station, 'exhibit:' + ex.id, k === 0 ? 'primary' : 'secondary'));
       item.loaded = true; item.size = size.toArray().map(v => +(v * s).toFixed(3)); state.loaded++;
     }, undefined, err => { state.errors.push(ex.id + ': ' + (err && err.message || err)); console.error('Exhibit GLB failed to load', ex.id, err); });
   });

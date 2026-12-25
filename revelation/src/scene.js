@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261224rev21';
-import { mountChurchBays } from './churchbays.js?v=20261224rev21';
-import { mountArcadeWalls } from './arcade.js?v=20261224rev21';
+import { STATIONS, CHURCHES, RING, DANIEL_STOPS, ERAS, YEAR_MARKS, yearToZ, Z_START, Z_END } from './content.js?v=20261225rev22';
+import { mountChurchBays } from './churchbays.js?v=20261225rev22';
+import { mountArcadeWalls } from './arcade.js?v=20261225rev22';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261224rev21';
+import { roughStoneMaps, paverMaps, polishedMaps, sidePlateMaps, skyVert, skyFrag, SUN_DIR, BABYLON_DIR } from './surfaces.js?v=20261225rev22';
 
 // ---------------------------------------------------------------- helpers
 const GOLD = 0xe8c27a, DANIEL_COL = 0x9fb4d8;
@@ -38,11 +38,23 @@ function fitText(g, text, maxW, size, font) { let s = size; g.font = font(s); wh
 export function createScene({ canvas, T, onPick, onHover }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 820 ? 1.75 : 2)); renderer.setSize(innerWidth, innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02; // rev22: a touch softer exposure for the warm matte look
+  // rev22: warm, slightly washed-out matte grade. Every built-in / lit material (and the runner Reflector) ends with <colorspace_fragment>;
+  // after the sRGB conversion, crushed near-black pixels are lifted toward a velvety warm charcoal (#120e0b) and the deepest shadows get a
+  // faint warm atmospheric lift, fading out by the mid-tones so spotlit stone, the Horsemen and the gold stay crisp.
+  // The starry skybox, the volumetric cones and dust are custom ShaderMaterials without this chunk, so they are untouched.
+  THREE.ShaderChunk.colorspace_fragment += `
+  {
+    float rvL = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+    float rvSh = 1.0 - smoothstep( 0.0, 0.24, rvL );
+    vec3 rvWarm = vec3( 0.0706, 0.0549, 0.0431 );
+    gl_FragColor.rgb = max( gl_FragColor.rgb, rvWarm * rvSh * gl_FragColor.a );
+    gl_FragColor.rgb += vec3( 0.020, 0.014, 0.009 ) * rvSh * gl_FragColor.a;
+  }`;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030202); scene.fog = new THREE.FogExp2(0x050302, 0.0115);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x120e0b); scene.fog = new THREE.FogExp2(0x130f0b, 0.0115); // rev22: warm-charcoal matte instead of crushed black
   // rev15: Daniel 2 skybox 1:1 (merged/src/scene.js): same shader, uniforms (uTime, uSun = SUN_DIR, uStorm 1, uGlowDir = BABYLON_DIR, uGlow 1), BackSide, depthWrite false, no fog, renderOrder -10.
   // Sphere radius stays 820 (Daniel 2 uses 3000, but this corridor camera's far plane is 900, so a 3000 sphere would be clipped away); the shader samples by direction only, so radius does not change the look.
   const skyMat = new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uSun: { value: SUN_DIR }, uStorm: { value: 1 }, uGlowDir: { value: BABYLON_DIR }, uGlow: { value: 1 } } });
@@ -176,7 +188,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   // ---------------------------------------------------------------- church wall panels: each church flanks BOTH sides of its era
   // rev18: registry of hero/stop lights for the progressive 100% / 75% / 50% dimming by stop distance
   const stopLights = [];
-  const regLight = (light, station, key = null) => { if (light) stopLights.push({ light, station, key, base: light.intensity, mul: 1 }); return light; };
+  const regLight = (light, station, key = null, role = 'primary') => { if (light) { light.userData.stopRole = role; stopLights.push({ light, station, key, base: light.intensity, mul: 1, role }); } return light; };
   const churchPanels = [];
   ERAS.forEach((e, i) => {
     if (i < ERAS.length) return; // rev17: all seven eras now use sculpted 3D church bays (churchbays.js); the flat panels are no longer built
@@ -238,7 +250,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
       oh.castShadow = true; oh.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); oh.shadow.bias = -0.0003; oh.shadow.normalBias = .03; oh.shadow.camera.near = 6; oh.shadow.camera.far = 40;
       if (i === 1) { wl.intensity = 95; k2.intensity = 130; } // Smyrna reads darker: lift its existing gallery lights too // Smyrna reads darker: lift its existing gallery lights too
       grp.userData.overhead = oh;
-      [wl, k2, k3, oh].forEach(l => regLight(l, i, 'church:' + ch.id));
+      regLight(oh, i, 'church:' + ch.id, 'shadow'); [wl, k2, k3].forEach(l => regLight(l, i, 'church:' + ch.id, 'secondary'));
       // rev18: overhead key centred along the corridor over the bay (was z + 3.2 toward the visitor)
       oh.position.z = e.z; oh.target.position.z = e.z;
     }
@@ -246,7 +258,7 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const churchBays = mountChurchBays({ scene, T, pickables, churchPanels, wallX: WALL_X });
   // rev13: instanced weathered Roman arcade sidewalls behind the church models (front plane at |x| = 12.56, just behind the church backs at 12.45)
   // rev18: gentle warm, shadowless fill along both arcade sidewalls so the arches and weathered stone read a little more clearly while staying dark
-  for (let z = Z_NEAR; z > Z_FAR - 10; z -= 16) for (const sd of [-1, 1]) { const af = new THREE.PointLight(0xffd2a0, 7, 17, 1.7); af.position.set(sd * (WALL_X - 2.2), 5.2, z - 8); scene.add(af); }
+  // rev22: the 26 arcade PointLights are gone; the same gentle warm sidewall lift is now an emissive term on the arcade stone (arcade.js), costing no lights
   const arcadeWalls = mountArcadeWalls({ scene, hideWalls: plainWalls, zFrom: Z_NEAR + 5, zTo: Z_FAR - 15 });
 
   // ---------------------------------------------------------------- era centrepieces (X = 0)
@@ -385,19 +397,22 @@ export function createScene({ canvas, T, onPick, onHover }) {
     lectern.position.set(0, 0, lecternZ); grp.add(lectern);
     const floorLab = lectern.userData.label; addLabel(floorLab);
 
-    const spot = new THREE.SpotLight(0xffe2b8, 520, 48, .46, .75, 1.5); spot.position.set(0, 20, st.z); // rev18: top-centre, straight above the centrepiece (was z + 4.5) spot.target = grp; spot.castShadow = i < 4; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; scene.add(spot, spot.target);
+    const spot = new THREE.SpotLight(0xffe2b8, 520, 48, .46, .75, 1.5); spot.position.set(0, 20, st.z); // rev18: top-centre, straight above the centrepiece (was z + 4.5)
+    // rev22: the rev18 trailing comment had swallowed the rest of this line, so the station spot (target, shadows, scene.add) never entered the scene
+    spot.target = grp; spot.castShadow = i < 4; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; scene.add(spot, spot.target);
     const shaftMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uColor: { value: new THREE.Color(0xffd9a0) }, uOpacity: { value: .11 } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float fade = smoothstep(0., .35, vUv.y) * smoothstep(1., .55, vUv.y); gl_FragColor = vec4(uColor, uOpacity * rim * fade * (.35 + .65*vUv.y)); }',
     });
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.6, 6.0, 20, 32, 1, true), shaftMat); shaft.position.set(0, 10, st.z); // rev18: shaft follows the top-centre spot scene.add(shaft);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.6, 6.0, 20, 32, 1, true), shaftMat); shaft.position.set(0, 10, st.z); // rev18: shaft follows the top-centre spot
+    scene.add(shaft); // rev22: scene.add had been swallowed by the trailing comment since rev18, so the cones were never drawn
     // (spotlight source orb removed: the shaft fades into the night sky)
 
     grp.traverse(o => { if (o.isMesh && !o.userData.pick) o.userData.pick = pick; if (o.isMesh && o.userData.pick) pickables.push(o); });
     stations.push({ st, grp, spot, shaft, floorLab, pick });
-    regLight(spot, i, 'station:' + st.id);
+    regLight(spot, i, 'station:' + st.id, 'shadow');
   });
 
   // ---------------------------------------------------------------- engraved year markers along the floor
@@ -463,7 +478,8 @@ export function createScene({ canvas, T, onPick, onHover }) {
   const entrance = addLabel(textPlane(9, 1.6, (g, W, H) => { g.textAlign = 'center'; g.fillStyle = 'rgba(232,194,122,.8)'; fitText(g, T('The Revelation of Jesus Christ').toUpperCase(), W * .92, H * .34, s2 => F_CINZEL(s2, 600)); g.fillText(T('The Revelation of Jesus Christ').toUpperCase(), W / 2, H * .45); g.fillStyle = 'rgba(243,230,204,.6)'; g.font = F_BODY(H * .26, true); g.fillText(T('Revelation 1 : 1'), W / 2, H * .85); }));
   entrance.rotation.x = -Math.PI / 2; entrance.position.set(0, .026 + RUNNER_Y, 12.5); scene.add(entrance);
 
-  for (let z = 14; z > Z_END - 4; z -= 18) { const pl = new THREE.PointLight(0xffc890, 8, 26, 1.8); /* rev12: broad gallery fill lowered for the emerging-from-darkness look */ pl.position.set(0, 8, z - 9); scene.add(pl); }
+  // rev22: the 12 broad corridor PointLights are removed for GPU cost; their low warm gallery fill is folded into the hemisphere/directional base below
+  //for (let z = 14; z > Z_END - 4; z -= 18) { const pl = new THREE.PointLight(0xffc890, 8, 26, 1.8); /* rev12: broad gallery fill lowered for the emerging-from-darkness look */ pl.position.set(0, 8, z - 9); scene.add(pl); }
 
   // ---------------------------------------------------------------- dust motes
   const N = innerWidth < 820 ? 700 : 1400; const dp = new Float32Array(N * 3), ds = new Float32Array(N); const R = rng(42);

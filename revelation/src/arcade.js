@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // rev13: weathered Roman arcade sidewalls (Option D, arcaded cloister) instanced along BOTH flanks of the corridor,
 // sitting behind the church models. One GLB download, one InstancedMesh (1 draw call) for the whole corridor.
-export function mountArcadeWalls({ scene, hideWalls = [], url = 'models/arcade-wall-bay.glb?v=20261224rev21',
+export function mountArcadeWalls({ scene, hideWalls = [], url = 'models/arcade-wall-bay.glb?v=20261225rev22',
   frontX = 12.56, zFrom = 35, zTo = -237, bayLen = 11.0, tint = 0x8c8274 } = {}) {
   const state = { loaded: false, error: null, instances: 0, bays: 0 };
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -34,6 +34,16 @@ export function mountArcadeWalls({ scene, hideWalls = [], url = 'models/arcade-w
       const mat = src.material.clone();
       mat.color = new THREE.Color(tint); // darkened/cooled so the arches sit subtly in the darkness behind the churches
       mat.roughness = 1.0; mat.metalness = 0.0;
+      // rev22: replaces the 26 rev18 arcade PointLights (0xffd2a0, 7, range 17) with a light-free warm lift of the arcade stone itself,
+      // strongest around mid-wall height (y ~ 5) and fading toward the floor and the cornice, so the arches stay subtly visible in the dark
+      mat.emissive = new THREE.Color(0xffd2a0); mat.emissiveIntensity = 1.0;
+      if (mat.map) mat.emissiveMap = mat.map;
+      mat.onBeforeCompile = sh => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vArcY;').replace('#include <project_vertex>', '#include <project_vertex>\nvArcY = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vArcY;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= 0.17 * (0.35 + 0.65 * smoothstep(0.0, 4.5, vArcY) * (1.0 - 0.55 * smoothstep(6.5, 11.0, vArcY)));');
+      };
+      mat.customProgramCacheKey = () => 'arcade-rev22';
       // rev18: sidewalls a little more visible (too dark, but keep it dark): gentle albedo lift of the arcade stone only; no new lights.
 
       // tile every 11 units, centred on the covered span so both ends are covered

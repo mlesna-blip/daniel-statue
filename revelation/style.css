@@ -10,7 +10,7 @@
 button { -webkit-tap-highlight-color: transparent; }
 
 /* loader (mirrors Daniel 2's dark loading screen) */
-#loader { position: fixed; inset: 0; z-index: 50; background: #050302; display: grid; place-items: center; transition: opacity .9s ease; }
+#loader { position: fixed; inset: 0; z-index: 50; background: #120e0b; display: grid; place-items: center; transition: opacity .9s ease; }
 #loader.done { opacity: 0; pointer-events: none; }
 .ld-in { text-align: center; width: min(320px, 70vw); }
 .ld-tag { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--dim); font-size: 18px; }
